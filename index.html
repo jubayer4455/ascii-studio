@@ -1683,9 +1683,9 @@
             <div class="field">
               <label class="field-label" for="stDensityRange">
                 <span>Character Density (Cols)</span>
-                <span class="field-val" id="stDensityVal">115</span>
+                <span class="field-val" id="stDensityVal">135</span>
               </label>
-              <input id="stDensityRange" type="range" min="55" max="185" step="1" value="115" />
+              <input id="stDensityRange" type="range" min="55" max="185" step="1" value="135" />
             </div>
 
             <div class="field-row">
@@ -2688,7 +2688,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         charMode: 'custom',
         customText: 'I Love You ',
         theme: 'truecolor',
-        cols: 115,
+        cols: 135,
         brightness: 1.15,
         detailBoost: 1.15,
         removeBg: false,
@@ -2827,7 +2827,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.onRevealComplete = typeof opts.onRevealComplete === 'function' ? opts.onRevealComplete : null;
         this.onCalibPoint = null;
 
-        this.CHAR_ASPECT = 0.56;
+        this.CHAR_ASPECT = 0.62;
         this.FONT = "'Courier New', Consolas, ui-monospace, Menlo, monospace";
         this.SCRAMBLE = '!<>-_/[]{}=+*^?#%@$&01';
         this.RAMPS = {
@@ -3112,9 +3112,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const mode = this.opts.charMode || 'classic';
         if (mode === 'custom') {
           const clean = String(this.opts.customText || '').replace(/\s+/g, ' ').trim();
-          if (!clean) return ['I', ' ', 'L', 'o', 'v', 'e', ' ', 'Y', 'o', 'u', ' '];
-          const glyphs = Array.from(clean.includes(' ') ? `${clean} ` : clean).slice(0, 40);
-          return glyphs;
+          const packed = (clean ? clean.replace(/\s+/g, '·') : 'I·Love·You') + '·';
+          return Array.from(packed).slice(0, 40);
         }
         return this.RAMPS[mode] || this.RAMPS.classic;
       }
@@ -3129,13 +3128,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (wispChar) {
           ch = wispChar;
         } else if (mode === 'custom') {
-          if (ink < 0.065) {
+          if (ink < 0.03) {
             ch = ' ';
           } else {
             ch = ramp[colIdx % ramp.length];
           }
         } else {
-          const idx = Math.min(ramp.length - 1, Math.max(0, Math.round(ink * (ramp.length - 1))));
+          const minIdx = ink >= 0.03 ? 1 : 0;
+          const idx = Math.min(ramp.length - 1, Math.max(minIdx, Math.round(ink * (ramp.length - 1))));
           ch = ramp[idx];
         }
 
@@ -3446,7 +3446,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const fh = Math.max(0.12, face.h || 0.27) * this.rows;
         const chinRow = fcy + fh * 0.95;
 
-        const allowMicroFace = Boolean(this.opts.hdFace) && this.cols <= 155;
+        const allowMicroFace = Boolean(this.opts.hdFace) && this.cols <= 165;
 
         this.cells = [];
         this.grid = Array.from({ length: this.rows }, () => new Array(this.cols).fill(null));
@@ -3914,8 +3914,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           : 0;
 
         const asciiAlphaScale = 1 - this.peekAlpha * 0.88;
-        const coarseFont = `bold ${(this.cellH * 1.08).toFixed(2)}px ${this.FONT}`;
-        const microFont = `bold ${(this.cellH * 0.56).toFixed(2)}px ${this.FONT}`;
+        const coarseFont = `bold ${(this.cellH * 1.24).toFixed(2)}px ${this.FONT}`;
+        const microFont = `bold ${(this.cellH * 0.68).toFixed(2)}px ${this.FONT}`;
         ctx.textBaseline = 'top';
 
         let currentFont = '';
@@ -6626,8 +6626,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stCustomTextWrap').hidden = s.charMode !== 'custom';
       $('stAmbientHeartsChk').checked = Boolean(s.ambientHearts);
       $('stTouchHeartsChk').checked = Boolean(s.touchHearts);
-      $('stDensityRange').value = String(s.cols || 115);
-      $('stDensityVal').textContent = String(s.cols || 115);
+      $('stDensityRange').value = String(s.cols || 135);
+      $('stDensityVal').textContent = String(s.cols || 135);
       $('stBrightnessRange').value = String(s.brightness ?? 1.15);
       $('stBrightnessVal').textContent = Number(s.brightness ?? 1.15).toFixed(2);
       $('stDetailRange').value = String(s.detailBoost ?? 1.15);
