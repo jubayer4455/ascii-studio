@@ -4483,11 +4483,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               mapped = { ch: bits ? String.fromCharCode(0x2800 + bits) : ' ', color: mapped.color };
             }
             if (mapped.ch === ' ') continue;
+            const vSeed = this.hash(r, c, 7);
             list.push({
               c, r, gridC: c, gridR: r, micro: false,
               ch: mapped.ch, color: mapped.color, lum, fade: 1,
-              body: r / rows, hair: 0, sAmp: 0, sPhase: 0, sSpeed: 1,
-              seed: 0.5, ax: 0, ay: 0, delay: 0, anaZ: 0, depth: 0.3
+              body: r / rows, hair: 0, sAmp: 0, sPhase: vSeed * 6.283, sSpeed: 0.95 + this.hash(c, r, 13) * 1.65,
+              seed: vSeed, ax: 0, ay: 0, delay: 0, anaZ: 0, depth: 0.18 + lum * 0.68
             });
           }
         }
@@ -4734,6 +4735,20 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             if (shimmerStrength > 0.01) {
               const band = 1 - Math.abs((cell.c / this.cols) + (cell.r / this.rows) * 0.3 - shimmerPos) / 0.13;
               if (band > 0) glow = Math.max(glow, band * band * shimmerStrength * 0.58);
+            }
+
+            // Independent living micro-float & shimmer (every single dot lives on its own — never rigid/fixed!)
+            if (!this.calibMode && p >= 0.85) {
+              const ph = cell.seed * 6.2831853 + cell.sPhase * 0.4;
+              const spd = 1.05 + cell.seed * 1.55;
+              const edgeBoost = cell.eye ? 0.22 : (0.72 + (1 - cell.lum) * 0.85 + (this.isLiveVideo ? 0.35 : 0));
+              const microScale = cell.micro ? 0.55 : 1.0;
+              x += Math.sin(t * spd + ph) * 1.45 * edgeBoost * microScale;
+              y += Math.cos(t * (spd * 0.83) + ph * 1.37) * 1.15 * edgeBoost * microScale;
+              alpha *= 0.82 + 0.18 * Math.sin(t * (1.7 + cell.seed * 2.4) + ph * 1.7);
+              if (this.isLiveVideo && (this.opts.charMode || 'classic') !== 'braille' && cell.seed > 0.92 && Math.sin(t * 4.5 + ph) > 0.86) {
+                ch = this.SCRAMBLE[Math.floor(t * 14 + cell.seed * 97) % this.SCRAMBLE.length];
+              }
             }
 
             // Breathing lower torso & shoulders
@@ -5156,6 +5171,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this._lidSampleCanvas.height = 12;
         this._lidSampleCtx = this._lidSampleCanvas.getContext('2d', { willReadFrequently: true });
         this.eyeSkins = [];
+        this._livingGlyphs = [];
 
         this.rowWords = [];
         this.rowH = 9;
@@ -6023,6 +6039,118 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         cCtx.drawImage(this.gradeCanvas, 0, 0);
         cCtx.globalCompositeOperation = 'source-over';
         this._sampleEyeSkinsFromSource();
+        this._buildLivingGlyphs(bwData.data, colData.data, tw, th);
+      }
+
+      _buildLivingGlyphs(bd, cd, tw, th) {
+        const glyphs = ['I', '♥', 'U', '·', '•', '0', '1', '✦', 'i', 'l', 'o', 'v', 'e'];
+        const maxG = this.isLiveVideo ? 160 : 320;
+        const stepX = Math.max(8, Math.floor(tw / 28));
+        const stepY = Math.max(8, Math.floor(th / 34));
+        const pool = [];
+        for (let y = stepY; y < th - stepY; y += stepY) {
+          for (let x = stepX; x < tw - stepX; x += stepX) {
+            const idx = (y * tw + x) * 4;
+            const lum = (0.299 * bd[idx] + 0.587 * bd[idx + 1] + 0.114 * bd[idx + 2]) / 255;
+            if (lum > 0.14) {
+              pool.push({
+                nx: x / tw,
+                ny: y / th,
+                lum,
+                r: cd[idx], g: cd[idx + 1], b: cd[idx + 2]
+              });
+            }
+          }
+        }
+        if (!pool.length) { this._livingGlyphs = []; return; }
+        const stride = Math.max(1, Math.floor(pool.length / maxG));
+        const prev = this._livingGlyphs || [];
+        const out = [];
+        for (let i = 0; i < pool.length && out.length < maxG; i += stride) {
+          const p = pool[i];
+          const old = prev[out.length];
+          const h = this._hash(i * 17 + Math.round(p.nx * 99), Math.round(p.ny * 99));
+          out.push({
+            nx: p.nx,
+            ny: p.ny,
+            ox: old ? old.ox : 0,
+            oy: old ? old.oy : 0,
+            vx: old ? old.vx : 0,
+            vy: old ? old.vy : 0,
+            lum: p.lum,
+            col: `rgb(${Math.min(255, Math.round(p.r * 1.15))},${Math.min(255, Math.round(p.g * 1.05))},${Math.min(255, Math.round(p.b * 1.12))})`,
+            ch: glyphs[out.length % glyphs.length],
+            size: 7.5 + h * 5.2,
+            phase: h * Math.PI * 2,
+            spd: 0.9 + this._hash(i, 41) * 1.7
+          });
+        }
+        this._livingGlyphs = out;
+      }
+
+      _drawLivingLayer(ctx, tex, drawX, drawY, drawW, drawH, elapsed, strength) {
+        if (!tex || !tex.width || !tex.height) return;
+        if (this.calibMode || strength <= 0.01) {
+          ctx.drawImage(tex, drawX, drawY, drawW, drawH);
+          return;
+        }
+        const strips = 28;
+        const sh = tex.height / strips;
+        const dh = drawH / strips;
+        const ay = this.anchorY || 0.42;
+        for (let s = 0; s < strips; s++) {
+          const ny = (s + 0.5) / strips;
+          // Calm over eyes/face center so features stay crisp; fluid & liquid over hair, shoulders & edges!
+          const faceCalm = Math.min(1, Math.abs(ny - ay) * 2.4 + 0.28);
+          const wave = Math.sin(elapsed * 1.55 + s * 0.62) * 2.6 + Math.cos(elapsed * 2.3 + s * 1.15) * 0.9;
+          const dx = wave * faceCalm * strength;
+          ctx.drawImage(tex, 0, s * sh, tex.width, sh + 0.6, drawX + dx, drawY + s * dh, drawW, dh + 0.6);
+        }
+      }
+
+      _drawLivingGlyphs(ctx, drawX, drawY, drawW, drawH, elapsed, dt, colorMix, alphaMul) {
+        const list = this._livingGlyphs;
+        if (!list || !list.length || alphaMul <= 0.02) return;
+        const ptrOn = this.ptr && this.ptr.active && !this.calibMode;
+        const px = this.ptr ? this.ptr.x : 0;
+        const py = this.ptr ? this.ptr.y : 0;
+        const repR = 92;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const bwTone = colorMix < 0.35;
+        for (let i = 0; i < list.length; i++) {
+          const g = list[i];
+          const baseX = drawX + g.nx * drawW;
+          const baseY = drawY + g.ny * drawH;
+          const floatX = Math.sin(elapsed * g.spd + g.phase) * 5.2;
+          const floatY = Math.cos(elapsed * (g.spd * 0.82) + g.phase * 1.4) * 4.4 - (Math.sin(elapsed * 0.6 + g.phase) * 3.0);
+          if (ptrOn) {
+            const dx = (baseX + floatX + g.ox) - px;
+            const dy = (baseY + floatY + g.oy) - py;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < repR * repR && d2 > 1) {
+              const d = Math.sqrt(d2);
+              const f = (1 - d / repR) * 210 * dt;
+              g.vx += (dx / d) * f;
+              g.vy += (dy / d) * f;
+            }
+          }
+          g.vx += -g.ox * 13 * dt;
+          g.vy += -g.oy * 13 * dt;
+          g.vx *= 0.86;
+          g.vy *= 0.86;
+          g.ox += g.vx;
+          g.oy += g.vy;
+          const tw = 0.55 + 0.45 * Math.sin(elapsed * (2.6 + g.spd * 0.9) + g.phase);
+          if (tw < 0.25) continue;
+          ctx.globalAlpha = Math.min(0.92, alphaMul * (0.32 + g.lum * 0.58) * tw);
+          ctx.fillStyle = bwTone && i % 3 !== 0 ? '#f0f4ff' : g.col;
+          const fsz = (g.size * (0.85 + 0.25 * tw + (this.audioLevel || 0) * 0.25)).toFixed(1);
+          ctx.font = `700 ${fsz}px 'Courier New', monospace`;
+          ctx.fillText(g.ch, baseX + floatX + g.ox, baseY + floatY + g.oy);
+        }
+        ctx.restore();
       }
 
       _computeFitRect(zoom) {
@@ -6284,12 +6412,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.restore();
         }
 
-        // Main studio B&W typographic portrait
+        // Main studio B&W typographic portrait rendered as living silk ribbons (never a rigid frozen JPEG!)
+        const ribStrength = this.calibMode ? 0 : (this.isLiveVideo ? 1.15 : 0.95);
         const bwAlpha = (1 - colorMix * 0.82) * (1 - this.peekMix);
         if (bwAlpha > 0.01) {
           ctx.save();
           ctx.globalAlpha = bwAlpha;
-          ctx.drawImage(this.bwCanvas, drawX, drawY, drawW, drawH);
+          this._drawLivingLayer(ctx, this.bwCanvas, drawX, drawY, drawW, drawH, elapsed, ribStrength);
           ctx.restore();
         }
 
@@ -6297,8 +6426,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (colorMix > 0.01 && this.peekMix < 0.99) {
           ctx.save();
           ctx.globalAlpha = colorMix * (1 - this.peekMix);
-          ctx.drawImage(this.colorCanvas, drawX, drawY, drawW, drawH);
+          this._drawLivingLayer(ctx, this.colorCanvas, drawX, drawY, drawW, drawH, elapsed + 0.45, ribStrength * 1.1);
           ctx.restore();
+        }
+
+        // Autonomous floating, twinkling, cursor-reactive micro-code glyphs living independently over the portrait!
+        if (!this.calibMode && this.peekMix < 0.65) {
+          this._drawLivingGlyphs(ctx, drawX, drawY, drawW, drawH, elapsed, dt, colorMix, 1 - this.peekMix);
         }
 
         // Natural typographic eye blink (using detected AI landmarks or 3-click calibration!)
@@ -9992,15 +10126,22 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             const key = `rgb(${qr},${qg},${qb})`;
             let arr = buckets.get(key);
             if (!arr) { arr = []; buckets.set(key, arr); }
-            arr.push(String.fromCharCode(0x2800 + bits), offX + cc * cellW, offY + rr * cellH);
+            // Independent per-dot stardust float & twinkle so Braille never looks like a rigid fixed grid!
+            const ph = rr * 73.13 + cc * 37.91;
+            const dx = Math.sin(t * (1.75 + (ph % 0.95)) + ph) * Math.min(2.2, cellW * 0.17);
+            const dy = Math.cos(t * (1.42 + (ph % 0.85)) + ph * 1.37) * Math.min(1.9, cellH * 0.12);
+            const tw = 0.72 + 0.28 * Math.sin(t * 3.1 + ph * 1.9);
+            arr.push(String.fromCharCode(0x2800 + bits), offX + cc * cellW + dx, offY + rr * cellH + dy, tw);
           }
         }
         buckets.forEach((arr, col) => {
           ctx.fillStyle = col;
-          for (let i = 0; i < arr.length; i += 3) {
+          for (let i = 0; i < arr.length; i += 4) {
+            ctx.globalAlpha = arr[i + 3];
             ctx.fillText(arr[i], arr[i + 1], arr[i + 2]);
           }
         });
+        ctx.globalAlpha = 1;
       }
 
       exportPngDataUrl() {
