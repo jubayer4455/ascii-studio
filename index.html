@@ -4530,6 +4530,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.bloomCtx = this.bloomCanvas.getContext('2d');
         this.bloomSmall = document.createElement('canvas');
         this.bloomSmallCtx = this.bloomSmall.getContext('2d');
+        this._lidCanvas = document.createElement('canvas');
+        this._lidCtx = this._lidCanvas.getContext('2d');
+        this._lidSampleCanvas = document.createElement('canvas');
+        this._lidSampleCanvas.width = 24;
+        this._lidSampleCanvas.height = 12;
+        this._lidSampleCtx = this._lidSampleCanvas.getContext('2d', { willReadFrequently: true });
+        this.eyeSkins = [];
 
         this.rowWords = [];
         this.rowH = 9;
@@ -4806,10 +4813,201 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       updateSettings(partial, rebuild = true) {
+        const keys = partial ? Object.keys(partial) : [];
+        const onlyLandmarks = keys.length === 1 && keys[0] === 'landmarks';
         Object.assign(this.opts, partial || {});
         this.revealDuration = this._computeRevealDuration();
+        if (onlyLandmarks) {
+          this._sampleEyeSkinsFromSource();
+          return;
+        }
         if (rebuild && this.sourceImage && !this.isLiveVideo) {
           this._buildTextures(this.sourceImage, false);
+        }
+      }
+
+      _hash(n, s) {
+        const x = Math.sin(n * 127.1 + s * 311.7) * 43758.5453123;
+        return x - Math.floor(x);
+      }
+
+      _blinkAmount(t) {
+        if (t <= 0) return 0;
+        const period = 4.4;
+        const n = Math.floor(t / period);
+        const local = t - n * period - this._hash(n, 3) * 1.45;
+        const pulse = (x) => {
+          if (x <= 0 || x >= 0.28) return 0;
+          if (x < 0.075) {
+            const k = x / 0.075;
+            return k * k;
+          }
+          if (x < 0.11) return 1;
+          const k = (x - 0.11) / 0.17;
+          return 1 - (1 - Math.pow(1 - k, 3));
+        };
+        return Math.max(pulse(local), this._hash(n, 9) > 0.72 ? pulse(local - 0.34) : 0);
+      }
+
+      _sampleEyeSkinsFromSource() {
+        const lm = this.opts.landmarks;
+        const eyes = lm && Array.isArray(lm.eyes) ? lm.eyes : [];
+        if (!eyes.length || !this.sourceImage) {
+          this.eyeSkins = [];
+          return;
+        }
+        const sw = this.sourceImage.naturalWidth || this.sourceImage.width || 0;
+        const sh = this.sourceImage.naturalHeight || this.sourceImage.height || 0;
+        if (!sw || !sh) {
+          this.eyeSkins = [];
+          return;
+        }
+        const bright = this._clamp(Number(this.opts.brightness) || 1.15, 0.65, 2.0);
+        const sc = this._lidSampleCanvas;
+        const sctx = this._lidSampleCtx;
+        this.eyeSkins = eyes.map((e) => {
+          try {
+            const cx = e.x * sw;
+            const cy = Math.max(0, (e.y - e.h * 0.56) * sh);
+            const rw = Math.max(6, e.w * sw * 0.72);
+            const rh = Math.max(4, e.h * sh * 0.34);
+            const sx = this._clamp(cx - rw * 0.5, 0, Math.max(0, sw - rw));
+            const sy = this._clamp(cy - rh * 0.5, 0, Math.max(0, sh - rh));
+            sctx.clearRect(0, 0, sc.width, sc.height);
+            sctx.drawImage(this.sourceImage, sx, sy, rw, rh, 0, 0, sc.width, sc.height);
+            const img = sctx.getImageData(0, 0, sc.width, sc.height).data;
+            const lumas = [];
+            for (let i = 0; i < img.length; i += 4) {
+              lumas.push(0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2]);
+            }
+            lumas.sort((a, b) => a - b);
+            // Use 72nd percentile to grab true upper-lid skin tone rather than dark eyelashes/brows
+            const q = lumas[Math.min(lumas.length - 1, Math.floor(lumas.length * 0.72))] || 168;
+            const toned = this._clamp(q * bright * 0.96, 112, 232);
+            return toned;
+          } catch (_) {
+            return 172;
+          }
+        });
+      }
+
+      _drawEyeBlinks(ctx, drawX, drawY, drawW, drawH, blink, isColor) {
+        if (blink <= 0.02 || !this.maskCanvas || !this.texW || !this.texH) return;
+        const lm = this.opts.landmarks;
+        const eyes = lm && Array.isArray(lm.eyes) ? lm.eyes : [];
+        if (!eyes.length) return;
+
+        const thMode = this.opts.theme || 'bw_cinema';
+        for (let i = 0; i < eyes.length; i++) {
+          const e = eyes[i];
+          const ex = drawX + e.x * drawW;
+          const ey = drawY + e.y * drawH;
+          const rx = Math.max(5, e.w * drawW * 0.53);
+          const ry = Math.max(4, e.h * drawH * 0.56);
+          const skinL = (this.eyeSkins && this.eyeSkins[i]) ? this.eyeSkins[i] : 172;
+
+          // Compute exact almond upper eyelid drop + subtle lower lid lift
+          const cornerY = ey + ry * 0.08 * blink;
+          const lidY = ey - ry * 1.02 + ry * 1.66 * blink;
+          const lowLidY = ey + ry * 1.04 - ry * 0.36 * blink;
+
+          // Compute patch rectangle covering the full eye area for aligned word-lid rendering
+          const px = Math.floor(ex - rx * 1.15);
+          const py = Math.floor(ey - ry * 1.28);
+          const pw = Math.max(12, Math.min(280, Math.ceil(rx * 2.3)));
+          const ph = Math.max(10, Math.min(180, Math.ceil(ry * 2.55)));
+          const srcX = ((px - drawX) / drawW) * this.texW;
+          const srcY = ((py - drawY) / drawH) * this.texH;
+          const srcW = (pw / drawW) * this.texW;
+          const srcH = (ph / drawH) * this.texH;
+
+          // Prepare aligned typographic skin lid slice once per eye (zero main-canvas source-in!)
+          if (this._lidCanvas.width !== pw || this._lidCanvas.height !== ph) {
+            this._lidCanvas.width = pw;
+            this._lidCanvas.height = ph;
+          }
+          const lctx = this._lidCtx;
+          lctx.globalCompositeOperation = 'source-over';
+          lctx.clearRect(0, 0, pw, ph);
+          lctx.drawImage(this.maskCanvas, srcX, srcY, srcW, srcH, 0, 0, pw, ph);
+          lctx.globalCompositeOperation = 'source-in';
+          const grad = lctx.createLinearGradient(0, 0, 0, ph);
+          let rr = skinL, gg = skinL, bb = skinL;
+          if (isColor) {
+            rr = Math.min(255, skinL * 1.08 + 24);
+            gg = Math.min(255, skinL * 0.82 + 8);
+            bb = Math.min(255, skinL * 0.98 + 18);
+          } else if (thMode === 'rose') {
+            rr = Math.min(255, skinL * 1.14); gg = skinL * 0.72; bb = skinL * 0.86;
+          } else if (thMode === 'gold') {
+            rr = Math.min(255, skinL * 1.12); gg = skinL * 0.92; bb = skinL * 0.56;
+          } else if (thMode === 'amber') {
+            rr = Math.min(255, skinL * 1.12); gg = skinL * 0.76; bb = skinL * 0.36;
+          } else if (thMode === 'cyberpunk') {
+            rr = skinL * 0.5; gg = Math.min(255, skinL * 1.04); bb = Math.min(255, skinL * 1.18);
+          }
+          const rHi = Math.min(255, rr * 1.06), gHi = Math.min(255, gg * 1.06), bHi = Math.min(255, bb * 1.06);
+          grad.addColorStop(0, `rgb(${Math.round(rr * 0.76)},${Math.round(gg * 0.76)},${Math.round(bb * 0.76)})`);
+          grad.addColorStop(0.45, `rgb(${Math.round(rHi)},${Math.round(gHi)},${Math.round(bHi)})`);
+          grad.addColorStop(0.84, `rgb(${Math.round(rr * 0.66)},${Math.round(gg * 0.66)},${Math.round(bb * 0.66)})`);
+          grad.addColorStop(1, `rgb(${Math.round(rr * 0.32)},${Math.round(gg * 0.32)},${Math.round(bb * 0.32)})`);
+          lctx.fillStyle = grad;
+          lctx.fillRect(0, 0, pw, ph);
+          lctx.globalCompositeOperation = 'source-over';
+
+          // 1) Descending upper typographic eyelid (wipes out open iris/sclera with matching words!)
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ex - rx * 1.06, cornerY);
+          ctx.quadraticCurveTo(ex, ey - ry * 1.38, ex + rx * 1.06, cornerY);
+          ctx.quadraticCurveTo(ex, lidY + ry * 0.14 * (1 - blink), ex - rx * 1.06, cornerY);
+          ctx.closePath();
+          ctx.clip();
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.globalAlpha = 0.94;
+          ctx.drawImage(this._lidCanvas, px, py, pw, ph);
+          ctx.restore();
+
+          // 2) Subtle lower eyelid squint rising softly
+          if (blink > 0.18) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(ex - rx * 0.98, cornerY + ry * 0.06);
+            ctx.quadraticCurveTo(ex, lowLidY, ex + rx * 0.98, cornerY + ry * 0.06);
+            ctx.quadraticCurveTo(ex, ey + ry * 1.24, ex - rx * 0.98, cornerY + ry * 0.06);
+            ctx.closePath();
+            ctx.clip();
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(px, py, pw, ph);
+            ctx.globalAlpha = 0.72;
+            ctx.drawImage(this._lidCanvas, px, py, pw, ph);
+            ctx.restore();
+          }
+
+          // 3) Crisp curved eyelash crease line along the closing rim (makes blink unmistakably lifelike!)
+          const lashA = this._smoothstep(0.14, 0.86, blink);
+          if (lashA > 0.02) {
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = `rgba(0, 0, 0, ${(0.88 * lashA).toFixed(3)})`;
+            ctx.lineWidth = this._clamp(ry * 0.22, 1.4, 3.8);
+            ctx.beginPath();
+            ctx.moveTo(ex - rx * 0.98, cornerY);
+            ctx.quadraticCurveTo(ex, lidY + ry * 0.12 * (1 - blink), ex + rx * 0.98, cornerY);
+            ctx.stroke();
+
+            // Delicate silver eyelid rim highlight just above the lashes
+            ctx.strokeStyle = isColor
+              ? `rgba(255, 224, 238, ${(0.34 * lashA).toFixed(3)})`
+              : `rgba(245, 245, 248, ${(0.28 * lashA).toFixed(3)})`;
+            ctx.lineWidth = this._clamp(ry * 0.08, 0.8, 1.5);
+            ctx.beginPath();
+            ctx.moveTo(ex - rx * 0.76, cornerY - Math.max(1.2, ry * 0.14));
+            ctx.quadraticCurveTo(ex, lidY - Math.max(1.5, ry * 0.16), ex + rx * 0.76, cornerY - Math.max(1.2, ry * 0.14));
+            ctx.stroke();
+            ctx.restore();
+          }
         }
       }
 
@@ -5176,6 +5374,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         gctx.putImageData(colData, 0, 0);
         cCtx.drawImage(this.gradeCanvas, 0, 0);
         cCtx.globalCompositeOperation = 'source-over';
+        this._sampleEyeSkinsFromSource();
       }
 
       _computeFitRect(zoom) {
@@ -5339,26 +5538,26 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         // Logarithmic zoom-out from 18x centered on golden "I love you" -> 1.0x crisp B&W portrait
         const ease = 1 - Math.pow(1 - p, 3.15);
-        const introZoom = isLetterZoom
+        const introZoom = this.calibMode ? 1 : (isLetterZoom
           ? Math.exp(Math.log(18) * (1 - ease))
-          : 1 + (1 - ease) * 1.4;
-        const breathe = this.opts.living3dZoom
+          : 1 + (1 - ease) * 1.4);
+        const breathe = this.calibMode ? 1 : (this.opts.living3dZoom
           ? 1 + 0.085 * Math.sin(elapsed * 0.72)
-          : 1 + 0.008 * Math.sin(elapsed * 0.55) + this.audioLevel * 0.015;
-        const activeZoom = introZoom * this.userZoom * breathe;
+          : 1 + 0.008 * Math.sin(elapsed * 0.55) + this.audioLevel * 0.015);
+        const activeZoom = this.calibMode ? 1 : introZoom * this.userZoom * breathe;
 
         // Subtle interactive parallax offset following cursor or mobile tilt
         const normPX = this.ptr.active ? (this.ptr.x / W - 0.5) : 0;
         const normPY = this.ptr.active ? (this.ptr.y / H - 0.5) : 0;
-        const parFactor = this._smoothstep(0.65, 1.0, p) * (this.opts.livingMotion ? 1 : 0.25);
+        const parFactor = this.calibMode ? 0 : this._smoothstep(0.65, 1.0, p) * (this.opts.livingMotion ? 1 : 0.25);
         const shiftX = (-normPX * 14 + (this.tilt.active ? this.tilt.x * 18 : 0)) * parFactor;
         const shiftY = (-normPY * 10 + (this.tilt.active ? this.tilt.y * 12 : 0)) * parFactor;
 
         const fit = this._computeFitRect(activeZoom);
-        const drawX = fit.x + shiftX;
-        const drawY = fit.y + shiftY;
-        const drawW = fit.w;
-        const drawH = fit.h;
+        const drawX = (this.calibMode ? fit.baseX : fit.x) + shiftX;
+        const drawY = (this.calibMode ? fit.baseY : fit.y) + shiftY;
+        const drawW = this.calibMode ? fit.baseW : fit.w;
+        const drawH = this.calibMode ? fit.baseH : fit.h;
 
         // Cross-fade colorful opening words -> silky studio B&W portrait
         const colorMix = isLetterZoom
@@ -5390,6 +5589,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.restore();
         }
 
+        // Natural typographic eye blink (using detected AI landmarks or 3-click calibration!)
+        const blink = (this.opts.livingEyes && !this.isLiveVideo && !this.calibMode && p >= 0.96 && this.peekMix < 0.35)
+          ? this._blinkAmount(Math.max(0, elapsed - introDur + 3.2))
+          : 0;
+        if (blink > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = 1 - this.peekMix;
+          this._drawEyeBlinks(ctx, drawX, drawY, drawW, drawH, blink, colorMix > 0.35);
+          ctx.restore();
+        }
+
         // Soft golden hero glow behind center "I love you" during close-up zoom
         if (isLetterZoom && p < 0.55) {
           const glowA = (1 - this._smoothstep(0.18, 0.55, p)) * 0.28;
@@ -5414,6 +5624,35 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             ctx.drawImage(src, 0, 0, drawW, drawH);
           } else {
             ctx.drawImage(src, drawX, drawY, drawW, drawH);
+          }
+          ctx.restore();
+        }
+
+        // Optional mint-green calibration & AI landmark alignment overlay in Studio
+        if (this.calibMode || this.showLandmarksOverlay) {
+          ctx.save();
+          if (this.calibMode && this.sourceImage) {
+            ctx.globalAlpha = 0.38;
+            ctx.drawImage(this.sourceImage, drawX, drawY, drawW, drawH);
+          }
+          const lm = this.opts.landmarks;
+          if (lm) {
+            ctx.globalAlpha = 0.88;
+            ctx.strokeStyle = '#9be8b8';
+            ctx.lineWidth = 1.5;
+            if (lm.face) {
+              ctx.beginPath();
+              ctx.ellipse(drawX + lm.face.x * drawW, drawY + lm.face.y * drawH, lm.face.w * drawW, lm.face.h * drawH, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            if (Array.isArray(lm.eyes)) {
+              for (let i = 0; i < lm.eyes.length; i++) {
+                const e = lm.eyes[i];
+                ctx.beginPath();
+                ctx.ellipse(drawX + e.x * drawW, drawY + e.y * drawH, e.w * drawW * 0.53, e.h * drawH * 0.56, 0, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            }
           }
           ctx.restore();
         }
@@ -5481,6 +5720,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             const mx = sx - (tx / this.texW) * mw;
             const my = sy - (ty / this.texH) * mh;
             ctx.drawImage(this.colorCanvas, mx, my, mw, mh);
+            if (blink > 0.02) {
+              this._drawEyeBlinks(ctx, mx, my, mw, mh, blink, true);
+            }
 
             // Soft vignette rim inside lens edge so it feels optical & seamless
             const rimV = ctx.createRadialGradient(sx, sy, radius * 0.58, sx, sy, radius);
