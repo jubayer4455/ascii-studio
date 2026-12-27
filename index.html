@@ -443,6 +443,34 @@
       animation: hbPulse 0.62s ease-in-out infinite;
     }
 
+    .tl-photo-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tl-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 224, 165, 0.34);
+      background: #0e0c12 center / cover no-repeat;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tl-photo-btn {
+      padding: 4px 9px !important;
+      font-size: 11px !important;
+      border-radius: 7px !important;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     @keyframes hbPulse {
       0%, 100% { transform: scale(1.04); box-shadow: 0 0 0 0 rgba(255, 110, 155, 0.35); }
       35% { transform: scale(1.1); box-shadow: 0 0 18px 4px rgba(255, 110, 155, 0.48); }
@@ -2072,10 +2100,28 @@ Will you stay forever?</textarea>
                   <input type="checkbox" id="stTimelineChk" checked />
                   <span>#7 3-Card Story Timeline (আমাদের গল্প)</span>
                 </label>
-                <div class="field" id="stTimelineFieldsWrap" style="gap:6px;">
-                  <input id="stTimeline1Input" type="text" maxlength="60" value="প্রথম দেখা — যে মুহূর্তে সব বদলে গেল" placeholder="Card 1 caption" />
-                  <input id="stTimeline2Input" type="text" maxlength="60" value="প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি" placeholder="Card 2 caption" />
-                  <input id="stTimeline3Input" type="text" maxlength="60" value="আজকের প্রশ্ন — চিরকাল পাশে থাকবে?" placeholder="Card 3 caption" />
+                <div class="field" id="stTimelineFieldsWrap" style="gap:8px;">
+                  <div class="tl-photo-row">
+                    <div class="tl-thumb" id="stTlThumb1">1</div>
+                    <input id="stTimeline1Input" type="text" maxlength="60" value="প্রথম দেখা — যে মুহূর্তে সব বদলে গেল" placeholder="Card 1 caption" style="flex:1;min-width:0;" />
+                    <input id="stTlFile1" type="file" accept="image/*" hidden />
+                    <button type="button" class="tl-photo-btn" id="stTlPick1">Pic</button>
+                    <button type="button" class="tl-photo-btn" id="stTlClear1" title="Remove photo" hidden>&times;</button>
+                  </div>
+                  <div class="tl-photo-row">
+                    <div class="tl-thumb" id="stTlThumb2">2</div>
+                    <input id="stTimeline2Input" type="text" maxlength="60" value="প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি" placeholder="Card 2 caption" style="flex:1;min-width:0;" />
+                    <input id="stTlFile2" type="file" accept="image/*" hidden />
+                    <button type="button" class="tl-photo-btn" id="stTlPick2">Pic</button>
+                    <button type="button" class="tl-photo-btn" id="stTlClear2" title="Remove photo" hidden>&times;</button>
+                  </div>
+                  <div class="tl-photo-row">
+                    <div class="tl-thumb" id="stTlThumb3">3</div>
+                    <input id="stTimeline3Input" type="text" maxlength="60" value="আজকের প্রশ্ন — চিরকাল পাশে থাকবে?" placeholder="Card 3 caption" style="flex:1;min-width:0;" />
+                    <input id="stTlFile3" type="file" accept="image/*" hidden />
+                    <button type="button" class="tl-photo-btn" id="stTlPick3">Pic</button>
+                    <button type="button" class="tl-photo-btn" id="stTlClear3" title="Remove photo" hidden>&times;</button>
+                  </div>
                 </div>
 
                 <label class="check-row">
@@ -3095,6 +3141,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           'প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি',
           'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?'
         ],
+        timelinePhotos: ['', '', ''],
         ringBoxReveal: true
       };
     }
@@ -6274,6 +6321,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               'প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি',
               'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?'
             ];
+        this.timelinePhotos = Array.isArray(opts.timelinePhotos) ? opts.timelinePhotos.slice(0, 3) : ['', '', ''];
+        this._tlImages = [null, null, null];
+        this._tlPhotoPromises = [];
+        this.setTimelinePhotos(this.timelinePhotos);
         this.morphParticles = Array.isArray(opts.morphFrom) ? opts.morphFrom : [];
         this.manualClock = Boolean(opts.manualClock);
         this.fixedWidth = opts.fixedWidth || 0;
@@ -6370,6 +6421,30 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       setAudioLevel(lvl) {
         this.audioLevel = lvl || 0;
+      }
+
+      setTimelinePhotos(photos) {
+        const arr = Array.isArray(photos) ? photos.slice(0, 3) : ['', '', ''];
+        this.timelinePhotos = arr;
+        this._tlImages = [null, null, null];
+        this._tlPhotoPromises = arr.map((raw, idx) => {
+          const src = String(raw || '').trim();
+          if (!src || !/^(data:image\/(?:jpeg|jpg|png|webp);base64,|https?:\/\/)/i.test(src)) {
+            return Promise.resolve(null);
+          }
+          return new Promise((resolve) => {
+            const im = new Image();
+            im.crossOrigin = 'anonymous';
+            im.onload = () => {
+              if (!this.destroyed && this.timelinePhotos[idx] === raw) {
+                this._tlImages[idx] = im;
+              }
+              resolve(im);
+            };
+            im.onerror = () => resolve(null);
+            im.src = src;
+          });
+        });
       }
 
       triggerCelebration() {
@@ -6883,17 +6958,22 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.lineWidth = 0.8;
           ctx.stroke();
 
-          // Queue crisp Bengali/English wish text AFTER bloom pass so it never blurs or washes out!
+          // Queue crisp Bengali/English wish text AFTER bloom pass (skip center area in timeline mode so cards stay spotless!)
           if (i % 2 === 0 && this.lanternTexts.length) {
-            const label = this.lanternTexts[ln.textIdx % this.lanternTexts.length];
-            this._postLabels.push({
-              x: px,
-              y: py + s * 0.68,
-              text: label,
-              font: `500 ${Math.max(10.5, Math.round(s * 0.42))}px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`,
-              color: `rgba(255, 240, 206, ${Math.min(1, a * 0.9).toFixed(3)})`,
-              baseline: 'top'
-            });
+            const overCenterCard = this.mode === 'timeline'
+              && Math.abs(px - W * 0.5) < Math.min(200, W * 0.42)
+              && Math.abs(py - H * 0.45) < Math.min(210, H * 0.34);
+            if (!overCenterCard) {
+              const label = this.lanternTexts[ln.textIdx % this.lanternTexts.length];
+              this._postLabels.push({
+                x: px,
+                y: py + s * 0.68,
+                text: label,
+                font: `500 ${Math.max(10.5, Math.round(s * 0.42))}px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`,
+                color: `rgba(255, 240, 206, ${Math.min(1, a * 0.9).toFixed(3)})`,
+                baseline: 'top'
+              });
+            }
           }
           ctx.restore();
         }
@@ -6926,17 +7006,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const cw = Math.max(195, Math.min(Math.round(maxCh / 1.15), Math.min(285, Math.round(W * 0.66))));
         const ch = Math.round(cw * 1.15);
 
-        // Draw cards from back to front with gentle 3D tilt fan (zero shadowBlur for silky 60fps!)
-        for (let i = 0; i < count; i++) {
+        // Sort cards strictly back-to-front so active card ALWAYS draws LAST on top (zero overlap!)
+        const order = Array.from({ length: count }, (_, idx) => idx).sort((a, b) => Math.abs(b - activeIdx) - Math.abs(a - activeIdx));
+        for (let oi = 0; oi < order.length; oi++) {
+          const i = order[oi];
           const dist = i - activeIdx;
           const isCur = i === activeIdx;
           const appear = Math.min(1, Math.max(0, (t - i * 0.25) / 0.65));
           if (appear <= 0) continue;
-          const driftX = dist * (cw * 0.60) + Math.sin(t * 0.9 + i) * 4;
+          const driftX = dist * (cw * 0.62) + Math.sin(t * 0.9 + i) * 4;
           const driftY = Math.abs(dist) * 24 + Math.cos(t * 1.1 + i) * 4;
           const rot = dist * 0.13 + Math.sin(t * 0.7 + i) * 0.02;
           const sc = (isCur ? 1.0 : 0.80) * (0.86 + 0.14 * appear);
-          const alpha = (isCur ? 1 : 0.38) * appear;
+          const alpha = (isCur ? 1 : 0.48) * appear;
 
           ctx.save();
           ctx.translate(cx + driftX, cy + driftY);
@@ -6954,65 +7036,94 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
 
           this._drawRoundedRect(ctx, -cw * 0.5, -ch * 0.5, cw, ch, 16);
-          ctx.fillStyle = '#0e0c12';
+          ctx.fillStyle = isCur ? '#0f0c14' : '#0a090d';
           ctx.fill();
           ctx.lineWidth = isCur ? 1.6 : 1;
-          ctx.strokeStyle = isCur ? 'rgba(255, 224, 165, 0.78)' : 'rgba(255,255,255,0.22)';
+          ctx.strokeStyle = isCur ? 'rgba(255, 224, 165, 0.82)' : 'rgba(255,255,255,0.20)';
           ctx.stroke();
 
-          // Inner art window
+          // Inner art / couple photo window
           const pad = Math.max(12, Math.round(cw * 0.06));
           const iw = cw - pad * 2;
-          const ih = ch * 0.56;
+          const ih = ch * 0.58;
           const iy = -ch * 0.5 + pad;
-          this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
-          const wg = ctx.createRadialGradient(0, iy + ih * 0.45, 8, 0, iy + ih * 0.5, iw * 0.7);
-          if (i % 3 === 0) {
-            wg.addColorStop(0, 'rgba(255, 215, 130, 0.24)');
-            wg.addColorStop(1, '#06050a');
-          } else if (i % 3 === 1) {
-            wg.addColorStop(0, 'rgba(255, 105, 155, 0.26)');
-            wg.addColorStop(1, '#08040a');
-          } else {
-            wg.addColorStop(0, 'rgba(180, 145, 255, 0.26)');
-            wg.addColorStop(1, '#05050a');
-          }
-          ctx.fillStyle = wg;
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.stroke();
-
-          // Bespoke vector memory emblem inside each card
-          const my = iy + ih * 0.5;
-          const es = Math.min(1, cw / 250);
-          if (i % 3 === 0) {
-            ctx.fillStyle = '#ffe9b0';
-            ctx.beginPath();
-            ctx.arc(-8 * es, my, 28 * es, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#09070d';
-            ctx.beginPath();
-            ctx.arc(3 * es, my - 5 * es, 23 * es, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `${Math.round(13 * es)}px Georgia, serif`;
-            ctx.textAlign = 'center';
-            ctx.fillText('✦', 26 * es, my - 22 * es);
-            ctx.fillText('·', 36 * es, my + 8 * es);
-          } else if (i % 3 === 1) {
-            strokeWhiteHeart(ctx, -16 * es, my, 30 * es * (1 + audioBoost * 0.08), 0.9, -0.14, 1.7);
-            strokeWhiteHeart(ctx, 16 * es, my + 4 * es, 25 * es * (1 + audioBoost * 0.08), 0.78, 0.16, 1.4);
-          } else {
-            ctx.strokeStyle = '#ffd97d';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(0, my - 28 * es);
-            ctx.lineTo(22 * es, my);
-            ctx.lineTo(0, my + 28 * es);
-            ctx.lineTo(-22 * es, my);
-            ctx.closePath();
+          const memImg = this._tlImages && this._tlImages[i];
+          if (memImg && memImg.naturalWidth > 0 && memImg.naturalHeight > 0) {
+            ctx.save();
+            this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
+            ctx.clip();
+            const imgAsp = memImg.naturalWidth / memImg.naturalHeight;
+            const boxAsp = iw / ih;
+            let sx = 0, sy = 0, sw = memImg.naturalWidth, sh = memImg.naturalHeight;
+            if (imgAsp > boxAsp) {
+              sw = memImg.naturalHeight * boxAsp;
+              sx = (memImg.naturalWidth - sw) * 0.5;
+            } else {
+              sh = memImg.naturalWidth / boxAsp;
+              sy = (memImg.naturalHeight - sh) * 0.22; // Keep faces slightly upper-centered!
+            }
+            ctx.drawImage(memImg, sx, sy, sw, sh, -iw * 0.5, iy, iw, ih);
+            // Soft luxury dark bottom vignette rim inside Polaroid frame
+            const pv = ctx.createLinearGradient(0, iy + ih * 0.55, 0, iy + ih);
+            pv.addColorStop(0, 'rgba(0,0,0,0)');
+            pv.addColorStop(1, 'rgba(10,6,12,0.52)');
+            ctx.fillStyle = pv;
+            ctx.fillRect(-iw * 0.5, iy, iw, ih);
+            ctx.restore();
+            this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
+            ctx.strokeStyle = 'rgba(255, 224, 165, 0.36)';
+            ctx.lineWidth = 1;
             ctx.stroke();
-            strokeWhiteHeart(ctx, 0, my, 15 * es, 0.95, 0, 1.3);
+          } else {
+            this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
+            const wg = ctx.createRadialGradient(0, iy + ih * 0.45, 8, 0, iy + ih * 0.5, iw * 0.7);
+            if (i % 3 === 0) {
+              wg.addColorStop(0, 'rgba(255, 215, 130, 0.24)');
+              wg.addColorStop(1, '#06050a');
+            } else if (i % 3 === 1) {
+              wg.addColorStop(0, 'rgba(255, 105, 155, 0.26)');
+              wg.addColorStop(1, '#08040a');
+            } else {
+              wg.addColorStop(0, 'rgba(180, 145, 255, 0.26)');
+              wg.addColorStop(1, '#05050a');
+            }
+            ctx.fillStyle = wg;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.stroke();
+
+            // Bespoke vector memory emblem fallback
+            const my = iy + ih * 0.5;
+            const es = Math.min(1, cw / 250);
+            if (i % 3 === 0) {
+              ctx.fillStyle = '#ffe9b0';
+              ctx.beginPath();
+              ctx.arc(-8 * es, my, 28 * es, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#09070d';
+              ctx.beginPath();
+              ctx.arc(3 * es, my - 5 * es, 23 * es, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.font = `${Math.round(13 * es)}px Georgia, serif`;
+              ctx.textAlign = 'center';
+              ctx.fillText('✦', 26 * es, my - 22 * es);
+              ctx.fillText('·', 36 * es, my + 8 * es);
+            } else if (i % 3 === 1) {
+              strokeWhiteHeart(ctx, -16 * es, my, 30 * es * (1 + audioBoost * 0.08), 0.9, -0.14, 1.7);
+              strokeWhiteHeart(ctx, 16 * es, my + 4 * es, 25 * es * (1 + audioBoost * 0.08), 0.78, 0.16, 1.4);
+            } else {
+              ctx.strokeStyle = '#ffd97d';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(0, my - 28 * es);
+              ctx.lineTo(22 * es, my);
+              ctx.lineTo(0, my + 28 * es);
+              ctx.lineTo(-22 * es, my);
+              ctx.closePath();
+              ctx.stroke();
+              strokeWhiteHeart(ctx, 0, my, 15 * es, 0.95, 0, 1.3);
+            }
           }
 
           // Crisp chapter & caption text
@@ -8097,6 +8208,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         skyLanterns: settings.skyLanterns !== false,
         lanternTexts: settings.lanternTexts,
         timelineCards: settings.timelineCards,
+        timelinePhotos: settings.timelinePhotos,
         fixedWidth: dims.w,
         fixedHeight: dims.h,
         manualClock: true
@@ -8112,6 +8224,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         fixedHeight: dims.h,
         manualClock: true
       }) : null;
+
+      // Preload timeline memory photos before recording starts so frame 1 is crisp
+      if (recTimeline && recTimeline._tlPhotoPromises && recTimeline._tlPhotoPromises.length) {
+        try { await Promise.all(recTimeline._tlPhotoPromises); } catch (_) {}
+      }
 
       // Capture Canvas video stream + optional background audio stream
       const videoStream = recCanvas.captureStream(30);
@@ -8630,7 +8747,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           cinemaBloom: DATA.settings.cinemaBloom,
           skyLanterns: DATA.settings.skyLanterns !== false,
           lanternTexts: DATA.settings.lanternTexts,
-          timelineCards: DATA.settings.timelineCards
+          timelineCards: DATA.settings.timelineCards,
+          timelinePhotos: DATA.settings.timelinePhotos
         });
         bNextAct.textContent = 'Next: Open Ring Box →';
         storyBar.hidden = false;
@@ -9178,7 +9296,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             cinemaBloom: settings.cinemaBloom,
             skyLanterns: settings.skyLanterns !== false,
             lanternTexts: settings.lanternTexts,
-            timelineCards: settings.timelineCards
+            timelineCards: settings.timelineCards,
+            timelinePhotos: settings.timelinePhotos
           });
           $('viewerStoryNextBtn').textContent = 'Next: Open Ring Box →';
           $('viewerStoryNextBtn').hidden = false;
@@ -9669,6 +9788,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             skyLanterns: studioState.settings.skyLanterns !== false,
             lanternTexts: studioState.settings.lanternTexts,
             timelineCards: studioState.settings.timelineCards,
+            timelinePhotos: studioState.settings.timelinePhotos,
             ringBoxReveal: studioState.settings.ringBoxReveal !== false,
             morphFrom: actNum === 2 ? studioMorphPts : []
           });
@@ -9767,6 +9887,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stTimeline1Input').value = tlCards[0] || 'প্রথম দেখা — যে মুহূর্তে সব বদলে গেল';
       $('stTimeline2Input').value = tlCards[1] || 'প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি';
       $('stTimeline3Input').value = tlCards[2] || 'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?';
+      if (typeof syncTimelinePhotoThumbs === 'function') syncTimelinePhotoThumbs();
       $('stRingBoxChk').checked = Boolean(s.ringBoxReveal ?? true);
     }
 
@@ -10436,6 +10557,82 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     };
     ['stTimeline1Input', 'stTimeline2Input', 'stTimeline3Input'].forEach((id) => {
       $(id).addEventListener('input', syncTimelineInputs);
+    });
+
+    function syncTimelinePhotoThumbs() {
+      const photos = Array.isArray(studioState.settings.timelinePhotos) ? studioState.settings.timelinePhotos : ['', '', ''];
+      for (let i = 0; i < 3; i++) {
+        const thumb = $(`stTlThumb${i + 1}`);
+        const clearBtn = $(`stTlClear${i + 1}`);
+        const src = String(photos[i] || '').trim();
+        if (src) {
+          thumb.style.backgroundImage = `url("${src.replace(/"/g, '')}")`;
+          thumb.textContent = '';
+          clearBtn.hidden = false;
+        } else {
+          thumb.style.backgroundImage = '';
+          thumb.textContent = String(i + 1);
+          clearBtn.hidden = true;
+        }
+      }
+    }
+
+    async function compressTimelinePhotoFile(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('read_failed'));
+        reader.readAsDataURL(file);
+      });
+      const img = await loadImageFromSrc(dataUrl);
+      const maxSide = 480;
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const can = document.createElement('canvas');
+      can.width = w;
+      can.height = h;
+      const ctx = can.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
+      return can.toDataURL('image/jpeg', 0.78);
+    }
+
+    [0, 1, 2].forEach((idx) => {
+      const n = idx + 1;
+      $(`stTlPick${n}`).addEventListener('click', () => $(`stTlFile${n}`).click());
+      $(`stTlFile${n}`).addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        e.target.value = '';
+        try {
+          const dataUrl = await compressTimelinePhotoFile(file);
+          if (!Array.isArray(studioState.settings.timelinePhotos)) {
+            studioState.settings.timelinePhotos = ['', '', ''];
+          }
+          studioState.settings.timelinePhotos[idx] = dataUrl;
+          syncTimelinePhotoThumbs();
+          if (studioPreviewAct === 3 && studio3DRenderer && studio3DRenderer.setTimelinePhotos) {
+            studio3DRenderer.setTimelinePhotos(studioState.settings.timelinePhotos);
+          } else {
+            switchStudioPreviewAct(3);
+          }
+          showToast(`Card ${n} memory photo added`);
+        } catch (_) {
+          showToast('Could not read that image file.');
+        }
+      });
+      $(`stTlClear${n}`).addEventListener('click', () => {
+        if (!Array.isArray(studioState.settings.timelinePhotos)) {
+          studioState.settings.timelinePhotos = ['', '', ''];
+        }
+        studioState.settings.timelinePhotos[idx] = '';
+        syncTimelinePhotoThumbs();
+        if (studioPreviewAct === 3 && studio3DRenderer && studio3DRenderer.setTimelinePhotos) {
+          studio3DRenderer.setTimelinePhotos(studioState.settings.timelinePhotos);
+        }
+        showToast(`Card ${n} photo removed`);
+      });
     });
     $('stRingBoxChk').addEventListener('change', (e) => { studioState.settings.ringBoxReveal = e.target.checked; });
     $('stPlayStoryBtn').addEventListener('click', () => {
