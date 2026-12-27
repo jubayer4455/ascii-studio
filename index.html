@@ -1074,6 +1074,122 @@
       justify-content: center;
     }
 
+    /* ==================== 3-ACT ROMANTIC STORY & PROPOSAL UI ==================== */
+    .story-next-pill {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      z-index: 6;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(245, 245, 247, 0.94);
+      color: #000000;
+      border: 1px solid #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: 0 10px 34px rgba(255, 255, 255, 0.18), 0 10px 28px rgba(0, 0, 0, 0.85);
+      transition: bottom 0.3s ease, transform 0.16s ease, background 0.18s ease;
+    }
+
+    .story-next-pill:hover:not(:disabled) {
+      background: #ffffff;
+      transform: translateX(-50%) translateY(-1px);
+    }
+
+    #viewerView.toolbar-hidden .story-next-pill {
+      bottom: 24px;
+    }
+
+    .proposal-overlay {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      z-index: 6;
+      width: min(460px, 92vw);
+      padding: 20px 20px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      transition: bottom 0.3s ease;
+    }
+
+    #viewerView.toolbar-hidden .proposal-overlay {
+      bottom: 24px;
+    }
+
+    .proposal-question {
+      font-family: var(--mono);
+      font-size: clamp(15px, 2.5vw, 18px);
+      font-weight: 600;
+      line-height: 1.45;
+      color: #ffffff;
+      white-space: pre-line;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+    }
+
+    .proposal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .proposal-celebration {
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.5;
+      color: #f7f7f9;
+      white-space: pre-line;
+    }
+
+    .studio-act-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .studio-act-bar button {
+      font-size: 12px;
+      padding: 6px 11px;
+    }
+
+    .studio-act-bar button.is-active {
+      background: #f5f5f7;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    .studio-proposal-preview {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(420px, 90%);
+      padding: 15px 16px;
+      text-align: center;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-chip-btn {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
     @media (max-width: 1024px) {
       .studio-grid {
         grid-template-columns: 1fr;
@@ -1149,7 +1265,19 @@
       <span id="viewerTypewriterText"></span><span class="tw-cursor" id="viewerTypewriterCursor">|</span>
     </div>
 
+    <button type="button" id="viewerStoryNextBtn" class="story-next-pill" hidden>Next: 3D Flowers Bouquet &rarr;</button>
+
+    <div class="proposal-overlay glass-panel" id="viewerProposalOverlay" hidden>
+      <div class="proposal-question" id="viewerProposalQuestion"></div>
+      <div class="proposal-actions" id="viewerProposalActions">
+        <button type="button" class="btn-primary btn-pill" id="viewerProposalYesBtn">Yes, Forever &hearts;</button>
+        <button type="button" class="btn-pill" id="viewerProposalNoBtn">Think Again</button>
+      </div>
+      <div class="proposal-celebration" id="viewerProposalCelebration" hidden></div>
+    </div>
+
     <nav class="viewer-toolbar glass-panel" id="viewerToolbar" aria-label="Portrait controls">
+      <button type="button" id="vPrevActBtn" hidden>&larr; Back</button>
       <button type="button" id="vReplayBtn">Replay</button>
       <button type="button" id="vSoundBtn">Play Sound</button>
       <button type="button" id="vHeartsBtn">Hearts On</button>
@@ -1305,6 +1433,21 @@
             <div class="studio-typewriter" id="studioTypewriterWrap" hidden>
               <span id="studioTypewriterText"></span><span class="tw-cursor">|</span>
             </div>
+
+            <div class="studio-proposal-preview glass-panel" id="studioProposalPreview" hidden>
+              <div class="proposal-question" id="studioProposalQuestion"></div>
+              <div class="proposal-actions" id="studioProposalActions">
+                <button type="button" class="btn-primary btn-pill" id="studioProposalYesBtn">Yes, Forever &hearts;</button>
+              </div>
+              <div class="proposal-celebration" id="studioProposalCelebration" hidden></div>
+            </div>
+          </div>
+
+          <div class="studio-act-bar" id="studioActBar" hidden>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);padding:0 6px;">Preview Story Act:</span>
+            <button type="button" class="is-active" id="stAct1Btn">1. Portrait</button>
+            <button type="button" id="stAct2Btn">2. 3D Bouquet</button>
+            <button type="button" id="stAct3Btn">3. Proposal</button>
           </div>
         </div>
 
@@ -1421,6 +1564,7 @@
                 <label class="field-label" for="stRevealSelect">Reveal Preset</label>
                 <select id="stRevealSelect">
                   <option value="hearts" selected>Falling Hearts (Outline)</option>
+                  <option value="iloveyou">I Love You Zoom-Out</option>
                   <option value="bloom">Center Bloom</option>
                   <option value="scatter">Radial Scatter</option>
                   <option value="scanline">Scanline Sweep</option>
@@ -1454,8 +1598,11 @@
             </div>
 
             <div class="field" id="stCustomTextWrap" hidden>
-              <label class="field-label" for="stCustomTextInput">Custom Name / Word (up to 40 chars)</label>
-              <input id="stCustomTextInput" type="text" maxlength="40" placeholder="Type name or phrase..." />
+              <label class="field-label" for="stCustomTextInput">
+                <span>Custom Name / Word (up to 40 chars)</span>
+                <button type="button" class="quick-chip-btn" id="stFillILoveYouBtn">Fill "I Love You "</button>
+              </label>
+              <input id="stCustomTextInput" type="text" maxlength="40" placeholder="Type name or I Love You ..." />
             </div>
 
             <label class="check-row">
@@ -1588,6 +1735,48 @@
               <input type="checkbox" id="stAudioPulseChk" checked />
               <span>Audio-Reactive Shimmer &amp; Heart Pulse</span>
             </label>
+          </div>
+
+          <!-- 6. 3-Act Romantic Story (I Love You Zoom-Out -> 3D Code Bouquet -> Proposal) -->
+          <div class="ctrl-card glass-panel">
+            <div class="ctrl-card-head">
+              <span class="ctrl-card-title">6. 3-Act Story &amp; Proposal</span>
+              <button type="button" class="quick-chip-btn" id="stApplyRomanticBtn">1-Click Preset</button>
+            </div>
+
+            <label class="check-row">
+              <input type="checkbox" id="stStoryModeChk" />
+              <span>Enable 3-Act Story (Portrait &rarr; 3D Bouquet &rarr; Proposal)</span>
+            </label>
+
+            <div id="stStoryFieldsWrap" hidden style="display:flex;flex-direction:column;gap:10px;">
+              <div class="field">
+                <label class="field-label" for="stBouquetTitleInput">Act 2: 3D Bouquet Caption</label>
+                <input id="stBouquetTitleInput" type="text" maxlength="90" value="A 3D Bouquet of Code &amp; Roses for You" />
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stProposalQuestionInput">Act 3: Proposal Question</label>
+                <textarea id="stProposalQuestionInput" maxlength="200">Every character here says I Love You.
+Will you be mine forever?</textarea>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="stProposalYesInput">Yes Button Text</label>
+                  <input id="stProposalYesInput" type="text" maxlength="40" value="Yes, Forever ♥" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stProposalNoInput">Playful No Text</label>
+                  <input id="stProposalNoInput" type="text" maxlength="40" value="Not Yet" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stProposalCelebrateInput">Celebration Message (On Yes)</label>
+                <textarea id="stProposalCelebrateInput" maxlength="220">You just made my whole universe bloom. I Love You Forever!</textarea>
+              </div>
+            </div>
           </div>
         </aside>
       </div>
@@ -2391,7 +2580,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         audioPreset: 'musicbox',
         audioUrl: '',
         audioPulse: true,
-        landmarks: null
+        landmarks: null,
+        storyMode: false,
+        bouquetTitle: 'A 3D Bouquet of Code & Roses for You',
+        proposalQuestion: 'Every character here says I Love You.\nWill you be mine forever?',
+        proposalYesText: 'Yes, Forever ♥',
+        proposalNoText: 'Not Yet',
+        proposalCelebrateText: 'You just made my whole universe bloom. I Love You Forever!'
       };
     }
 
@@ -2769,6 +2964,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const dist = Math.hypot(dx, dy);
         const angle = Math.atan2(dy, dx);
 
+        if (preset === 'iloveyou') {
+          return {
+            ax: (seed - 0.5) * 6,
+            ay: (seed - 0.5) * 6,
+            delay: 0.02 + seed * 0.35
+          };
+        }
         if (preset === 'hearts') {
           return {
             ax: (seed - 0.5) * span * 0.24,
@@ -3381,13 +3583,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const face = lm.face || { x: 0.5, y: 0.36, w: 0.21, h: 0.27 };
 
         // Camera pull-back intro + 2.5D pointer/gyroscope parallax
-        const useCine = Boolean(this.opts.cinematicIntro) && !this.isLiveVideo && !this.calibMode;
-        const intro = useCine ? this.easeOutCubic(t / (this.revealDuration + 1.1)) : 1;
+        const isDeepZoom = this.opts.reveal === 'iloveyou' && !this.isLiveVideo && !this.calibMode;
+        const useCine = (Boolean(this.opts.cinematicIntro) || isDeepZoom) && !this.isLiveVideo && !this.calibMode;
+        const introDur = isDeepZoom ? Math.max(3.8, this.revealDuration + 1.8) : (this.revealDuration + 1.1);
+        const intro = useCine ? this.easeOutCubic(t / introDur) : 1;
         const eyeAnchorY = this.eyes.length ? this.eyes[0].cy / this.rows : face.y;
         const fx = this.offsetX + face.x * this.cols * this.cellW;
         const fy = this.offsetY + (eyeAnchorY + (face.y - eyeAnchorY) * intro) * this.rows * this.cellH;
+        const startBoost = isDeepZoom ? 4.4 : 0.58;
         const zoom = useCine
-          ? (1 + (1 - intro) * 0.58) * (1 + 0.025 * this.smoothstep(this.revealDuration, this.revealDuration + 4, t) * (0.5 - 0.5 * Math.cos(t * 0.18)))
+          ? (1 + (1 - intro) * startBoost) * (1 + 0.025 * this.smoothstep(introDur, introDur + 3.5, t) * (0.5 - 0.5 * Math.cos(t * 0.18)))
           : 1;
 
         const normPtrX = this.pointer.presence > 0.02
@@ -3800,6 +4005,503 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
         if (this._onPointerLeave) this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
         if (this._onOrientation) window.removeEventListener('deviceorientation', this._onOrientation);
+      }
+    }
+
+    // =========================================================================
+    // 5B. 3D CODE FLOWERS BOUQUET & 3D PROPOSAL RING RENDERER (PURE #000000)
+    // =========================================================================
+    class ThreeDCodeStageRenderer {
+      constructor(canvas, opts = {}) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.mode = opts.mode || 'bouquet'; // 'bouquet' | 'proposal'
+        this.ambientHearts = opts.ambientHearts !== false;
+        this.cinemaBloom = opts.cinemaBloom !== false;
+        this.destroyed = false;
+        this.rafId = 0;
+        this.startTime = performance.now();
+        this.prevNow = this.startTime;
+        this.yaw = 0;
+        this.pitch = 0.14;
+        this.drag = { active: false, x: 0, y: 0, vx: 0 };
+        this.tilt = { x: 0, y: 0, active: false };
+        this.audioLevel = 0;
+        this.celebrating = false;
+        this.celebrateStart = 0;
+        this.burstHearts = [];
+
+        this.viewW = 800;
+        this.viewH = 600;
+        this.dpr = 1;
+        this.bloomCanvas = document.createElement('canvas');
+        this.bloomCtx = this.bloomCanvas.getContext('2d');
+
+        this.points = [];
+        this.ambientHeartPool = Array.from({ length: 24 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          size: 8 + Math.random() * 14,
+          speedY: 0.025 + Math.random() * 0.042,
+          swayAmp: 10 + Math.random() * 20,
+          swayFreq: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          rotAmp: 0.14 + Math.random() * 0.22,
+          alpha: 0.18 + Math.random() * 0.34
+        }));
+
+        this.buildGeometry();
+        this.bindEvents();
+        this.resize();
+        this.startLoop();
+      }
+
+      setMode(mode) {
+        if (this.mode !== mode) {
+          this.mode = mode;
+          this.celebrating = false;
+          this.burstHearts.length = 0;
+          this.startTime = performance.now();
+          this.buildGeometry();
+        }
+      }
+
+      setAmbientHearts(on) {
+        this.ambientHearts = Boolean(on);
+      }
+
+      setAudioLevel(lvl) {
+        this.audioLevel = lvl || 0;
+      }
+
+      triggerCelebration() {
+        this.celebrating = true;
+        this.celebrateStart = (performance.now() - this.startTime) / 1000;
+        const W = this.viewW || 800;
+        const H = this.viewH || 600;
+        for (let i = 0; i < 48; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 65 + Math.random() * 220;
+          this.burstHearts.push({
+            x: W * 0.5 + (Math.random() - 0.5) * 40,
+            y: H * 0.45 + (Math.random() - 0.5) * 30,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 90,
+            size: 9 + Math.random() * 15,
+            rot: (Math.random() - 0.5) * 0.8,
+            vrot: (Math.random() - 0.5) * 2.2,
+            age: 0,
+            life: 2.2 + Math.random() * 1.8
+          });
+        }
+      }
+
+      buildGeometry() {
+        this.points = [];
+        if (this.mode === 'bouquet') {
+          this.buildBouquetPoints();
+        } else {
+          this.buildProposalRingPoints();
+        }
+      }
+
+      buildBouquetPoints() {
+        const pts = this.points;
+
+        const addRose = (cx, cy, cz, radius, palette, tiltX, tiltZ) => {
+          const glyphs = ['@', '*', '❀', '✿', '♥', 'o', '+'];
+          const layers = 5;
+          for (let l = 1; l <= layers; l++) {
+            const rLayer = (l / layers) * radius;
+            const count = 12 + l * 10;
+            for (let i = 0; i < count; i++) {
+              const th = (i / count) * Math.PI * 2 + l * 0.45;
+              const petalWave = 0.72 + 0.28 * Math.cos(th * (3 + (l % 3)));
+              const r = rLayer * petalWave;
+              let px = Math.cos(th) * r;
+              let pz = Math.sin(th) * r;
+              let py = -Math.pow(l / layers, 1.4) * radius * 0.52 + Math.sin(th * 5) * 3.5;
+
+              // Tilt flower head outward
+              const ty = py * Math.cos(tiltX) - pz * Math.sin(tiltX);
+              const tz = py * Math.sin(tiltX) + pz * Math.cos(tiltX);
+              py = ty; pz = tz;
+              const tx = px * Math.cos(tiltZ) - py * Math.sin(tiltZ);
+              const ty2 = px * Math.sin(tiltZ) + py * Math.cos(tiltZ);
+              px = tx; py = ty2;
+
+              const cIdx = Math.min(palette.length - 1, Math.floor((l / layers) * palette.length));
+              pts.push({
+                x: cx + px,
+                y: cy + py,
+                z: cz + pz,
+                ch: glyphs[(i + l) % glyphs.length],
+                color: palette[cIdx],
+                size: 10.5 + (l / layers) * 2.5,
+                delay: (l / layers) * 0.55 + Math.random() * 0.25,
+                phase: th
+              });
+            }
+          }
+          // Glowing heart/pollen center
+          pts.push({
+            x: cx, y: cy - radius * 0.1, z: cz,
+            ch: '♥', color: '#fff3d1', size: 13, delay: 0.1, phase: 0
+          });
+        };
+
+        const redRose = ['#8a0d29', '#c81d45', '#ff3b6b', '#ff7597', '#ffb3c6'];
+        const blushRose = ['#9e2a4b', '#d94f70', '#ff7aa2', '#ffb3c6', '#ffe0ea'];
+        const goldRose = ['#996515', '#c98a2c', '#f2b84b', '#ffd97d', '#fff1b8'];
+
+        // 7 3D flower heads arranged in a dome bouquet
+        const heads = [
+          { x: 0, y: -115, z: 0, r: 42, pal: redRose, tx: 0, tz: 0 },
+          { x: -66, y: -88, z: 32, r: 35, pal: blushRose, tx: 0.28, tz: -0.35 },
+          { x: 68, y: -86, z: 26, r: 35, pal: redRose, tx: 0.25, tz: 0.36 },
+          { x: -46, y: -96, z: -52, r: 33, pal: goldRose, tx: -0.32, tz: -0.24 },
+          { x: 48, y: -94, z: -50, r: 33, pal: blushRose, tx: -0.3, tz: 0.26 },
+          { x: 0, y: -74, z: 68, r: 32, pal: redRose, tx: 0.42, tz: 0 },
+          { x: 0, y: -102, z: -68, r: 31, pal: redRose, tx: -0.38, tz: 0 }
+        ];
+
+        heads.forEach((h) => addRose(h.x, h.y, h.z, h.r, h.pal, h.tx, h.tz));
+
+        // Baby's breath delicate white-silver accents
+        for (let i = 0; i < 95; i++) {
+          const ang = (i / 95) * Math.PI * 2 * 3.7;
+          const rad = 52 + (i % 7) * 11;
+          pts.push({
+            x: Math.cos(ang) * rad,
+            y: -125 + Math.sin(i * 1.7) * 38,
+            z: Math.sin(ang) * rad,
+            ch: i % 2 === 0 ? '*' : '·',
+            color: i % 3 === 0 ? '#ffffff' : '#d8dce8',
+            size: 9.5,
+            delay: 0.4 + Math.random() * 0.5,
+            phase: ang
+          });
+        }
+
+        // 3D Curved Stems converging through ribbon waist
+        const stemColors = ['#2d6a4f', '#40916c', '#52b788', '#74c69d'];
+        heads.forEach((h, hIdx) => {
+          const steps = 18;
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const waistX = h.x * 0.14;
+            const waistZ = h.z * 0.14;
+            const x = h.x * (1 - t) + waistX * t + Math.sin(t * Math.PI) * (hIdx % 2 === 0 ? 5 : -5);
+            const z = h.z * (1 - t) + waistZ * t;
+            const y = h.y + t * (145 - h.y);
+            pts.push({
+              x, y, z,
+              ch: s % 3 === 0 ? '|' : s % 2 === 0 ? '/' : '\\',
+              color: stemColors[s % stemColors.length],
+              size: 11,
+              delay: 0.15 + t * 0.4,
+              phase: s
+            });
+          }
+        });
+
+        // 3D Leaves around collar
+        for (let l = 0; l < 10; l++) {
+          const ang = (l / 10) * Math.PI * 2;
+          for (let k = 1; k <= 7; k++) {
+            const r = 34 + k * 9.5;
+            pts.push({
+              x: Math.cos(ang) * r,
+              y: -35 + k * 3.5 + Math.sin(k * 0.6) * 6,
+              z: Math.sin(ang) * r,
+              ch: k % 2 === 0 ? '{' : '~',
+              color: k > 4 ? '#74c69d' : '#40916c',
+              size: 11,
+              delay: 0.3 + k * 0.05,
+              phase: ang
+            });
+          }
+        }
+
+        // 3D Silk Ribbon Wrap & Bow at the bouquet waist
+        for (let i = 0; i < 64; i++) {
+          const ang = (i / 64) * Math.PI * 2;
+          const r = 24;
+          pts.push({
+            x: Math.cos(ang) * r,
+            y: 38 + Math.sin(ang * 2) * 3,
+            z: Math.sin(ang) * r,
+            ch: i % 2 === 0 ? '=' : '~',
+            color: i % 4 === 0 ? '#ffe5ec' : '#ff8fab',
+            size: 11,
+            delay: 0.55,
+            phase: ang
+          });
+        }
+        // Ribbon tails
+        for (let s = 0; s < 12; s++) {
+          pts.push({ x: -8 - s * 2.2, y: 46 + s * 6.5, z: 22 + s * 0.8, ch: '/', color: '#ffb3c6', size: 11, delay: 0.65, phase: s });
+          pts.push({ x: 8 + s * 2.2, y: 46 + s * 6.5, z: 22 + s * 0.8, ch: '\\', color: '#ffb3c6', size: 11, delay: 0.65, phase: s });
+        }
+      }
+
+      buildProposalRingPoints() {
+        const pts = this.points;
+        const R = 76;
+        const tube = 11;
+        const bandColors = ['#c98a2c', '#f2b84b', '#ffd97d', '#fff1b8'];
+
+        // 3D Rotating Promise / Engagement Ring Band (tilted torus)
+        for (let u = 0; u < 48; u++) {
+          const theta = (u / 48) * Math.PI * 2;
+          for (let v = 0; v < 8; v++) {
+            const phi = (v / 8) * Math.PI * 2;
+            const x = (R + tube * Math.cos(phi)) * Math.cos(theta);
+            const y = tube * Math.sin(phi) + 18;
+            const z = (R + tube * Math.cos(phi)) * Math.sin(theta);
+            pts.push({
+              x, y, z,
+              ch: (u + v) % 3 === 0 ? '◈' : (u % 2 === 0 ? '=' : '*'),
+              color: bandColors[(u + v) % bandColors.length],
+              size: 11,
+              delay: (u / 48) * 0.55,
+              phase: theta
+            });
+          }
+        }
+
+        // Sparkling 3D Diamond Crown at the top of the ring
+        const dLevels = [
+          { y: -12, r: 10, n: 8 },
+          { y: -26, r: 24, n: 16 },
+          { y: -38, r: 16, n: 12 },
+          { y: -44, r: 5, n: 6 }
+        ];
+        dLevels.forEach((lv, li) => {
+          for (let i = 0; i < lv.n; i++) {
+            const a = (i / lv.n) * Math.PI * 2 + li * 0.3;
+            pts.push({
+              x: Math.cos(a) * lv.r,
+              y: lv.y,
+              z: R + Math.sin(a) * lv.r * 0.85,
+              ch: i % 2 === 0 ? '◇' : '✦',
+              color: i % 3 === 0 ? '#ffffff' : '#d6f0ff',
+              size: 12.5,
+              delay: 0.4 + li * 0.1,
+              phase: a
+            });
+          }
+        });
+
+        // Orbiting Code Love Halo ("I", "♥", "U", "<3", "true")
+        const codeTokens = ['I', '♥', 'U', '<3', '{', 'love:', 'true', '}', '∞', '✦'];
+        for (let i = 0; i < 40; i++) {
+          const ang = (i / 40) * Math.PI * 2;
+          const rad = 132 + Math.sin(ang * 3) * 12;
+          pts.push({
+            x: Math.cos(ang) * rad,
+            y: -15 + Math.sin(ang * 2) * 28,
+            z: Math.sin(ang) * rad,
+            ch: codeTokens[i % codeTokens.length],
+            color: i % 2 === 0 ? '#ffb3c6' : '#f5f5f7',
+            size: 10.5,
+            delay: 0.5 + (i / 40) * 0.45,
+            phase: ang
+          });
+        }
+      }
+
+      bindEvents() {
+        this._onResize = () => {
+          clearTimeout(this._resT);
+          this._resT = setTimeout(() => { if (!this.destroyed) this.resize(); }, 80);
+        };
+        window.addEventListener('resize', this._onResize);
+
+        this._onDown = (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          this.drag.active = true;
+          this.drag.x = e.clientX;
+        };
+        this._onMove = (e) => {
+          if (!this.drag.active) return;
+          const dx = e.clientX - this.drag.x;
+          this.drag.x = e.clientX;
+          this.drag.vx = dx * 0.014;
+          this.yaw += this.drag.vx;
+        };
+        this._onUp = () => {
+          this.drag.active = false;
+        };
+        this._onOrient = (e) => {
+          if (e.gamma === null) return;
+          this.tilt.x = Math.max(-1, Math.min(1, e.gamma / 30));
+          this.tilt.active = true;
+        };
+
+        this.canvas.addEventListener('pointerdown', this._onDown);
+        window.addEventListener('pointermove', this._onMove);
+        window.addEventListener('pointerup', this._onUp);
+        window.addEventListener('pointercancel', this._onUp);
+        window.addEventListener('deviceorientation', this._onOrient, { passive: true });
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement
+          ? this.canvas.parentElement.getBoundingClientRect()
+          : { width: window.innerWidth, height: window.innerHeight };
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.viewW = Math.max(220, Math.round(rect.width || window.innerWidth));
+        this.viewH = Math.max(220, Math.round(rect.height || window.innerHeight));
+        this.canvas.width = Math.round(this.viewW * this.dpr);
+        this.canvas.height = Math.round(this.viewH * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+
+      startLoop() {
+        const step = (now) => {
+          if (this.destroyed) return;
+          this.rafId = requestAnimationFrame(step);
+          const dt = Math.min(0.05, Math.max(0.001, (now - this.prevNow) / 1000));
+          this.prevNow = now;
+          const t = (now - this.startTime) / 1000;
+          this.renderFrame(t, dt);
+        };
+        this.rafId = requestAnimationFrame(step);
+      }
+
+      renderFrame(t, dt) {
+        const ctx = this.ctx;
+        const W = this.viewW;
+        const H = this.viewH;
+        if (!W || !H) return;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        if (!this.drag.active) {
+          this.yaw += dt * (this.mode === 'bouquet' ? 0.52 : 0.65) + this.drag.vx;
+          this.drag.vx *= 0.92;
+        }
+        const pitch = this.pitch + Math.sin(t * 0.7) * 0.08;
+        const cosY = Math.cos(this.yaw), sinY = Math.sin(this.yaw);
+        const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
+
+        const scaleBase = Math.min(W, H) / 360;
+        const fov = 440;
+        const cx = W * 0.5 + (this.tilt.active ? this.tilt.x * 16 : 0);
+        const cy = H * (this.mode === 'proposal' ? 0.39 : 0.46) + Math.sin(t * 1.1) * 5;
+        const audioBoost = this.audioLevel || 0;
+
+        // Project & Z-sort 3D points
+        const projected = [];
+        for (let i = 0; i < this.points.length; i++) {
+          const p = this.points[i];
+          const appear = Math.min(1, Math.max(0, (t - p.delay) / 0.75));
+          if (appear <= 0) continue;
+
+          // Subtle breathing sway
+          const bob = Math.sin(t * 1.6 + p.phase) * (this.mode === 'bouquet' ? 1.8 : 1.1);
+          const rx = p.x * cosY - p.z * sinY;
+          const rz0 = p.x * sinY + p.z * cosY;
+          const ry = (p.y + bob) * cosX - rz0 * sinX;
+          const rz = (p.y + bob) * sinX + rz0 * cosX;
+
+          const persp = fov / Math.max(120, fov + rz * scaleBase);
+          const sx = cx + rx * scaleBase * persp;
+          const sy = cy + ry * scaleBase * persp;
+          const depthAlpha = Math.max(0.28, Math.min(1, (1.15 - rz / 260) * appear));
+
+          projected.push({
+            sx, sy, rz,
+            scale: persp * scaleBase * (0.75 + 0.25 * appear),
+            ch: p.ch,
+            color: p.color,
+            size: p.size,
+            alpha: depthAlpha
+          });
+        }
+
+        projected.sort((a, b) => b.rz - a.rz);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < projected.length; i++) {
+          const pt = projected[i];
+          const pxSize = Math.max(7, pt.size * pt.scale * (1 + audioBoost * 0.12));
+          ctx.font = `bold ${pxSize.toFixed(1)}px 'Courier New', Consolas, monospace`;
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = pt.alpha;
+          ctx.fillText(pt.ch, pt.sx, pt.sy);
+        }
+        ctx.globalAlpha = 1;
+
+        // Cinema Glow Bloom
+        if (this.cinemaBloom) {
+          const bw = Math.max(64, Math.ceil(W / 3));
+          const bh = Math.max(64, Math.ceil(H / 3));
+          if (this.bloomCanvas.width !== bw || this.bloomCanvas.height !== bh) {
+            this.bloomCanvas.width = bw;
+            this.bloomCanvas.height = bh;
+          }
+          this.bloomCtx.clearRect(0, 0, bw, bh);
+          this.bloomCtx.drawImage(this.canvas, 0, 0, this.canvas.width, this.canvas.height, 0, 0, bw, bh);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.42 + audioBoost * 0.2;
+          if ('filter' in ctx) ctx.filter = 'blur(5px)';
+          ctx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        // Ambient White Outline Falling Hearts (stroke-only!)
+        if (this.ambientHearts) {
+          for (let i = 0; i < this.ambientHeartPool.length; i++) {
+            const h = this.ambientHeartPool[i];
+            const yn = (h.y + t * h.speedY) % 1.16;
+            const py = yn * H - 28;
+            const px = h.x * W + Math.sin(t * h.swayFreq + h.phase) * h.swayAmp;
+            const rot = Math.sin(t * h.swayFreq * 0.8 + h.phase) * h.rotAmp;
+            const fade = yn < 0.08 ? yn / 0.08 : yn > 0.98 ? Math.max(0, 1 - (yn - 0.98) / 0.17) : 1;
+            strokeWhiteHeart(ctx, px, py, h.size * (1 + audioBoost * 0.16), h.alpha * fade, rot);
+          }
+        }
+
+        // Proposal Celebration Burst Hearts (stroke-only white Bezier hearts!)
+        if (this.burstHearts.length > 0) {
+          for (let i = this.burstHearts.length - 1; i >= 0; i--) {
+            const bh = this.burstHearts[i];
+            bh.age += dt;
+            if (bh.age >= bh.life) {
+              this.burstHearts.splice(i, 1);
+              continue;
+            }
+            bh.vy += 85 * dt;
+            bh.x += bh.vx * dt;
+            bh.y += bh.vy * dt;
+            bh.rot += bh.vrot * dt;
+            const k = 1 - bh.age / bh.life;
+            strokeWhiteHeart(ctx, bh.x, bh.y, bh.size * (0.9 + 0.3 * k), k * 0.88, bh.rot, 1.3);
+          }
+        }
+      }
+
+      exportPngDataUrl() {
+        return this.canvas.toDataURL('image/png');
+      }
+
+      destroy() {
+        this.destroyed = true;
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        clearTimeout(this._resT);
+        if (this._onResize) window.removeEventListener('resize', this._onResize);
+        if (this._onDown) this.canvas.removeEventListener('pointerdown', this._onDown);
+        if (this._onMove) window.removeEventListener('pointermove', this._onMove);
+        if (this._onUp) {
+          window.removeEventListener('pointerup', this._onUp);
+          window.removeEventListener('pointercancel', this._onUp);
+        }
+        if (this._onOrient) window.removeEventListener('deviceorientation', this._onOrient);
       }
     }
     // =========================================================================
@@ -4509,10 +5211,20 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
   <canvas id="c" aria-label="Animated colored ASCII portrait"></canvas>
   <div class="meta">
     <h1 id="t"></h1>
-    <p>Hold anywhere to peek original &bull; Move or tilt to interact</p>
+    <p id="subHint">Hold anywhere to peek original &bull; Move or tilt to interact</p>
   </div>
   <div class="tw" id="twWrap" hidden><span id="twTxt"></span><span class="cur">|</span></div>
+  <button type="button" id="bNextAct" hidden style="position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:6;padding:10px 22px;border-radius:999px;background:#f5f5f7;color:#000;border:1px solid #fff;font-weight:600;font-size:13px;">Next: 3D Flowers Bouquet &rarr;</button>
+  <div id="propBox" hidden style="position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:6;width:min(440px,92vw);padding:18px;border-radius:14px;background:rgba(14,14,18,0.84);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.2);text-align:center;display:flex;flex-direction:column;gap:12px;">
+    <div id="propQ" style="font:600 16px/1.45 'Courier New',Consolas,monospace;white-space:pre-line;"></div>
+    <div id="propBtns" style="display:flex;justify-content:center;gap:10px;">
+      <button type="button" id="bYes" style="background:#f5f5f7;color:#000;border-color:#fff;font-weight:600;border-radius:999px;padding:8px 20px;"></button>
+      <button type="button" id="bNo" style="border-radius:999px;padding:8px 18px;"></button>
+    </div>
+    <div id="propCel" hidden style="font:14px/1.5 'Courier New',Consolas,monospace;white-space:pre-line;"></div>
+  </div>
   <div class="bar">
+    <button type="button" id="bBackAct" hidden>&larr; Back</button>
     <button type="button" id="bReplay">Replay</button>
     <button type="button" id="bHearts">Hearts</button>
     <button type="button" id="bSound">Sound</button>
@@ -4527,10 +5239,22 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     ${StudioAudioEngine.toString()}
     ${createDefaultPortraitSettings.toString()}
     ${AsciiRenderer.toString()}
+    ${ThreeDCodeStageRenderer.toString()}
 
-    document.getElementById('t').textContent = DATA.title;
+    const titleEl = document.getElementById('t');
+    const subHint = document.getElementById('subHint');
     const twWrap = document.getElementById('twWrap');
     const twTxt = document.getElementById('twTxt');
+    const bNextAct = document.getElementById('bNextAct');
+    const bBackAct = document.getElementById('bBackAct');
+    const propBox = document.getElementById('propBox');
+    const propQ = document.getElementById('propQ');
+    const propBtns = document.getElementById('propBtns');
+    const propCel = document.getElementById('propCel');
+    const bYes = document.getElementById('bYes');
+    const bNo = document.getElementById('bNo');
+    const canvas = document.getElementById('c');
+
     let twTimer = 0;
     function startTw() {
       clearInterval(twTimer);
@@ -4548,33 +5272,104 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     const audio = new StudioAudioEngine();
     audio.configure(DATA.settings.audioPreset, DATA.settings.audioUrl);
-    const renderer = new AsciiRenderer(document.getElementById('c'), Object.assign({}, DATA.settings, {
-      onRevealComplete: startTw
-    }));
 
-    const img = new Image();
-    img.onload = () => renderer.setImage(img);
-    img.src = DATA.image_data;
+    let act = 1;
+    let activeRenderer = null;
+    let imgEl = null;
 
-    setInterval(() => renderer.setAudioLevel(audio.getLevel()), 50);
+    function mountAct(n) {
+      act = n;
+      if (activeRenderer) { activeRenderer.destroy(); activeRenderer = null; }
+      clearInterval(twTimer);
+      twWrap.hidden = true;
+      propBox.hidden = true;
+      bNextAct.hidden = true;
+      bBackAct.hidden = (n === 1);
+
+      if (n === 1) {
+        titleEl.textContent = DATA.title;
+        subHint.textContent = 'Hold anywhere to peek original • Move or tilt to interact';
+        activeRenderer = new AsciiRenderer(canvas, Object.assign({}, DATA.settings, {
+          onRevealComplete: () => {
+            startTw();
+            if (DATA.settings.storyMode) bNextAct.hidden = false;
+          }
+        }));
+        if (imgEl) activeRenderer.setImage(imgEl);
+        if (DATA.settings.storyMode) {
+          bNextAct.textContent = 'Next: 3D Flowers Bouquet →';
+          bNextAct.hidden = false;
+        }
+      } else if (n === 2) {
+        titleEl.textContent = DATA.settings.bouquetTitle || 'A 3D Bouquet of Code & Roses';
+        subHint.textContent = 'Drag to spin 3D Bouquet • White outline hearts';
+        activeRenderer = new ThreeDCodeStageRenderer(canvas, {
+          mode: 'bouquet',
+          ambientHearts: DATA.settings.ambientHearts,
+          cinemaBloom: DATA.settings.cinemaBloom
+        });
+        bNextAct.textContent = 'Next: Special Question →';
+        bNextAct.hidden = false;
+      } else {
+        titleEl.textContent = DATA.title;
+        subHint.textContent = 'Drag to spin 3D Ring';
+        activeRenderer = new ThreeDCodeStageRenderer(canvas, {
+          mode: 'proposal',
+          ambientHearts: DATA.settings.ambientHearts,
+          cinemaBloom: DATA.settings.cinemaBloom
+        });
+        propQ.textContent = DATA.settings.proposalQuestion || 'Will you be mine forever?';
+        bYes.textContent = DATA.settings.proposalYesText || 'Yes, Forever ♥';
+        bNo.textContent = DATA.settings.proposalNoText || 'Not Yet';
+        propBtns.hidden = false;
+        propCel.hidden = true;
+        propBox.hidden = false;
+      }
+      syncHeartsBtn();
+    }
 
     const bHearts = document.getElementById('bHearts');
-    const syncHeartsBtn = () => { bHearts.textContent = renderer.opts.ambientHearts ? 'Hearts On' : 'Hearts Off'; };
-    syncHeartsBtn();
+    const syncHeartsBtn = () => {
+      const on = activeRenderer ? (activeRenderer.opts ? activeRenderer.opts.ambientHearts : activeRenderer.ambientHearts) : true;
+      bHearts.textContent = on ? 'Hearts On' : 'Hearts Off';
+    };
+
+    const img = new Image();
+    img.onload = () => { imgEl = img; mountAct(1); };
+    img.src = DATA.image_data;
+
+    setInterval(() => { if (activeRenderer) activeRenderer.setAudioLevel(audio.getLevel()); }, 50);
+
+    bNextAct.onclick = () => mountAct(act === 1 ? 2 : 3);
+    bBackAct.onclick = () => mountAct(act === 3 ? 2 : 1);
+    bYes.onclick = () => {
+      if (activeRenderer && activeRenderer.triggerCelebration) activeRenderer.triggerCelebration();
+      propBtns.hidden = true;
+      propCel.textContent = DATA.settings.proposalCelebrateText || 'I Love You Forever!';
+      propCel.hidden = false;
+      if (!audio.playing && DATA.settings.audioPreset !== 'silent') audio.play();
+    };
+    bNo.onclick = () => { bNo.textContent = 'Are you sure? ♥'; };
 
     const bSound = document.getElementById('bSound');
     if (DATA.settings.audioPreset === 'silent') bSound.hidden = true;
 
-    document.getElementById('bReplay').onclick = () => { twWrap.hidden = true; clearInterval(twTimer); renderer.replay(); };
-    bHearts.onclick = () => { renderer.setAmbientHearts(!renderer.opts.ambientHearts); syncHeartsBtn(); };
+    document.getElementById('bReplay').onclick = () => mountAct(act);
+    bHearts.onclick = () => {
+      if (!activeRenderer) return;
+      const cur = activeRenderer.opts ? activeRenderer.opts.ambientHearts : activeRenderer.ambientHearts;
+      activeRenderer.setAmbientHearts(!cur);
+      syncHeartsBtn();
+    };
     bSound.onclick = async () => {
       if (audio.playing) { audio.stop(); bSound.textContent = 'Play Sound'; }
       else { const ok = await audio.play(); bSound.textContent = ok ? 'Mute' : 'Play Sound'; }
     };
     document.getElementById('bPng').onclick = () => {
+      if (!activeRenderer) return;
       const a = document.createElement('a');
       a.download = 'ascii-portrait.png';
-      a.href = renderer.exportPngDataUrl();
+      a.href = activeRenderer.exportPngDataUrl();
       a.click();
     };
   })();
@@ -4601,6 +5396,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     // 13. PRIVATE UNLISTED VIEWER CONTROLLER (?p=<token> & #/p/<token>)
     // =========================================================================
     let viewerRenderer = null;
+    let viewer3DRenderer = null;
+    let viewerAct = 1;
+    let viewerActiveSettings = null;
     let viewerAudio = new StudioAudioEngine();
     let viewerAudioMonitor = 0;
     let viewerFadeTimer = 0;
@@ -4610,15 +5408,28 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let viewerCurrentToken = '';
     const viewerTypewriter = new TypewriterController($('viewerTypewriterWrap'), $('viewerTypewriterText'));
 
-    function unmountViewer() {
+    function unmountViewerRenderers() {
       if (viewerRenderer) {
         viewerRenderer.destroy();
         viewerRenderer = null;
       }
+      if (viewer3DRenderer) {
+        viewer3DRenderer.destroy();
+        viewer3DRenderer = null;
+      }
+    }
+
+    function unmountViewer() {
+      unmountViewerRenderers();
       viewerAudio.stop();
       clearInterval(viewerAudioMonitor);
       clearTimeout(viewerFadeTimer);
       viewerTypewriter.clear();
+      $('viewerStoryNextBtn').hidden = true;
+      $('viewerProposalOverlay').hidden = true;
+      $('vPrevActBtn').hidden = true;
+      viewerAct = 1;
+      viewerActiveSettings = null;
       viewerCurrentPortrait = null;
       viewerCurrentImage = null;
     }
@@ -4780,20 +5591,70 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('viewerStateWrap').hidden = true;
       viewerCurrentPortrait = p;
       viewerCurrentImage = img;
-      $('viewerTitleText').textContent = p.title || 'Untitled Portrait';
+      viewerActiveSettings = settings;
 
-      viewerRenderer = new AsciiRenderer($('viewerCanvas'), Object.assign({}, settings, {
-        onRevealComplete: () => {
-          viewerTypewriter.start(p.message || '');
+      function syncViewerHeartsBtn() {
+        const activeR = viewerAct === 1 ? viewerRenderer : viewer3DRenderer;
+        const on = activeR ? (activeR.opts ? activeR.opts.ambientHearts : activeR.ambientHearts) : settings.ambientHearts;
+        $('vHeartsBtn').textContent = on ? 'Hearts On' : 'Hearts Off';
+      }
+
+      window.__mountViewerAct = function mountViewerAct(actNum) {
+        viewerAct = actNum;
+        unmountViewerRenderers();
+        viewerTypewriter.clear();
+        $('viewerStoryNextBtn').hidden = true;
+        $('viewerProposalOverlay').hidden = true;
+        $('vPrevActBtn').hidden = (actNum === 1);
+
+        const canvasEl = $('viewerCanvas');
+        if (actNum === 1) {
+          $('viewerTitleText').textContent = p.title || 'Untitled Portrait';
+          $('viewerHintText').textContent = 'Hold anywhere to peek original • Move or tilt to interact';
+          viewerRenderer = new AsciiRenderer(canvasEl, Object.assign({}, settings, {
+            onRevealComplete: () => {
+              viewerTypewriter.start(p.message || '');
+              if (settings.storyMode) {
+                $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
+                $('viewerStoryNextBtn').hidden = false;
+              }
+            }
+          }));
+          viewerRenderer.setImage(img);
+          if (settings.storyMode && settings.reveal !== 'iloveyou') {
+            $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
+            $('viewerStoryNextBtn').hidden = false;
+          }
+        } else if (actNum === 2) {
+          $('viewerTitleText').textContent = settings.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
+          $('viewerHintText').textContent = 'Drag to spin 3D Bouquet • White outline hearts';
+          viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
+            mode: 'bouquet',
+            ambientHearts: settings.ambientHearts,
+            cinemaBloom: settings.cinemaBloom
+          });
+          $('viewerStoryNextBtn').textContent = 'Next: Special Question →';
+          $('viewerStoryNextBtn').hidden = false;
+        } else {
+          $('viewerTitleText').textContent = p.title || 'Special Question';
+          $('viewerHintText').textContent = 'Drag to spin 3D Ring';
+          viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
+            mode: 'proposal',
+            ambientHearts: settings.ambientHearts,
+            cinemaBloom: settings.cinemaBloom
+          });
+          $('viewerProposalQuestion').textContent = settings.proposalQuestion || 'Will you be mine forever?';
+          $('viewerProposalYesBtn').textContent = settings.proposalYesText || 'Yes, Forever ♥';
+          $('viewerProposalNoBtn').textContent = settings.proposalNoText || 'Not Yet';
+          $('viewerProposalActions').hidden = false;
+          $('viewerProposalCelebration').hidden = true;
+          $('viewerProposalOverlay').hidden = false;
         }
-      }));
-      viewerRenderer.setImage(img);
-
-      // Sync Hearts & Audio controls
-      const syncViewerHeartsBtn = () => {
-        $('vHeartsBtn').textContent = viewerRenderer && viewerRenderer.opts.ambientHearts ? 'Hearts On' : 'Hearts Off';
+        syncViewerHeartsBtn();
+        scheduleViewerToolbarFade();
       };
-      syncViewerHeartsBtn();
+
+      window.__mountViewerAct(1);
 
       viewerAudio.configure(settings.audioPreset, settings.audioUrl);
       if (settings.audioPreset && settings.audioPreset !== 'silent') {
@@ -4806,11 +5667,43 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       viewerAudioMonitor = setInterval(() => {
-        if (viewerRenderer) viewerRenderer.setAudioLevel(viewerAudio.getLevel());
+        const lvl = viewerAudio.getLevel();
+        if (viewerRenderer) viewerRenderer.setAudioLevel(lvl);
+        if (viewer3DRenderer) viewer3DRenderer.setAudioLevel(lvl);
       }, 50);
 
       scheduleViewerToolbarFade();
     }
+
+    $('viewerStoryNextBtn').addEventListener('click', () => {
+      if (typeof window.__mountViewerAct === 'function') {
+        window.__mountViewerAct(viewerAct === 1 ? 2 : 3);
+      }
+    });
+
+    $('vPrevActBtn').addEventListener('click', () => {
+      if (typeof window.__mountViewerAct === 'function') {
+        window.__mountViewerAct(viewerAct === 3 ? 2 : 1);
+      }
+    });
+
+    $('viewerProposalYesBtn').addEventListener('click', async () => {
+      if (viewer3DRenderer) viewer3DRenderer.triggerCelebration();
+      $('viewerProposalActions').hidden = true;
+      $('viewerProposalCelebration').textContent = (viewerActiveSettings && viewerActiveSettings.proposalCelebrateText) || 'I Love You Forever!';
+      $('viewerProposalCelebration').hidden = false;
+      if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
+        const ok = await viewerAudio.play();
+        if (ok) {
+          $('vSoundBtn').textContent = 'Mute';
+          $('tapSoundBtn').hidden = true;
+        }
+      }
+    });
+
+    $('viewerProposalNoBtn').addEventListener('click', () => {
+      $('viewerProposalNoBtn').textContent = 'Think Again ♥';
+    });
 
     // Viewer event bindings
     $('viewerPasscodeForm').addEventListener('submit', async (e) => {
@@ -4856,9 +5749,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('vReplayBtn').addEventListener('click', () => {
-      if (!viewerRenderer) return;
-      viewerTypewriter.clear();
-      viewerRenderer.replay();
+      if (viewerAct === 1 && viewerRenderer) {
+        viewerTypewriter.clear();
+        viewerRenderer.replay();
+      } else if (typeof window.__mountViewerAct === 'function') {
+        window.__mountViewerAct(viewerAct);
+      }
     });
 
     async function toggleViewerSound() {
@@ -4880,16 +5776,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     $('vSoundBtn').addEventListener('click', toggleViewerSound);
 
     $('vHeartsBtn').addEventListener('click', () => {
-      if (!viewerRenderer) return;
-      viewerRenderer.setAmbientHearts(!viewerRenderer.opts.ambientHearts);
-      $('vHeartsBtn').textContent = viewerRenderer.opts.ambientHearts ? 'Hearts On' : 'Hearts Off';
+      const activeR = viewerAct === 1 ? viewerRenderer : viewer3DRenderer;
+      if (!activeR) return;
+      const cur = activeR.opts ? activeR.opts.ambientHearts : activeR.ambientHearts;
+      activeR.setAmbientHearts(!cur);
+      $('vHeartsBtn').textContent = !cur ? 'Hearts On' : 'Hearts Off';
     });
 
     $('vPngBtn').addEventListener('click', () => {
-      if (!viewerRenderer) return;
+      const activeR = viewerAct === 1 ? viewerRenderer : viewer3DRenderer;
+      if (!activeR) return;
       const a = document.createElement('a');
-      a.download = `${(viewerCurrentPortrait && viewerCurrentPortrait.id) || 'ascii-portrait'}.png`;
-      a.href = viewerRenderer.exportPngDataUrl();
+      a.download = `${(viewerCurrentPortrait && viewerCurrentPortrait.id) || 'ascii-portrait'}-act${viewerAct}.png`;
+      a.href = activeR.exportPngDataUrl();
       a.click();
     });
 
@@ -4971,6 +5870,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         studioRenderer.destroy();
         studioRenderer = null;
       }
+      if (typeof destroyStudio3DRenderer === 'function') {
+        destroyStudio3DRenderer();
+      }
     }
 
     function ensureStudioRenderer() {
@@ -4982,10 +5884,58 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }));
         clearInterval(studioAudioMonitor);
         studioAudioMonitor = setInterval(() => {
-          if (studioRenderer) studioRenderer.setAudioLevel(studioAudio.getLevel());
+          const lvl = studioAudio.getLevel();
+          if (studioRenderer) studioRenderer.setAudioLevel(lvl);
+          if (studio3DRenderer) studio3DRenderer.setAudioLevel(lvl);
         }, 50);
       }
       return studioRenderer;
+    }
+
+    let studio3DRenderer = null;
+    let studioPreviewAct = 1;
+
+    function destroyStudio3DRenderer() {
+      if (studio3DRenderer) {
+        studio3DRenderer.destroy();
+        studio3DRenderer = null;
+      }
+    }
+
+    function switchStudioPreviewAct(actNum) {
+      studioPreviewAct = actNum;
+      $('stAct1Btn').classList.toggle('is-active', actNum === 1);
+      $('stAct2Btn').classList.toggle('is-active', actNum === 2);
+      $('stAct3Btn').classList.toggle('is-active', actNum === 3);
+      $('studioProposalPreview').hidden = actNum !== 3;
+
+      if (actNum === 1) {
+        destroyStudio3DRenderer();
+        $('studioEmptyOverlay').hidden = Boolean(studioState.imageEl || studioState.videoEl);
+        if (studioState.imageEl) {
+          ensureStudioRenderer().setImage(studioState.imageEl);
+          $('studioModeBadge').textContent = 'Act 1: Portrait Preview';
+        }
+      } else {
+        if (studioRenderer) {
+          studioRenderer.destroy();
+          studioRenderer = null;
+        }
+        studioTypewriter.clear();
+        $('studioEmptyOverlay').hidden = true;
+        $('studioModeBadge').textContent = actNum === 2 ? 'Act 2: 3D Code Flowers Bouquet' : 'Act 3: 3D Code Ring & Proposal';
+        studio3DRenderer = new ThreeDCodeStageRenderer($('studioCanvas'), {
+          mode: actNum === 2 ? 'bouquet' : 'proposal',
+          ambientHearts: studioState.settings.ambientHearts,
+          cinemaBloom: studioState.settings.cinemaBloom
+        });
+        if (actNum === 3) {
+          $('studioProposalQuestion').textContent = studioState.settings.proposalQuestion || 'Will you be mine forever?';
+          $('studioProposalYesBtn').textContent = studioState.settings.proposalYesText || 'Yes, Forever ♥';
+          $('studioProposalActions').hidden = false;
+          $('studioProposalCelebration').hidden = true;
+        }
+      }
     }
 
     function syncSidebarControlsFromState() {
@@ -5021,6 +5971,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stAudioUrlWrap').hidden = s.audioPreset !== 'custom';
       $('stAudioPulseChk').checked = Boolean(s.audioPulse);
       studioAudio.configure(s.audioPreset, s.audioUrl);
+
+      $('stStoryModeChk').checked = Boolean(s.storyMode);
+      $('stStoryFieldsWrap').hidden = !s.storyMode;
+      $('studioActBar').hidden = !s.storyMode;
+      $('stBouquetTitleInput').value = s.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
+      $('stProposalQuestionInput').value = s.proposalQuestion || 'Every character here says I Love You.\nWill you be mine forever?';
+      $('stProposalYesInput').value = s.proposalYesText || 'Yes, Forever ♥';
+      $('stProposalNoInput').value = s.proposalNoText || 'Not Yet';
+      $('stProposalCelebrateInput').value = s.proposalCelebrateText || 'You just made my whole universe bloom. I Love You Forever!';
     }
 
     function resetStudioToNewPortrait() {
@@ -5456,6 +6415,66 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('stAudioPulseChk').addEventListener('change', (e) => updateStudioSetting({ audioPulse: e.target.checked }, { rebuild: false }));
+
+    $('stFillILoveYouBtn').addEventListener('click', () => {
+      $('stCustomTextInput').value = 'I Love You ';
+      updateStudioSetting({ charMode: 'custom', customText: 'I Love You ' }, { rebuild: true });
+      showToast('Portrait characters set to "I Love You "');
+    });
+
+    $('stStoryModeChk').addEventListener('change', (e) => {
+      const on = e.target.checked;
+      studioState.settings.storyMode = on;
+      $('stStoryFieldsWrap').hidden = !on;
+      $('studioActBar').hidden = !on;
+      if (!on && studioPreviewAct !== 1) switchStudioPreviewAct(1);
+    });
+
+    $('stApplyRomanticBtn').addEventListener('click', () => {
+      studioState.settings.reveal = 'iloveyou';
+      studioState.settings.charMode = 'custom';
+      studioState.settings.customText = 'I Love You ';
+      studioState.settings.storyMode = true;
+      studioState.settings.ambientHearts = true;
+      studioState.settings.cols = Math.max(125, studioState.settings.cols || 125);
+      syncSidebarControlsFromState();
+      if (studioPreviewAct !== 1) {
+        switchStudioPreviewAct(1);
+      } else if (studioRenderer) {
+        studioRenderer.updateSettings(studioState.settings, true);
+        studioTypewriter.clear();
+        studioRenderer.replay();
+      }
+      showToast('Applied "I Love You" Zoom-Out + 3-Act Proposal Story');
+    });
+
+    $('stBouquetTitleInput').addEventListener('input', (e) => {
+      studioState.settings.bouquetTitle = e.target.value;
+    });
+    $('stProposalQuestionInput').addEventListener('input', (e) => {
+      studioState.settings.proposalQuestion = e.target.value;
+      if (studioPreviewAct === 3) $('studioProposalQuestion').textContent = e.target.value;
+    });
+    $('stProposalYesInput').addEventListener('input', (e) => {
+      studioState.settings.proposalYesText = e.target.value;
+      if (studioPreviewAct === 3) $('studioProposalYesBtn').textContent = e.target.value || 'Yes, Forever ♥';
+    });
+    $('stProposalNoInput').addEventListener('input', (e) => {
+      studioState.settings.proposalNoText = e.target.value;
+    });
+    $('stProposalCelebrateInput').addEventListener('input', (e) => {
+      studioState.settings.proposalCelebrateText = e.target.value;
+    });
+
+    $('stAct1Btn').addEventListener('click', () => switchStudioPreviewAct(1));
+    $('stAct2Btn').addEventListener('click', () => switchStudioPreviewAct(2));
+    $('stAct3Btn').addEventListener('click', () => switchStudioPreviewAct(3));
+    $('studioProposalYesBtn').addEventListener('click', () => {
+      if (studio3DRenderer) studio3DRenderer.triggerCelebration();
+      $('studioProposalActions').hidden = true;
+      $('studioProposalCelebration').textContent = studioState.settings.proposalCelebrateText || 'I Love You Forever!';
+      $('studioProposalCelebration').hidden = false;
+    });
 
     $('stMessageInput').addEventListener('change', () => {
       if (studioRenderer && studioRenderer.revealDoneFired) {
