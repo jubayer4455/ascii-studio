@@ -1566,8 +1566,8 @@
               <div class="field">
                 <label class="field-label" for="stRevealSelect">Reveal Preset</label>
                 <select id="stRevealSelect">
-                  <option value="hearts" selected>Falling Hearts (Outline)</option>
-                  <option value="iloveyou">I Love You Zoom-Out</option>
+                  <option value="hearts">Falling Hearts (Outline)</option>
+                  <option value="iloveyou" selected>I Love You Zoom-Out</option>
                   <option value="bloom">Center Bloom</option>
                   <option value="scatter">Radial Scatter</option>
                   <option value="scanline">Scanline Sweep</option>
@@ -1591,8 +1591,8 @@
             <div class="field">
               <label class="field-label" for="stCharModeSelect">Character Mode</label>
               <select id="stCharModeSelect">
-                <option value="classic" selected>Classic ASCII</option>
-                <option value="custom">Custom Name / Text</option>
+                <option value="classic">Classic ASCII</option>
+                <option value="custom" selected>Custom Name / Text</option>
                 <option value="binary">Binary (01)</option>
                 <option value="hearts">Heart Symbols (.♡♥)</option>
                 <option value="dots">Halftone Dots (·•●)</option>
@@ -1600,12 +1600,12 @@
               </select>
             </div>
 
-            <div class="field" id="stCustomTextWrap" hidden>
+            <div class="field" id="stCustomTextWrap">
               <label class="field-label" for="stCustomTextInput">
                 <span>Custom Name / Word (up to 40 chars)</span>
                 <button type="button" class="quick-chip-btn" id="stFillILoveYouBtn">Fill "I Love You "</button>
               </label>
-              <input id="stCustomTextInput" type="text" maxlength="40" placeholder="Type name or I Love You ..." />
+              <input id="stCustomTextInput" type="text" maxlength="40" value="I Love You " placeholder="Type name or I Love You ..." />
             </div>
 
             <label class="check-row">
@@ -1688,8 +1688,8 @@
             </label>
 
             <label class="check-row">
-              <input type="checkbox" id="stLiving3dZoomChk" checked />
-              <span>3D Zoom In / Out Cycle &amp; Depth Parallax</span>
+              <input type="checkbox" id="stLiving3dZoomChk" />
+              <span>Continuous Zoom In / Out Loop</span>
             </label>
 
             <label class="check-row">
@@ -1759,11 +1759,11 @@
             </div>
 
             <label class="check-row">
-              <input type="checkbox" id="stStoryModeChk" />
+              <input type="checkbox" id="stStoryModeChk" checked />
               <span>Enable 3-Act Story (Portrait &rarr; 3D Bouquet &rarr; Proposal)</span>
             </label>
 
-            <div id="stStoryFieldsWrap" hidden style="display:flex;flex-direction:column;gap:10px;">
+            <div id="stStoryFieldsWrap" style="display:flex;flex-direction:column;gap:10px;">
               <div class="field-row">
                 <div class="field">
                   <label class="field-label" for="stProposalModeSelect">Proposal Message Mode</label>
@@ -2600,11 +2600,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     // =========================================================================
     function createDefaultPortraitSettings() {
       return {
-        reveal: 'hearts',
+        reveal: 'iloveyou',
         ambientHearts: true,
         touchHearts: true,
-        charMode: 'classic',
-        customText: '',
+        charMode: 'custom',
+        customText: 'I Love You ',
         theme: 'truecolor',
         cols: 115,
         brightness: 1.15,
@@ -2618,13 +2618,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         windStrength: 1.0,
         flyaways: true,
         cinematicIntro: true,
-        living3dZoom: true,
+        living3dZoom: false,
         cinemaBloom: true,
         audioPreset: 'romantic',
         audioUrl: '',
         audioPulse: true,
         landmarks: null,
-        storyMode: false,
+        storyMode: true,
         proposalMode: 'auto',
         bouquetTitle: 'A 3D Bouquet of Code & Roses for You',
         proposalQuestion: 'Every character here says I Love You.\nWill you be mine forever?',
@@ -2840,6 +2840,340 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             alpha: 0.18 + Math.random() * 0.34
           });
         }
+      }
+
+      renderRealisticBouquet(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost) {
+        const wrapAppear = Math.min(1, t / 1.1);
+        const waist = proj(0, 42, 0);
+        const bottom = proj(0, 148, 0);
+
+        // 1. Stems & 3D leaves emerging as bouquet forms
+        if (wrapAppear > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = wrapAppear;
+          for (let i = 0; i < this.roses.length; i++) {
+            const r = this.roses[i];
+            const bloom = Math.min(1, Math.max(0, (t - (r.bloomAt - 0.5)) / 0.8));
+            if (bloom <= 0) continue;
+            const headP = proj(r.x, r.y + 8, r.z);
+            const g = ctx.createLinearGradient(headP.x, headP.y, bottom.x, bottom.y);
+            g.addColorStop(0, '#52b788');
+            g.addColorStop(1, '#1b4332');
+            ctx.strokeStyle = g;
+            ctx.lineWidth = Math.max(2.2, 4.2 * headP.s);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(headP.x, headP.y);
+            ctx.quadraticCurveTo(waist.x + (headP.x - waist.x) * 0.25, waist.y - 10 * waist.s, bottom.x, bottom.y);
+            ctx.stroke();
+          }
+
+          // Lush green leaves around the collar
+          for (let l = 0; l < 8; l++) {
+            const ang = (l / 8) * Math.PI * 2 + 0.35;
+            const base = proj(Math.cos(ang) * 24, -22, Math.sin(ang) * 24);
+            const tip = proj(Math.cos(ang) * 95, -48 + (l % 2) * 14, Math.sin(ang) * 95);
+            const mx = (base.x + tip.x) * 0.5;
+            const my = (base.y + tip.y) * 0.5;
+            const nx = -(tip.y - base.y) * 0.28;
+            const ny = (tip.x - base.x) * 0.28;
+            const lg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
+            lg.addColorStop(0, '#2d6a4f');
+            lg.addColorStop(1, '#74c69d');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.moveTo(base.x, base.y);
+            ctx.quadraticCurveTo(mx + nx, my + ny, tip.x, tip.y);
+            ctx.quadraticCurveTo(mx - nx, my - ny, base.x, base.y);
+            ctx.fill();
+          }
+
+          // Luxury Bouquet Cone Wrapper
+          const topL = proj(-82, -26, 20);
+          const topR = proj(82, -26, 20);
+          const coneGrad = ctx.createLinearGradient(topL.x, topL.y, topR.x, bottom.y);
+          coneGrad.addColorStop(0, 'rgba(255, 224, 234, 0.22)');
+          coneGrad.addColorStop(0.5, 'rgba(244, 172, 196, 0.30)');
+          coneGrad.addColorStop(1, 'rgba(130, 35, 68, 0.42)');
+          ctx.fillStyle = coneGrad;
+          ctx.strokeStyle = 'rgba(255, 205, 222, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(topL.x, topL.y);
+          ctx.quadraticCurveTo(waist.x, topL.y + 18 * waist.s, topR.x, topR.y);
+          ctx.lineTo(bottom.x + 12 * bottom.s, bottom.y);
+          ctx.quadraticCurveTo(bottom.x, bottom.y + 10 * bottom.s, bottom.x - 12 * bottom.s, bottom.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Satin Silk Ribbon Bow at the waist
+          ctx.fillStyle = '#ff7597';
+          ctx.strokeStyle = '#ffd6e4';
+          ctx.lineWidth = 1.2;
+          const bw = 28 * waist.s, bh = 13 * waist.s;
+          ctx.beginPath();
+          ctx.ellipse(waist.x - bw * 0.55, waist.y, bw * 0.55, bh * 0.55, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(waist.x + bw * 0.55, waist.y, bw * 0.55, bh * 0.55, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(waist.x, waist.y, 5.5 * waist.s, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffb3c6';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 2. Z-sort and draw 7 lush layered 3D roses
+        const sortedRoses = this.roses.map((r) => {
+          const p = proj(r.x, r.y + Math.sin(t * 1.4 + r.phase) * 2.2, r.z);
+          return { r, p };
+        }).sort((a, b) => b.p.z - a.p.z);
+
+        for (let i = 0; i < sortedRoses.length; i++) {
+          const { r, p } = sortedRoses[i];
+          const rawBloom = Math.min(1, Math.max(0, (t - r.bloomAt) / 0.85));
+          if (rawBloom <= 0) continue;
+          const bloom = 1 - Math.pow(1 - rawBloom, 3);
+          const rad = r.r * p.s * (0.28 + 0.72 * bloom) * (1 + audioBoost * 0.08);
+          this.drawRealisticRose(ctx, p.x, p.y, rad, r.pal, bloom, t + r.phase);
+        }
+
+        // 3. Glowing Animated Butterfly (প্রজাপতি) flying in to weave & bloom the bouquet
+        const flyProg = Math.min(1, t / 4.7);
+        let bx, by, bz;
+        if (flyProg < 1) {
+          const seg = flyProg * (this.roses.length - 1);
+          const idx = Math.min(this.roses.length - 2, Math.floor(seg));
+          const f = seg - idx;
+          const smoothF = f * f * (3 - 2 * f);
+          const a = this.roses[idx], b = this.roses[idx + 1];
+          bx = a.x + (b.x - a.x) * smoothF + Math.sin(t * 4.5) * 14;
+          by = a.y + (b.y - a.y) * smoothF - 24 + Math.cos(t * 5.2) * 10;
+          bz = a.z + (b.z - a.z) * smoothF + 26;
+          if (t < 1.0) {
+            const e = 1 - t;
+            bx -= e * 180;
+            by -= e * 110;
+          }
+        } else {
+          const ot = t - 4.7;
+          bx = Math.cos(ot * 1.4) * 68;
+          by = -152 + Math.sin(ot * 2.2) * 14;
+          bz = Math.sin(ot * 1.4) * 52 + 25;
+        }
+        const bp = proj(bx, by, bz);
+        if (Math.random() < 0.65) {
+          this.dust.push({
+            x: bp.x + (Math.random() - 0.5) * 8,
+            y: bp.y + (Math.random() - 0.5) * 8,
+            vx: (Math.random() - 0.5) * 22,
+            vy: 10 + Math.random() * 24,
+            age: 0,
+            life: 0.9 + Math.random() * 0.7,
+            size: 1.8 + Math.random() * 2.4
+          });
+        }
+        for (let i = this.dust.length - 1; i >= 0; i--) {
+          const d = this.dust[i];
+          d.age += dt;
+          if (d.age >= d.life) { this.dust.splice(i, 1); continue; }
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          ctx.save();
+          ctx.globalAlpha = (1 - d.age / d.life) * 0.85;
+          ctx.fillStyle = i % 2 === 0 ? '#ffe8a3' : '#9bf6ff';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        this.drawButterfly(ctx, bp.x, bp.y, 24 * bp.s, t);
+      }
+
+      drawRealisticRose(ctx, x, y, rad, pal, bloom, phase) {
+        ctx.save();
+        ctx.translate(x, y);
+        const rings = [
+          { count: 7, r: rad, color: pal.outer, rim: pal.rim, rot: phase * 0.15 },
+          { count: 6, r: rad * 0.72, color: pal.mid, rim: pal.outer, rot: phase * 0.15 + 0.45 },
+          { count: 5, r: rad * 0.44, color: pal.core, rim: pal.mid, rot: phase * 0.15 + 0.9 }
+        ];
+        for (let k = 0; k < rings.length; k++) {
+          const rg = rings[k];
+          for (let i = 0; i < rg.count; i++) {
+            const a = (i / rg.count) * Math.PI * 2 + rg.rot;
+            ctx.save();
+            ctx.rotate(a);
+            const pr = rg.r * (0.85 + 0.15 * Math.sin(a * 2));
+            const g = ctx.createRadialGradient(0, -pr * 0.35, pr * 0.1, 0, -pr * 0.45, pr * 0.9);
+            g.addColorStop(0, pal.core);
+            g.addColorStop(0.65, rg.color);
+            g.addColorStop(1, rg.rim);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-pr * 0.72, -pr * 0.35, -pr * 0.65, -pr * 1.05, 0, -pr);
+            ctx.bezierCurveTo(pr * 0.65, -pr * 1.05, pr * 0.72, -pr * 0.35, 0, 0);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.fillStyle = pal.core;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2, rad * 0.18), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawButterfly(ctx, x, y, size, t) {
+        const flap = 0.35 + 0.65 * Math.abs(Math.sin(t * 15));
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(t * 3.2) * 0.18);
+
+        [-1, 1].forEach((side) => {
+          ctx.save();
+          ctx.scale(side * flap, 1);
+
+          const ug = ctx.createLinearGradient(0, 0, size * 1.25, -size * 0.9);
+          ug.addColorStop(0, '#ff75c3');
+          ug.addColorStop(0.5, '#70e1f5');
+          ug.addColorStop(1, '#ffffff');
+          ctx.fillStyle = ug;
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.1);
+          ctx.bezierCurveTo(size * 0.6, -size * 1.15, size * 1.45, -size * 0.75, size * 1.15, -size * 0.05);
+          ctx.bezierCurveTo(size * 0.85, size * 0.25, size * 0.25, size * 0.15, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+
+          const lg = ctx.createLinearGradient(0, 0, size * 0.9, size * 0.85);
+          lg.addColorStop(0, '#c77dff');
+          lg.addColorStop(0.65, '#ff8fab');
+          lg.addColorStop(1, '#ffe5ec');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.05);
+          ctx.bezierCurveTo(size * 0.75, size * 0.1, size * 1.05, size * 0.65, size * 0.55, size * 0.95);
+          ctx.bezierCurveTo(size * 0.2, size * 1.05, size * 0.05, size * 0.45, 0, size * 0.15);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        ctx.fillStyle = '#fff5f8';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(1.5, size * 0.09), Math.max(4, size * 0.42), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd6e4';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.35);
+        ctx.quadraticCurveTo(-size * 0.22, -size * 0.68, -size * 0.34, -size * 0.65);
+        ctx.moveTo(0, -size * 0.35);
+        ctx.quadraticCurveTo(size * 0.22, -size * 0.68, size * 0.34, -size * 0.65);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      renderRealisticProposalRing(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost) {
+        const appear = Math.min(1, t / 0.9);
+        ctx.save();
+        ctx.globalAlpha = appear;
+
+        const aura = ctx.createRadialGradient(cx, cy - 15 * scaleBase, 6, cx, cy - 15 * scaleBase, 145 * scaleBase);
+        aura.addColorStop(0, 'rgba(255, 215, 130, 0.22)');
+        aura.addColorStop(0.5, 'rgba(255, 115, 160, 0.10)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 15 * scaleBase, 145 * scaleBase, 0, Math.PI * 2);
+        ctx.fill();
+
+        const R = 74;
+        const segs = 64;
+        const bandSegs = [];
+        for (let i = 0; i < segs; i++) {
+          const a1 = (i / segs) * Math.PI * 2;
+          const a2 = ((i + 1) / segs) * Math.PI * 2;
+          const p1 = proj(Math.cos(a1) * R, 20, Math.sin(a1) * R);
+          const p2 = proj(Math.cos(a2) * R, 20, Math.sin(a2) * R);
+          bandSegs.push({ p1, p2, z: (p1.z + p2.z) * 0.5, shine: 0.5 + 0.5 * Math.cos(a1 * 2 + t * 2.2) });
+        }
+        bandSegs.sort((a, b) => b.z - a.z);
+        for (let i = 0; i < bandSegs.length; i++) {
+          const seg = bandSegs[i];
+          const light = Math.round(170 + seg.shine * 85);
+          ctx.strokeStyle = `rgb(${light}, ${Math.round(light * 0.78)}, ${Math.round(90 + seg.shine * 110)})`;
+          ctx.lineWidth = Math.max(5, 12.5 * seg.p1.s);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(seg.p1.x, seg.p1.y);
+          ctx.lineTo(seg.p2.x, seg.p2.y);
+          ctx.stroke();
+        }
+
+        const crownBase = proj(0, 12, R);
+        const dTop = proj(0, -44, R);
+        const dLeft = proj(-26, -24, R);
+        const dRight = proj(26, -24, R);
+        const dTableL = proj(-15, -42, R);
+        const dTableR = proj(15, -42, R);
+
+        ctx.strokeStyle = '#ffd97d';
+        ctx.lineWidth = Math.max(1.8, 3 * crownBase.s);
+        ctx.beginPath();
+        ctx.moveTo(crownBase.x - 8 * crownBase.s, crownBase.y);
+        ctx.lineTo(dLeft.x * 0.85 + crownBase.x * 0.15, dLeft.y);
+        ctx.moveTo(crownBase.x + 8 * crownBase.s, crownBase.y);
+        ctx.lineTo(dRight.x * 0.85 + crownBase.x * 0.15, dRight.y);
+        ctx.stroke();
+
+        const dg = ctx.createLinearGradient(dTableL.x, dTop.y, dRight.x, crownBase.y);
+        dg.addColorStop(0, '#ffffff');
+        dg.addColorStop(0.45, '#bde8ff');
+        dg.addColorStop(1, '#78c6ff');
+        ctx.fillStyle = dg;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(dTableL.x, dTableL.y);
+        ctx.lineTo(dTableR.x, dTableR.y);
+        ctx.lineTo(dRight.x, dRight.y);
+        ctx.lineTo(crownBase.x, crownBase.y - 6 * crownBase.s);
+        ctx.lineTo(dLeft.x, dLeft.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(dLeft.x, dLeft.y);
+        ctx.lineTo(dRight.x, dRight.y);
+        ctx.moveTo(dTableL.x, dTableL.y);
+        ctx.lineTo(crownBase.x, crownBase.y - 6 * crownBase.s);
+        ctx.lineTo(dTableR.x, dTableR.y);
+        ctx.stroke();
+
+        const glint = (0.55 + 0.45 * Math.sin(t * 4.5)) * (1 + audioBoost * 0.25);
+        const gx = dTableR.x * 0.7 + dTop.x * 0.3;
+        const gy = dTableR.y;
+        const gr = 18 * crownBase.s * glint;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gx - gr, gy); ctx.lineTo(gx + gr, gy);
+        ctx.moveTo(gx, gy - gr); ctx.lineTo(gx, gy + gr);
+        ctx.stroke();
+
+        ctx.restore();
       }
 
       bindEvents() {
@@ -3741,10 +4075,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const lm = this.opts.landmarks || {};
         const face = lm.face || { x: 0.5, y: 0.36, w: 0.21, h: 0.27 };
 
-        // Camera pull-back intro + continuous 3D zoom-in / zoom-out + 3D parallax
+        // Camera pull-back intro (1x zoom-out to reveal portrait; continuous loop disabled by default)
         const isDeepZoom = this.opts.reveal === 'iloveyou' && !this.isLiveVideo && !this.calibMode;
         const useCine = (Boolean(this.opts.cinematicIntro) || isDeepZoom) && !this.isLiveVideo && !this.calibMode;
-        const use3dZoom = Boolean(this.opts.living3dZoom ?? true) && !this.isLiveVideo && !this.calibMode;
+        const use3dZoom = Boolean(this.opts.living3dZoom) && !this.isLiveVideo && !this.calibMode;
         const introDur = isDeepZoom ? Math.max(3.8, this.revealDuration + 1.8) : (this.revealDuration + 1.1);
         const intro = useCine ? this.easeOutCubic(t / introDur) : 1;
         const eyeAnchorY = this.eyes.length ? this.eyes[0].cy / this.rows : face.y;
@@ -4270,6 +4604,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       buildGeometry() {
         this.points = [];
+        this.roses = [];
+        this.dust = [];
         if (this.mode === 'bouquet') {
           this.buildBouquetPoints();
         } else {
@@ -4278,209 +4614,388 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       buildBouquetPoints() {
-        const pts = this.points;
+        const redRose = { core: '#5a0217', mid: '#c9184a', outer: '#ff4d79', rim: '#ffb3c6' };
+        const blushRose = { core: '#721332', mid: '#e05780', outer: '#ff8fab', rim: '#ffe5ec' };
+        const goldRose = { core: '#6e4204', mid: '#d4942a', outer: '#ffc857', rim: '#fff3c4' };
 
-        const addRose = (cx, cy, cz, radius, palette, tiltX, tiltZ) => {
-          const glyphs = ['@', '*', '❀', '✿', '♥', 'o', '+'];
-          const layers = 5;
-          for (let l = 1; l <= layers; l++) {
-            const rLayer = (l / layers) * radius;
-            const count = 12 + l * 10;
-            for (let i = 0; i < count; i++) {
-              const th = (i / count) * Math.PI * 2 + l * 0.45;
-              const petalWave = 0.72 + 0.28 * Math.cos(th * (3 + (l % 3)));
-              const r = rLayer * petalWave;
-              let px = Math.cos(th) * r;
-              let pz = Math.sin(th) * r;
-              let py = -Math.pow(l / layers, 1.4) * radius * 0.52 + Math.sin(th * 5) * 3.5;
-
-              // Tilt flower head outward
-              const ty = py * Math.cos(tiltX) - pz * Math.sin(tiltX);
-              const tz = py * Math.sin(tiltX) + pz * Math.cos(tiltX);
-              py = ty; pz = tz;
-              const tx = px * Math.cos(tiltZ) - py * Math.sin(tiltZ);
-              const ty2 = px * Math.sin(tiltZ) + py * Math.cos(tiltZ);
-              px = tx; py = ty2;
-
-              const cIdx = Math.min(palette.length - 1, Math.floor((l / layers) * palette.length));
-              pts.push({
-                x: cx + px,
-                y: cy + py,
-                z: cz + pz,
-                ch: glyphs[(i + l) % glyphs.length],
-                color: palette[cIdx],
-                size: 10.5 + (l / layers) * 2.5,
-                delay: (l / layers) * 0.55 + Math.random() * 0.25,
-                phase: th
-              });
-            }
-          }
-          // Glowing heart/pollen center
-          pts.push({
-            x: cx, y: cy - radius * 0.1, z: cz,
-            ch: '♥', color: '#fff3d1', size: 13, delay: 0.1, phase: 0
-          });
-        };
-
-        const redRose = ['#8a0d29', '#c81d45', '#ff3b6b', '#ff7597', '#ffb3c6'];
-        const blushRose = ['#9e2a4b', '#d94f70', '#ff7aa2', '#ffb3c6', '#ffe0ea'];
-        const goldRose = ['#996515', '#c98a2c', '#f2b84b', '#ffd97d', '#fff1b8'];
-
-        // 7 3D flower heads arranged in a dome bouquet
-        const heads = [
-          { x: 0, y: -115, z: 0, r: 42, pal: redRose, tx: 0, tz: 0 },
-          { x: -66, y: -88, z: 32, r: 35, pal: blushRose, tx: 0.28, tz: -0.35 },
-          { x: 68, y: -86, z: 26, r: 35, pal: redRose, tx: 0.25, tz: 0.36 },
-          { x: -46, y: -96, z: -52, r: 33, pal: goldRose, tx: -0.32, tz: -0.24 },
-          { x: 48, y: -94, z: -50, r: 33, pal: blushRose, tx: -0.3, tz: 0.26 },
-          { x: 0, y: -74, z: 68, r: 32, pal: redRose, tx: 0.42, tz: 0 },
-          { x: 0, y: -102, z: -68, r: 31, pal: redRose, tx: -0.38, tz: 0 }
+        // 7 realistic 3D rose heads with staggered bloom timing as the butterfly visits each
+        this.roses = [
+          { x: 0,   y: -102, z: 6,   r: 40, pal: redRose,   bloomAt: 1.0, phase: 0.2 },
+          { x: -60, y: -76,  z: 28,  r: 34, pal: blushRose, bloomAt: 1.5, phase: 1.1 },
+          { x: 62,  y: -74,  z: 24,  r: 34, pal: redRose,   bloomAt: 2.0, phase: 2.0 },
+          { x: -42, y: -88,  z: -40, r: 32, pal: goldRose,  bloomAt: 2.5, phase: 2.9 },
+          { x: 44,  y: -86,  z: -38, r: 32, pal: blushRose, bloomAt: 3.0, phase: 3.8 },
+          { x: -16, y: -56,  z: 56,  r: 31, pal: redRose,   bloomAt: 3.5, phase: 4.5 },
+          { x: 18,  y: -96,  z: -54, r: 30, pal: redRose,   bloomAt: 4.0, phase: 5.2 }
         ];
 
-        heads.forEach((h) => addRose(h.x, h.y, h.z, h.r, h.pal, h.tx, h.tz));
-
-        // Baby's breath delicate white-silver accents
-        for (let i = 0; i < 95; i++) {
-          const ang = (i / 95) * Math.PI * 2 * 3.7;
-          const rad = 52 + (i % 7) * 11;
-          pts.push({
+        const codeAccents = ['I', '♥', 'U', '*', '✿', '✦'];
+        for (let i = 0; i < 42; i++) {
+          const ang = (i / 42) * Math.PI * 2 * 2.5;
+          const rad = 52 + (i % 6) * 14;
+          this.points.push({
             x: Math.cos(ang) * rad,
-            y: -125 + Math.sin(i * 1.7) * 38,
+            y: -112 + Math.sin(i * 1.9) * 42,
             z: Math.sin(ang) * rad,
-            ch: i % 2 === 0 ? '*' : '·',
-            color: i % 3 === 0 ? '#ffffff' : '#d8dce8',
-            size: 9.5,
-            delay: 0.4 + Math.random() * 0.5,
+            ch: i % 3 === 0 ? codeAccents[i % codeAccents.length] : '·',
+            color: i % 3 === 0 ? '#ffd6e4' : '#ffffff',
+            size: i % 3 === 0 ? 10.5 : 8.5,
+            delay: 1.1 + (i / 42) * 3.0,
             phase: ang
           });
-        }
-
-        // 3D Curved Stems converging through ribbon waist
-        const stemColors = ['#2d6a4f', '#40916c', '#52b788', '#74c69d'];
-        heads.forEach((h, hIdx) => {
-          const steps = 18;
-          for (let s = 0; s <= steps; s++) {
-            const t = s / steps;
-            const waistX = h.x * 0.14;
-            const waistZ = h.z * 0.14;
-            const x = h.x * (1 - t) + waistX * t + Math.sin(t * Math.PI) * (hIdx % 2 === 0 ? 5 : -5);
-            const z = h.z * (1 - t) + waistZ * t;
-            const y = h.y + t * (145 - h.y);
-            pts.push({
-              x, y, z,
-              ch: s % 3 === 0 ? '|' : s % 2 === 0 ? '/' : '\\',
-              color: stemColors[s % stemColors.length],
-              size: 11,
-              delay: 0.15 + t * 0.4,
-              phase: s
-            });
-          }
-        });
-
-        // 3D Leaves around collar
-        for (let l = 0; l < 10; l++) {
-          const ang = (l / 10) * Math.PI * 2;
-          for (let k = 1; k <= 7; k++) {
-            const r = 34 + k * 9.5;
-            pts.push({
-              x: Math.cos(ang) * r,
-              y: -35 + k * 3.5 + Math.sin(k * 0.6) * 6,
-              z: Math.sin(ang) * r,
-              ch: k % 2 === 0 ? '{' : '~',
-              color: k > 4 ? '#74c69d' : '#40916c',
-              size: 11,
-              delay: 0.3 + k * 0.05,
-              phase: ang
-            });
-          }
-        }
-
-        // 3D Silk Ribbon Wrap & Bow at the bouquet waist
-        for (let i = 0; i < 64; i++) {
-          const ang = (i / 64) * Math.PI * 2;
-          const r = 24;
-          pts.push({
-            x: Math.cos(ang) * r,
-            y: 38 + Math.sin(ang * 2) * 3,
-            z: Math.sin(ang) * r,
-            ch: i % 2 === 0 ? '=' : '~',
-            color: i % 4 === 0 ? '#ffe5ec' : '#ff8fab',
-            size: 11,
-            delay: 0.55,
-            phase: ang
-          });
-        }
-        // Ribbon tails
-        for (let s = 0; s < 12; s++) {
-          pts.push({ x: -8 - s * 2.2, y: 46 + s * 6.5, z: 22 + s * 0.8, ch: '/', color: '#ffb3c6', size: 11, delay: 0.65, phase: s });
-          pts.push({ x: 8 + s * 2.2, y: 46 + s * 6.5, z: 22 + s * 0.8, ch: '\\', color: '#ffb3c6', size: 11, delay: 0.65, phase: s });
         }
       }
 
       buildProposalRingPoints() {
-        const pts = this.points;
-        const R = 76;
-        const tube = 11;
-        const bandColors = ['#c98a2c', '#f2b84b', '#ffd97d', '#fff1b8'];
-
-        // 3D Rotating Promise / Engagement Ring Band (tilted torus)
-        for (let u = 0; u < 48; u++) {
-          const theta = (u / 48) * Math.PI * 2;
-          for (let v = 0; v < 8; v++) {
-            const phi = (v / 8) * Math.PI * 2;
-            const x = (R + tube * Math.cos(phi)) * Math.cos(theta);
-            const y = tube * Math.sin(phi) + 18;
-            const z = (R + tube * Math.cos(phi)) * Math.sin(theta);
-            pts.push({
-              x, y, z,
-              ch: (u + v) % 3 === 0 ? '◈' : (u % 2 === 0 ? '=' : '*'),
-              color: bandColors[(u + v) % bandColors.length],
-              size: 11,
-              delay: (u / 48) * 0.55,
-              phase: theta
-            });
-          }
-        }
-
-        // Sparkling 3D Diamond Crown at the top of the ring
-        const dLevels = [
-          { y: -12, r: 10, n: 8 },
-          { y: -26, r: 24, n: 16 },
-          { y: -38, r: 16, n: 12 },
-          { y: -44, r: 5, n: 6 }
-        ];
-        dLevels.forEach((lv, li) => {
-          for (let i = 0; i < lv.n; i++) {
-            const a = (i / lv.n) * Math.PI * 2 + li * 0.3;
-            pts.push({
-              x: Math.cos(a) * lv.r,
-              y: lv.y,
-              z: R + Math.sin(a) * lv.r * 0.85,
-              ch: i % 2 === 0 ? '◇' : '✦',
-              color: i % 3 === 0 ? '#ffffff' : '#d6f0ff',
-              size: 12.5,
-              delay: 0.4 + li * 0.1,
-              phase: a
-            });
-          }
-        });
-
-        // Orbiting Code Love Halo ("I", "♥", "U", "<3", "true")
-        const codeTokens = ['I', '♥', 'U', '<3', '{', 'love:', 'true', '}', '∞', '✦'];
-        for (let i = 0; i < 40; i++) {
-          const ang = (i / 40) * Math.PI * 2;
-          const rad = 132 + Math.sin(ang * 3) * 12;
-          pts.push({
+        const codeTokens = ['I', '♥', 'U', '∞', '✦', 'Love', 'Forever'];
+        for (let i = 0; i < 36; i++) {
+          const ang = (i / 36) * Math.PI * 2;
+          const rad = 136 + Math.sin(ang * 3) * 12;
+          this.points.push({
             x: Math.cos(ang) * rad,
-            y: -15 + Math.sin(ang * 2) * 28,
+            y: -14 + Math.sin(ang * 2) * 24,
             z: Math.sin(ang) * rad,
             ch: codeTokens[i % codeTokens.length],
-            color: i % 2 === 0 ? '#ffb3c6' : '#f5f5f7',
-            size: 10.5,
-            delay: 0.5 + (i / 40) * 0.45,
+            color: i % 2 === 0 ? '#ffb3c6' : '#fff3d1',
+            size: 11,
+            delay: 0.25 + (i / 36) * 0.65,
             phase: ang
           });
         }
+      }
+
+      renderRealisticBouquet(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost) {
+        const wrapAppear = Math.min(1, t / 1.1);
+        const waist = proj(0, 42, 0);
+        const bottom = proj(0, 148, 0);
+
+        // 1. Stems & 3D leaves emerging as bouquet forms
+        if (wrapAppear > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = wrapAppear;
+          for (let i = 0; i < this.roses.length; i++) {
+            const r = this.roses[i];
+            const bloom = Math.min(1, Math.max(0, (t - (r.bloomAt - 0.5)) / 0.8));
+            if (bloom <= 0) continue;
+            const headP = proj(r.x, r.y + 8, r.z);
+            const g = ctx.createLinearGradient(headP.x, headP.y, bottom.x, bottom.y);
+            g.addColorStop(0, '#52b788');
+            g.addColorStop(1, '#1b4332');
+            ctx.strokeStyle = g;
+            ctx.lineWidth = Math.max(2.2, 4.2 * headP.s);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(headP.x, headP.y);
+            ctx.quadraticCurveTo(waist.x + (headP.x - waist.x) * 0.25, waist.y - 10 * waist.s, bottom.x, bottom.y);
+            ctx.stroke();
+          }
+
+          // Lush green leaves around the collar
+          for (let l = 0; l < 8; l++) {
+            const ang = (l / 8) * Math.PI * 2 + 0.35;
+            const base = proj(Math.cos(ang) * 24, -22, Math.sin(ang) * 24);
+            const tip = proj(Math.cos(ang) * 95, -48 + (l % 2) * 14, Math.sin(ang) * 95);
+            const mx = (base.x + tip.x) * 0.5;
+            const my = (base.y + tip.y) * 0.5;
+            const nx = -(tip.y - base.y) * 0.28;
+            const ny = (tip.x - base.x) * 0.28;
+            const lg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
+            lg.addColorStop(0, '#2d6a4f');
+            lg.addColorStop(1, '#74c69d');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.moveTo(base.x, base.y);
+            ctx.quadraticCurveTo(mx + nx, my + ny, tip.x, tip.y);
+            ctx.quadraticCurveTo(mx - nx, my - ny, base.x, base.y);
+            ctx.fill();
+          }
+
+          // Luxury Bouquet Cone Wrapper
+          const topL = proj(-82, -26, 20);
+          const topR = proj(82, -26, 20);
+          const coneGrad = ctx.createLinearGradient(topL.x, topL.y, topR.x, bottom.y);
+          coneGrad.addColorStop(0, 'rgba(255, 224, 234, 0.22)');
+          coneGrad.addColorStop(0.5, 'rgba(244, 172, 196, 0.30)');
+          coneGrad.addColorStop(1, 'rgba(130, 35, 68, 0.42)');
+          ctx.fillStyle = coneGrad;
+          ctx.strokeStyle = 'rgba(255, 205, 222, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(topL.x, topL.y);
+          ctx.quadraticCurveTo(waist.x, topL.y + 18 * waist.s, topR.x, topR.y);
+          ctx.lineTo(bottom.x + 12 * bottom.s, bottom.y);
+          ctx.quadraticCurveTo(bottom.x, bottom.y + 10 * bottom.s, bottom.x - 12 * bottom.s, bottom.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Satin Silk Ribbon Bow at the waist
+          ctx.fillStyle = '#ff7597';
+          ctx.strokeStyle = '#ffd6e4';
+          ctx.lineWidth = 1.2;
+          const bw = 28 * waist.s, bh = 13 * waist.s;
+          ctx.beginPath();
+          ctx.ellipse(waist.x - bw * 0.55, waist.y, bw * 0.55, bh * 0.55, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(waist.x + bw * 0.55, waist.y, bw * 0.55, bh * 0.55, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(waist.x, waist.y, 5.5 * waist.s, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffb3c6';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 2. Z-sort and draw 7 lush layered 3D roses
+        const sortedRoses = this.roses.map((r) => {
+          const p = proj(r.x, r.y + Math.sin(t * 1.4 + r.phase) * 2.2, r.z);
+          return { r, p };
+        }).sort((a, b) => b.p.z - a.p.z);
+
+        for (let i = 0; i < sortedRoses.length; i++) {
+          const { r, p } = sortedRoses[i];
+          const rawBloom = Math.min(1, Math.max(0, (t - r.bloomAt) / 0.85));
+          if (rawBloom <= 0) continue;
+          const bloom = 1 - Math.pow(1 - rawBloom, 3);
+          const rad = r.r * p.s * (0.28 + 0.72 * bloom) * (1 + audioBoost * 0.08);
+          this.drawRealisticRose(ctx, p.x, p.y, rad, r.pal, bloom, t + r.phase);
+        }
+
+        // 3. Glowing Animated Butterfly (প্রজাপতি) flying in to weave & bloom the bouquet
+        const flyProg = Math.min(1, t / 4.7);
+        let bx, by, bz;
+        if (flyProg < 1) {
+          const seg = flyProg * (this.roses.length - 1);
+          const idx = Math.min(this.roses.length - 2, Math.floor(seg));
+          const f = seg - idx;
+          const smoothF = f * f * (3 - 2 * f);
+          const a = this.roses[idx], b = this.roses[idx + 1];
+          bx = a.x + (b.x - a.x) * smoothF + Math.sin(t * 4.5) * 14;
+          by = a.y + (b.y - a.y) * smoothF - 24 + Math.cos(t * 5.2) * 10;
+          bz = a.z + (b.z - a.z) * smoothF + 26;
+          if (t < 1.0) {
+            const e = 1 - t;
+            bx -= e * 180;
+            by -= e * 110;
+          }
+        } else {
+          const ot = t - 4.7;
+          bx = Math.cos(ot * 1.4) * 68;
+          by = -152 + Math.sin(ot * 2.2) * 14;
+          bz = Math.sin(ot * 1.4) * 52 + 25;
+        }
+        const bp = proj(bx, by, bz);
+        if (Math.random() < 0.65) {
+          this.dust.push({
+            x: bp.x + (Math.random() - 0.5) * 8,
+            y: bp.y + (Math.random() - 0.5) * 8,
+            vx: (Math.random() - 0.5) * 22,
+            vy: 10 + Math.random() * 24,
+            age: 0,
+            life: 0.9 + Math.random() * 0.7,
+            size: 1.8 + Math.random() * 2.4
+          });
+        }
+        for (let i = this.dust.length - 1; i >= 0; i--) {
+          const d = this.dust[i];
+          d.age += dt;
+          if (d.age >= d.life) { this.dust.splice(i, 1); continue; }
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          ctx.save();
+          ctx.globalAlpha = (1 - d.age / d.life) * 0.85;
+          ctx.fillStyle = i % 2 === 0 ? '#ffe8a3' : '#9bf6ff';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        this.drawButterfly(ctx, bp.x, bp.y, 24 * bp.s, t);
+      }
+
+      drawRealisticRose(ctx, x, y, rad, pal, bloom, phase) {
+        ctx.save();
+        ctx.translate(x, y);
+        const rings = [
+          { count: 7, r: rad, color: pal.outer, rim: pal.rim, rot: phase * 0.15 },
+          { count: 6, r: rad * 0.72, color: pal.mid, rim: pal.outer, rot: phase * 0.15 + 0.45 },
+          { count: 5, r: rad * 0.44, color: pal.core, rim: pal.mid, rot: phase * 0.15 + 0.9 }
+        ];
+        for (let k = 0; k < rings.length; k++) {
+          const rg = rings[k];
+          for (let i = 0; i < rg.count; i++) {
+            const a = (i / rg.count) * Math.PI * 2 + rg.rot;
+            ctx.save();
+            ctx.rotate(a);
+            const pr = rg.r * (0.85 + 0.15 * Math.sin(a * 2));
+            const g = ctx.createRadialGradient(0, -pr * 0.35, pr * 0.1, 0, -pr * 0.45, pr * 0.9);
+            g.addColorStop(0, pal.core);
+            g.addColorStop(0.65, rg.color);
+            g.addColorStop(1, rg.rim);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-pr * 0.72, -pr * 0.35, -pr * 0.65, -pr * 1.05, 0, -pr);
+            ctx.bezierCurveTo(pr * 0.65, -pr * 1.05, pr * 0.72, -pr * 0.35, 0, 0);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.fillStyle = pal.core;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2, rad * 0.18), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawButterfly(ctx, x, y, size, t) {
+        const flap = 0.35 + 0.65 * Math.abs(Math.sin(t * 15));
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(t * 3.2) * 0.18);
+
+        [-1, 1].forEach((side) => {
+          ctx.save();
+          ctx.scale(side * flap, 1);
+
+          const ug = ctx.createLinearGradient(0, 0, size * 1.25, -size * 0.9);
+          ug.addColorStop(0, '#ff75c3');
+          ug.addColorStop(0.5, '#70e1f5');
+          ug.addColorStop(1, '#ffffff');
+          ctx.fillStyle = ug;
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.1);
+          ctx.bezierCurveTo(size * 0.6, -size * 1.15, size * 1.45, -size * 0.75, size * 1.15, -size * 0.05);
+          ctx.bezierCurveTo(size * 0.85, size * 0.25, size * 0.25, size * 0.15, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+
+          const lg = ctx.createLinearGradient(0, 0, size * 0.9, size * 0.85);
+          lg.addColorStop(0, '#c77dff');
+          lg.addColorStop(0.65, '#ff8fab');
+          lg.addColorStop(1, '#ffe5ec');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.05);
+          ctx.bezierCurveTo(size * 0.75, size * 0.1, size * 1.05, size * 0.65, size * 0.55, size * 0.95);
+          ctx.bezierCurveTo(size * 0.2, size * 1.05, size * 0.05, size * 0.45, 0, size * 0.15);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        ctx.fillStyle = '#fff5f8';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(1.5, size * 0.09), Math.max(4, size * 0.42), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd6e4';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.35);
+        ctx.quadraticCurveTo(-size * 0.22, -size * 0.68, -size * 0.34, -size * 0.65);
+        ctx.moveTo(0, -size * 0.35);
+        ctx.quadraticCurveTo(size * 0.22, -size * 0.68, size * 0.34, -size * 0.65);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      renderRealisticProposalRing(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost) {
+        const appear = Math.min(1, t / 0.9);
+        ctx.save();
+        ctx.globalAlpha = appear;
+
+        const aura = ctx.createRadialGradient(cx, cy - 15 * scaleBase, 6, cx, cy - 15 * scaleBase, 145 * scaleBase);
+        aura.addColorStop(0, 'rgba(255, 215, 130, 0.22)');
+        aura.addColorStop(0.5, 'rgba(255, 115, 160, 0.10)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 15 * scaleBase, 145 * scaleBase, 0, Math.PI * 2);
+        ctx.fill();
+
+        const R = 74;
+        const segs = 64;
+        const bandSegs = [];
+        for (let i = 0; i < segs; i++) {
+          const a1 = (i / segs) * Math.PI * 2;
+          const a2 = ((i + 1) / segs) * Math.PI * 2;
+          const p1 = proj(Math.cos(a1) * R, 20, Math.sin(a1) * R);
+          const p2 = proj(Math.cos(a2) * R, 20, Math.sin(a2) * R);
+          bandSegs.push({ p1, p2, z: (p1.z + p2.z) * 0.5, shine: 0.5 + 0.5 * Math.cos(a1 * 2 + t * 2.2) });
+        }
+        bandSegs.sort((a, b) => b.z - a.z);
+        for (let i = 0; i < bandSegs.length; i++) {
+          const seg = bandSegs[i];
+          const light = Math.round(170 + seg.shine * 85);
+          ctx.strokeStyle = `rgb(${light}, ${Math.round(light * 0.78)}, ${Math.round(90 + seg.shine * 110)})`;
+          ctx.lineWidth = Math.max(5, 12.5 * seg.p1.s);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(seg.p1.x, seg.p1.y);
+          ctx.lineTo(seg.p2.x, seg.p2.y);
+          ctx.stroke();
+        }
+
+        const crownBase = proj(0, 12, R);
+        const dTop = proj(0, -44, R);
+        const dLeft = proj(-26, -24, R);
+        const dRight = proj(26, -24, R);
+        const dTableL = proj(-15, -42, R);
+        const dTableR = proj(15, -42, R);
+
+        ctx.strokeStyle = '#ffd97d';
+        ctx.lineWidth = Math.max(1.8, 3 * crownBase.s);
+        ctx.beginPath();
+        ctx.moveTo(crownBase.x - 8 * crownBase.s, crownBase.y);
+        ctx.lineTo(dLeft.x * 0.85 + crownBase.x * 0.15, dLeft.y);
+        ctx.moveTo(crownBase.x + 8 * crownBase.s, crownBase.y);
+        ctx.lineTo(dRight.x * 0.85 + crownBase.x * 0.15, dRight.y);
+        ctx.stroke();
+
+        const dg = ctx.createLinearGradient(dTableL.x, dTop.y, dRight.x, crownBase.y);
+        dg.addColorStop(0, '#ffffff');
+        dg.addColorStop(0.45, '#bde8ff');
+        dg.addColorStop(1, '#78c6ff');
+        ctx.fillStyle = dg;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(dTableL.x, dTableL.y);
+        ctx.lineTo(dTableR.x, dTableR.y);
+        ctx.lineTo(dRight.x, dRight.y);
+        ctx.lineTo(crownBase.x, crownBase.y - 6 * crownBase.s);
+        ctx.lineTo(dLeft.x, dLeft.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(dLeft.x, dLeft.y);
+        ctx.lineTo(dRight.x, dRight.y);
+        ctx.moveTo(dTableL.x, dTableL.y);
+        ctx.lineTo(crownBase.x, crownBase.y - 6 * crownBase.s);
+        ctx.lineTo(dTableR.x, dTableR.y);
+        ctx.stroke();
+
+        const glint = (0.55 + 0.45 * Math.sin(t * 4.5)) * (1 + audioBoost * 0.25);
+        const gx = dTableR.x * 0.7 + dTop.x * 0.3;
+        const gy = dTableR.y;
+        const gr = 18 * crownBase.s * glint;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gx - gr, gy); ctx.lineTo(gx + gr, gy);
+        ctx.moveTo(gx, gy - gr); ctx.lineTo(gx, gy + gr);
+        ctx.stroke();
+
+        ctx.restore();
       }
 
       bindEvents() {
@@ -4562,35 +5077,42 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const scaleBase = Math.min(W, H) / 360;
         const fov = 440;
         const cx = W * 0.5 + (this.tilt.active ? this.tilt.x * 16 : 0);
-        const cy = H * (this.mode === 'proposal' ? 0.39 : 0.46) + Math.sin(t * 1.1) * 5;
+        const cy = H * (this.mode === 'proposal' ? 0.40 : 0.49) + Math.sin(t * 1.0) * 4;
         const audioBoost = this.audioLevel || 0;
 
-        // Project & Z-sort 3D points
+        const proj = (px, py, pz) => {
+          const rx = px * cosY - pz * sinY;
+          const rz0 = px * sinY + pz * cosY;
+          const ry = py * cosX - rz0 * sinX;
+          const rz = py * sinX + rz0 * cosX;
+          const persp = fov / Math.max(120, fov + rz * scaleBase);
+          return {
+            x: cx + rx * scaleBase * persp,
+            y: cy + ry * scaleBase * persp,
+            z: rz,
+            s: persp * scaleBase
+          };
+        };
+
+        if (this.mode === 'bouquet') {
+          this.renderRealisticBouquet(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost);
+        } else {
+          this.renderRealisticProposalRing(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost);
+        }
+
+        // Project & Z-sort 3D code / sparkle accents
         const projected = [];
         for (let i = 0; i < this.points.length; i++) {
           const p = this.points[i];
           const appear = Math.min(1, Math.max(0, (t - p.delay) / 0.75));
           if (appear <= 0) continue;
-
-          // Subtle breathing sway
-          const bob = Math.sin(t * 1.6 + p.phase) * (this.mode === 'bouquet' ? 1.8 : 1.1);
-          const rx = p.x * cosY - p.z * sinY;
-          const rz0 = p.x * sinY + p.z * cosY;
-          const ry = (p.y + bob) * cosX - rz0 * sinX;
-          const rz = (p.y + bob) * sinX + rz0 * cosX;
-
-          const persp = fov / Math.max(120, fov + rz * scaleBase);
-          const sx = cx + rx * scaleBase * persp;
-          const sy = cy + ry * scaleBase * persp;
-          const depthAlpha = Math.max(0.28, Math.min(1, (1.15 - rz / 260) * appear));
-
+          const bob = Math.sin(t * 1.4 + p.phase) * 2.2;
+          const pr = proj(p.x, p.y + bob, p.z);
           projected.push({
-            sx, sy, rz,
-            scale: persp * scaleBase * (0.75 + 0.25 * appear),
-            ch: p.ch,
-            color: p.color,
-            size: p.size,
-            alpha: depthAlpha
+            sx: pr.x, sy: pr.y, rz: pr.z,
+            scale: pr.s * (0.78 + 0.22 * appear),
+            ch: p.ch, color: p.color, size: p.size,
+            alpha: Math.max(0.28, Math.min(1, (1.1 - pr.z / 260) * appear))
           });
         }
 
@@ -5570,6 +6092,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let viewerRenderer = null;
     let viewer3DRenderer = null;
     let viewerAct = 1;
+    let viewerStoryTimer = 0;
     let viewerActiveSettings = null;
     let viewerAudio = new StudioAudioEngine();
     let viewerAudioMonitor = 0;
@@ -5592,6 +6115,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     }
 
     function unmountViewer() {
+      clearTimeout(viewerStoryTimer);
       unmountViewerRenderers();
       viewerAudio.stop();
       clearInterval(viewerAudioMonitor);
@@ -5772,6 +6296,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       window.__mountViewerAct = function mountViewerAct(actNum) {
+        clearTimeout(viewerStoryTimer);
         viewerAct = actNum;
         unmountViewerRenderers();
         viewerTypewriter.clear();
@@ -5789,17 +6314,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               if (settings.storyMode) {
                 $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
                 $('viewerStoryNextBtn').hidden = false;
+                viewerStoryTimer = setTimeout(() => {
+                  if (viewerAct === 1 && viewerActiveSettings && viewerActiveSettings.storyMode) {
+                    window.__mountViewerAct(2);
+                  }
+                }, 4000);
               }
             }
           }));
           viewerRenderer.setImage(img);
-          if (settings.storyMode && settings.reveal !== 'iloveyou') {
-            $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
-            $('viewerStoryNextBtn').hidden = false;
-          }
         } else if (actNum === 2) {
           $('viewerTitleText').textContent = settings.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
-          $('viewerHintText').textContent = 'Drag to spin 3D Bouquet • White outline hearts';
+          $('viewerHintText').textContent = 'Butterfly weaving 3D Bouquet • Drag to spin';
           viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
             mode: 'bouquet',
             ambientHearts: settings.ambientHearts,
@@ -5807,6 +6333,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           });
           $('viewerStoryNextBtn').textContent = 'Next: Special Question →';
           $('viewerStoryNextBtn').hidden = false;
+          if (settings.storyMode) {
+            viewerStoryTimer = setTimeout(() => {
+              if (viewerAct === 2 && viewerActiveSettings && viewerActiveSettings.storyMode) {
+                window.__mountViewerAct(3);
+              }
+            }, 6200);
+          }
         } else {
           $('viewerTitleText').textContent = p.title || 'Special Question';
           $('viewerHintText').textContent = 'Drag to spin 3D Ring';
@@ -6054,6 +6587,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     }
 
     function unmountStudio() {
+      clearTimeout(studioStoryTimer);
       stopStudioMediaStreams();
       studioAudio.stop();
       clearInterval(studioAudioMonitor);
@@ -6072,6 +6606,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         studioRenderer = new AsciiRenderer($('studioCanvas'), Object.assign({}, studioState.settings, {
           onRevealComplete: () => {
             studioTypewriter.start($('stMessageInput').value || '');
+            clearTimeout(studioStoryTimer);
+            if (studioState.settings.storyMode && studioPreviewAct === 1) {
+              studioStoryTimer = setTimeout(() => {
+                if (studioPreviewAct === 1 && studioState.settings.storyMode) {
+                  switchStudioPreviewAct(2);
+                }
+              }, 4000);
+            }
           }
         }));
         clearInterval(studioAudioMonitor);
@@ -6086,6 +6628,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     let studio3DRenderer = null;
     let studioPreviewAct = 1;
+    let studioStoryTimer = 0;
 
     function destroyStudio3DRenderer() {
       if (studio3DRenderer) {
@@ -6095,6 +6638,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     }
 
     function switchStudioPreviewAct(actNum) {
+      clearTimeout(studioStoryTimer);
       studioPreviewAct = actNum;
       $('stAct1Btn').classList.toggle('is-active', actNum === 1);
       $('stAct2Btn').classList.toggle('is-active', actNum === 2);
@@ -6115,12 +6659,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
         studioTypewriter.clear();
         $('studioEmptyOverlay').hidden = true;
-        $('studioModeBadge').textContent = actNum === 2 ? 'Act 2: 3D Code Flowers Bouquet' : 'Act 3: 3D Code Ring & Proposal';
+        $('studioModeBadge').textContent = actNum === 2 ? 'Act 2: Butterfly & 3D Bouquet' : 'Act 3: 3D Ring & Proposal';
         studio3DRenderer = new ThreeDCodeStageRenderer($('studioCanvas'), {
           mode: actNum === 2 ? 'bouquet' : 'proposal',
           ambientHearts: studioState.settings.ambientHearts,
           cinemaBloom: studioState.settings.cinemaBloom
         });
+        if (actNum === 2 && studioState.settings.storyMode) {
+          studioStoryTimer = setTimeout(() => {
+            if (studioPreviewAct === 2 && studioState.settings.storyMode) {
+              switchStudioPreviewAct(3);
+            }
+          }, 6200);
+        }
         if (actNum === 3) {
           $('studioProposalQuestion').textContent = studioState.settings.proposalQuestion || 'Will you be mine forever?';
           $('studioProposalYesBtn').textContent = studioState.settings.proposalYesText || 'Yes, Forever ♥';
