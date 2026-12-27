@@ -5308,12 +5308,23 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
             // Delicate silver eyelid rim highlight just above the lashes
             ctx.strokeStyle = isColor
-              ? `rgba(255, 224, 238, ${(0.34 * lashA).toFixed(3)})`
-              : `rgba(245, 245, 248, ${(0.28 * lashA).toFixed(3)})`;
-            ctx.lineWidth = this._clamp(ry * 0.08, 0.8, 1.5);
+              ? `rgba(255, 224, 238, ${(0.30 * lashA).toFixed(3)})`
+              : `rgba(245, 245, 248, ${(0.24 * lashA).toFixed(3)})`;
+            ctx.lineWidth = this._clamp(ry * 0.07, 0.8, 1.4);
             ctx.beginPath();
             ctx.moveTo(ex - rx * 0.76, cornerY - Math.max(1.2, ry * 0.14));
             ctx.quadraticCurveTo(ex, lidY - Math.max(1.5, ry * 0.16), ex + rx * 0.76, cornerY - Math.max(1.2, ry * 0.14));
+            ctx.stroke();
+
+            // Fine tapered outer-corner eyelash flicks for lifelike realism
+            ctx.strokeStyle = `rgba(0, 0, 0, ${(0.78 * lashA).toFixed(3)})`;
+            ctx.lineWidth = this._clamp(ry * 0.09, 0.9, 1.8);
+            const fl = Math.max(2.5, rx * 0.16);
+            ctx.beginPath();
+            ctx.moveTo(ex - rx * 0.94, cornerY);
+            ctx.quadraticCurveTo(ex - rx * 1.06, cornerY - fl * 0.2, ex - rx * 1.14, cornerY - fl * 0.55);
+            ctx.moveTo(ex + rx * 0.94, cornerY);
+            ctx.quadraticCurveTo(ex + rx * 1.06, cornerY - fl * 0.2, ex + rx * 1.14, cornerY - fl * 0.55);
             ctx.stroke();
             ctx.restore();
           }
@@ -6610,58 +6621,158 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             ctx.stroke();
           }
 
-          // Lush green leaves around the collar
-          for (let l = 0; l < 8; l++) {
-            const ang = (l / 8) * Math.PI * 2 + 0.35;
-            const base = proj(Math.cos(ang) * 24, -22, Math.sin(ang) * 24);
-            const tip = proj(Math.cos(ang) * 95, -48 + (l % 2) * 14, Math.sin(ang) * 95);
+          // Botanical leaves with central midrib, lateral veins & glossy dark-to-emerald shading
+          for (let l = 0; l < 10; l++) {
+            const ang = (l / 10) * Math.PI * 2 + 0.25;
+            const base = proj(Math.cos(ang) * 20, -18, Math.sin(ang) * 20);
+            const tip = proj(Math.cos(ang) * (92 + (l % 2) * 14), -44 + (l % 3) * 11, Math.sin(ang) * (92 + (l % 2) * 14));
             const mx = (base.x + tip.x) * 0.5;
             const my = (base.y + tip.y) * 0.5;
-            const nx = -(tip.y - base.y) * 0.28;
-            const ny = (tip.x - base.x) * 0.28;
+            const nx = -(tip.y - base.y) * 0.27;
+            const ny = (tip.x - base.x) * 0.27;
             const lg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
-            lg.addColorStop(0, '#2d6a4f');
-            lg.addColorStop(1, '#74c69d');
+            lg.addColorStop(0, '#0f291e');
+            lg.addColorStop(0.45, '#1e523a');
+            lg.addColorStop(1, '#5fa880');
             ctx.fillStyle = lg;
             ctx.beginPath();
             ctx.moveTo(base.x, base.y);
             ctx.quadraticCurveTo(mx + nx, my + ny, tip.x, tip.y);
             ctx.quadraticCurveTo(mx - nx, my - ny, base.x, base.y);
             ctx.fill();
+            // Subtle sunlit edge rim + midrib vein
+            ctx.strokeStyle = 'rgba(180, 235, 200, 0.22)';
+            ctx.lineWidth = Math.max(0.6, 0.9 * base.s);
+            ctx.beginPath();
+            ctx.moveTo(base.x, base.y);
+            ctx.lineTo(tip.x, tip.y);
+            ctx.stroke();
+            // Delicate lateral veins
+            ctx.strokeStyle = 'rgba(165, 225, 190, 0.14)';
+            for (let v = 0.28; v <= 0.72; v += 0.22) {
+              const vx = base.x + (tip.x - base.x) * v;
+              const vy = base.y + (tip.y - base.y) * v;
+              ctx.beginPath();
+              ctx.moveTo(vx, vy);
+              ctx.lineTo(vx + nx * 0.45, vy + ny * 0.45 - 2);
+              ctx.moveTo(vx, vy);
+              ctx.lineTo(vx - nx * 0.45, vy - ny * 0.45 - 2);
+              ctx.stroke();
+            }
           }
 
-          // Luxury Bouquet Cone Wrapper
-          const topL = proj(-82, -26, 20);
-          const topR = proj(82, -26, 20);
-          const coneGrad = ctx.createLinearGradient(topL.x, topL.y, topR.x, bottom.y);
-          coneGrad.addColorStop(0, 'rgba(255, 224, 234, 0.22)');
-          coneGrad.addColorStop(0.5, 'rgba(244, 172, 196, 0.30)');
-          coneGrad.addColorStop(1, 'rgba(130, 35, 68, 0.42)');
-          ctx.fillStyle = coneGrad;
-          ctx.strokeStyle = 'rgba(255, 205, 222, 0.55)';
-          ctx.lineWidth = 1.4;
+          // Layered pleated luxury florist wrapping paper (back tissue + angled front folds + gold piping)
+          const backL = proj(-102, -48, -18);
+          const backR = proj(102, -48, -18);
+          const backTop = proj(0, -64, -28);
+          const backGrad = ctx.createLinearGradient(backL.x, backTop.y, backR.x, bottom.y);
+          backGrad.addColorStop(0, 'rgba(38, 28, 36, 0.92)');
+          backGrad.addColorStop(0.5, 'rgba(72, 34, 48, 0.88)');
+          backGrad.addColorStop(1, 'rgba(20, 10, 16, 0.95)');
+          ctx.fillStyle = backGrad;
           ctx.beginPath();
-          ctx.moveTo(topL.x, topL.y);
-          ctx.quadraticCurveTo(waist.x, topL.y + 18 * waist.s, topR.x, topR.y);
-          ctx.lineTo(bottom.x + 12 * bottom.s, bottom.y);
-          ctx.quadraticCurveTo(bottom.x, bottom.y + 10 * bottom.s, bottom.x - 12 * bottom.s, bottom.y);
+          ctx.moveTo(backL.x, backL.y);
+          ctx.lineTo(backTop.x, backTop.y);
+          ctx.lineTo(backR.x, backR.y);
+          ctx.lineTo(waist.x + 12 * waist.s, waist.y + 8 * waist.s);
+          ctx.lineTo(bottom.x + 10 * bottom.s, bottom.y);
+          ctx.lineTo(bottom.x - 10 * bottom.s, bottom.y);
+          ctx.lineTo(waist.x - 12 * waist.s, waist.y + 8 * waist.s);
           ctx.closePath();
           ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 218, 148, 0.46)';
+          ctx.lineWidth = 1.1;
           ctx.stroke();
 
-          // Satin Silk Ribbon Bow at the waist
-          ctx.fillStyle = '#ff7597';
-          ctx.strokeStyle = '#ffd6e4';
-          ctx.lineWidth = 1.2;
-          const bw = 28 * waist.s, bh = 13 * waist.s;
+          // Left & right overlapping blush-ivory frosted tissue front flaps
+          const topL = proj(-84, -22, 22);
+          const topR = proj(84, -22, 22);
+          const flapMidL = proj(-12, -4, 40);
+          const flapMidR = proj(12, -4, 40);
+          const drawFlap = (outerPt, innerPt, shadeA, shadeB) => {
+            const fg = ctx.createLinearGradient(outerPt.x, outerPt.y, bottom.x, bottom.y);
+            fg.addColorStop(0, shadeA);
+            fg.addColorStop(0.55, shadeB);
+            fg.addColorStop(1, 'rgba(54, 18, 32, 0.92)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.moveTo(outerPt.x, outerPt.y);
+            ctx.quadraticCurveTo((outerPt.x + innerPt.x) * 0.5, innerPt.y - 6 * waist.s, innerPt.x, innerPt.y + 10 * waist.s);
+            ctx.lineTo(waist.x, waist.y + 6 * waist.s);
+            ctx.lineTo(bottom.x + (outerPt.x < cx ? -11 : 11) * bottom.s, bottom.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 220, 170, 0.48)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          };
+          drawFlap(topL, flapMidR, 'rgba(248, 210, 224, 0.46)', 'rgba(176, 86, 118, 0.58)');
+          drawFlap(topR, flapMidL, 'rgba(255, 226, 236, 0.54)', 'rgba(148, 56, 88, 0.68)');
+
+          // Realistic draped satin silk ribbon bow + pinched knot + flowing curved tails!
+          const bw = 34 * waist.s, bh = 16 * waist.s;
+          // Flowing curved tails hanging naturally with subtle sway
+          const sway = Math.sin(t * 1.4) * 5 * waist.s;
+          const tailGrad = ctx.createLinearGradient(waist.x, waist.y, waist.x, waist.y + 68 * waist.s);
+          tailGrad.addColorStop(0, '#c9184a');
+          tailGrad.addColorStop(0.55, '#ff5d8f');
+          tailGrad.addColorStop(1, '#ff9eb8');
+          ctx.fillStyle = tailGrad;
+          [-1, 1].forEach((side) => {
+            ctx.beginPath();
+            ctx.moveTo(waist.x + side * 3 * waist.s, waist.y + 3 * waist.s);
+            ctx.bezierCurveTo(
+              waist.x + side * 20 * waist.s + sway * 0.4, waist.y + 26 * waist.s,
+              waist.x + side * 34 * waist.s + sway, waist.y + 46 * waist.s,
+              waist.x + side * 22 * waist.s + sway * 1.1, waist.y + 68 * waist.s
+            );
+            ctx.lineTo(waist.x + side * 12 * waist.s + sway * 0.9, waist.y + 58 * waist.s);
+            ctx.bezierCurveTo(
+              waist.x + side * 18 * waist.s + sway * 0.5, waist.y + 38 * waist.s,
+              waist.x + side * 8 * waist.s, waist.y + 20 * waist.s,
+              waist.x + side * 2 * waist.s, waist.y + 6 * waist.s
+            );
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 224, 232, 0.35)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          });
+
+          // Sculpted silk loops with specular sheen + deep fold shadow
+          [-1, 1].forEach((side) => {
+            ctx.save();
+            ctx.translate(waist.x, waist.y);
+            ctx.rotate(side * 0.22);
+            const lg = ctx.createLinearGradient(0, -bh * 0.9, side * bw, bh * 0.9);
+            lg.addColorStop(0, '#ff8fab');
+            lg.addColorStop(0.45, '#d91f56');
+            lg.addColorStop(1, '#5e0a24');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(side * bw * 0.45, -bh * 1.15, side * bw * 1.25, -bh * 0.72, side * bw * 1.1, bh * 0.15);
+            ctx.bezierCurveTo(side * bw * 0.95, bh * 0.85, side * bw * 0.35, bh * 0.72, 0, bh * 0.18);
+            ctx.closePath();
+            ctx.fill();
+            // Silk highlight stripe
+            ctx.strokeStyle = 'rgba(255, 232, 240, 0.48)';
+            ctx.lineWidth = Math.max(1, 2.2 * waist.s);
+            ctx.beginPath();
+            ctx.moveTo(side * bw * 0.18, -bh * 0.18);
+            ctx.quadraticCurveTo(side * bw * 0.65, -bh * 0.56, side * bw * 0.92, -bh * 0.08);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          // Pinched center satin knot with subtle contact shadow
+          const kg = ctx.createRadialGradient(waist.x - 1.5 * waist.s, waist.y - 2 * waist.s, 1, waist.x, waist.y, 8 * waist.s);
+          kg.addColorStop(0, '#ffb3c6');
+          kg.addColorStop(0.6, '#c9184a');
+          kg.addColorStop(1, '#4a061c');
+          ctx.fillStyle = kg;
           ctx.beginPath();
-          ctx.ellipse(waist.x - bw * 0.55, waist.y, bw * 0.55, bh * 0.55, -0.25, 0, Math.PI * 2);
-          ctx.ellipse(waist.x + bw * 0.55, waist.y, bw * 0.55, bh * 0.55, 0.25, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(waist.x, waist.y, 5.5 * waist.s, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffb3c6';
+          ctx.ellipse(waist.x, waist.y, 7.2 * waist.s, 6.2 * waist.s, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -6760,125 +6871,218 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       drawRealisticRose(ctx, x, y, rad, pal, bloom, phase, tiltX = 0, tiltY = 0.2) {
-        // Time-lapse petal blooming: inner bud forms first, middle ring opens next, outer petals unfurl last!
+        // Photorealistic Fibonacci Golden-Angle (137.5°) spiral rose with velvet ambient occlusion, subtle petal veins & refractive dewdrops!
         const b = bloom === undefined ? 1 : bloom;
-        const innerOpen = Math.min(1, b / 0.45);
-        const midOpen = Math.max(0, Math.min(1, (b - 0.16) / 0.55));
-        const outerOpen = Math.max(0, Math.min(1, (b - 0.34) / 0.66));
+        const golden = 2.399963229728653; // 137.508 deg in radians
+        const totalPetals = 22;
 
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(1, 0.82 + 0.18 * Math.cos(tiltY));
-        const rings = [
-          { count: 7, r: rad * (0.28 + 0.72 * outerOpen), open: outerOpen, color: pal.outer, rim: pal.rim, rot: phase * 0.15 + (1 - outerOpen) * 0.9, ox: 0, oy: 0 },
-          { count: 6, r: rad * 0.72 * (0.38 + 0.62 * midOpen), open: midOpen, color: pal.mid, rim: pal.outer, rot: phase * 0.15 + 0.45 + (1 - midOpen) * 0.7, ox: tiltX * rad * 0.16, oy: -rad * 0.08 },
-          { count: 5, r: rad * 0.46 * (0.55 + 0.45 * innerOpen), open: innerOpen, color: pal.core, rim: pal.mid, rot: phase * 0.15 + 0.9, ox: tiltX * rad * 0.28, oy: -rad * 0.14 }
-        ];
-        for (let k = 0; k < rings.length; k++) {
-          const rg = rings[k];
-          if (rg.open <= 0.02) continue;
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, rg.open * 1.4);
-          for (let i = 0; i < rg.count; i++) {
-            const a = (i / rg.count) * Math.PI * 2 + rg.rot;
-            ctx.save();
-            ctx.translate(rg.ox, rg.oy);
-            ctx.rotate(a);
-            const pr = rg.r * (0.85 + 0.15 * Math.sin(a * 2));
-            const g = ctx.createRadialGradient(0, -pr * 0.35, pr * 0.1, 0, -pr * 0.45, pr * 0.9);
-            g.addColorStop(0, pal.core);
-            g.addColorStop(0.65, rg.color);
-            g.addColorStop(1, rg.rim);
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.bezierCurveTo(-pr * 0.72 * (0.55 + 0.45 * rg.open), -pr * 0.35, -pr * 0.65 * (0.55 + 0.45 * rg.open), -pr * 1.05, 0, -pr);
-            ctx.bezierCurveTo(pr * 0.65 * (0.55 + 0.45 * rg.open), -pr * 1.05, pr * 0.72 * (0.55 + 0.45 * rg.open), -pr * 0.35, 0, 0);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-            ctx.lineWidth = 0.85;
-            ctx.stroke();
+        ctx.scale(1, 0.80 + 0.20 * Math.cos(tiltY));
 
-            // Glistening micro dewdrops perched on outer petals once unfurled!
-            if (k === 0 && outerOpen > 0.6 && (i === 1 || i === 4)) {
-              const dx = pr * 0.18;
-              const dy = -pr * 0.68;
-              const dr = Math.max(1.3, rad * 0.068);
-              const dg = ctx.createRadialGradient(dx - dr * 0.3, dy - dr * 0.3, dr * 0.08, dx, dy, dr);
-              dg.addColorStop(0, 'rgba(255,255,255,0.95)');
-              dg.addColorStop(0.45, 'rgba(210,240,255,0.65)');
-              dg.addColorStop(1, 'rgba(255,255,255,0)');
-              ctx.fillStyle = dg;
-              ctx.beginPath();
-              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.restore();
+        // Deep velvet contact shadow cushion under the entire rose head
+        const baseSh = ctx.createRadialGradient(0, rad * 0.14, rad * 0.1, 0, rad * 0.14, rad * 1.18);
+        baseSh.addColorStop(0, 'rgba(12, 0, 6, 0.65)');
+        baseSh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = baseSh;
+        ctx.beginPath();
+        ctx.arc(0, rad * 0.14, rad * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw petals from outermost (largest, opens last) inward to tight velvet core bud
+        for (let idx = totalPetals - 1; idx >= 0; idx--) {
+          const frac = idx / (totalPetals - 1); // 0 = inner bud, 1 = outer petal
+          const openThreshold = frac * 0.42;
+          const localOpen = Math.max(0, Math.min(1, (b - openThreshold) / (1 - openThreshold * 0.65)));
+          if (localOpen <= 0.02) continue;
+
+          const angle = idx * golden + phase * 0.12 + (1 - localOpen) * (0.9 + frac * 0.8);
+          const dist = rad * (0.06 + frac * 0.26) * (0.35 + 0.65 * localOpen);
+          const pr = rad * (0.34 + frac * 0.68) * (0.42 + 0.58 * localOpen);
+          const pw = pr * (0.64 + frac * 0.22) * (0.52 + 0.48 * localOpen);
+          const ox = tiltX * rad * (1 - frac) * 0.28 + Math.cos(angle) * dist * 0.22;
+          const oy = -rad * (1 - frac) * 0.14 + Math.sin(angle) * dist * 0.14;
+
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(angle);
+          ctx.globalAlpha = Math.min(1, localOpen * 1.35);
+
+          // Soft AO shadow cast behind this petal onto the layer below
+          ctx.fillStyle = 'rgba(18, 0, 8, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(0, -pr * 0.46 + 2.2, pw * 0.82, pr * 0.50, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cupped velvet petal gradient: dark deep core -> rich body -> delicate sunlit top lip
+          const g = ctx.createRadialGradient(0, -pr * 0.18, pr * 0.05, 0, -pr * 0.52, pr * 0.92);
+          g.addColorStop(0, pal.core);
+          g.addColorStop(frac > 0.6 ? 0.58 : 0.68, frac > 0.52 ? pal.outer : pal.mid);
+          g.addColorStop(0.92, frac > 0.72 ? pal.rim : pal.outer);
+          g.addColorStop(1, pal.rim);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(0, pr * 0.06);
+          ctx.bezierCurveTo(-pw * 0.95, -pr * 0.22, -pw * 0.92, -pr * 1.02, -pw * 0.12, -pr * 1.04);
+          ctx.quadraticCurveTo(0, -pr * 0.92, pw * 0.12, -pr * 1.04);
+          ctx.bezierCurveTo(pw * 0.92, -pr * 1.02, pw * 0.95, -pr * 0.22, 0, pr * 0.06);
+          ctx.fill();
+
+          // Hairline sunlit curled petal edge (NO harsh white sticker stroke!)
+          ctx.strokeStyle = 'rgba(255, 240, 246, 0.26)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(-pw * 0.64, -pr * 0.76);
+          ctx.quadraticCurveTo(0, -pr * 1.08, pw * 0.64, -pr * 0.76);
+          ctx.stroke();
+
+          // Ultra-fine translucent petal veins
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -pr * 0.05); ctx.lineTo(0, -pr * 0.88);
+          ctx.moveTo(-pw * 0.06, -pr * 0.12); ctx.quadraticCurveTo(-pw * 0.34, -pr * 0.52, -pw * 0.48, -pr * 0.82);
+          ctx.moveTo(pw * 0.06, -pr * 0.12); ctx.quadraticCurveTo(pw * 0.34, -pr * 0.52, pw * 0.48, -pr * 0.82);
+          ctx.stroke();
+
+          // Refractive 3D crystal dewdrops with dark contact shadow + internal caustic + specular dot!
+          if ((idx === 19 || idx === 16) && localOpen > 0.68) {
+            const dx = (idx === 19 ? 0.24 : -0.22) * pw;
+            const dy = -pr * 0.66;
+            const dr = Math.max(1.8, rad * 0.072);
+            // Contact shadow under droplet
+            ctx.fillStyle = 'rgba(18, 0, 10, 0.48)';
+            ctx.beginPath();
+            ctx.ellipse(dx + dr * 0.18, dy + dr * 0.32, dr * 1.05, dr * 0.82, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Clear refractive dome + bright lower caustic
+            const dg = ctx.createRadialGradient(dx - dr * 0.3, dy - dr * 0.35, dr * 0.08, dx, dy, dr);
+            dg.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+            dg.addColorStop(0.32, 'rgba(215, 240, 255, 0.42)');
+            dg.addColorStop(0.75, 'rgba(60, 10, 30, 0.26)');
+            dg.addColorStop(1, 'rgba(255, 232, 244, 0.72)');
+            ctx.fillStyle = dg;
+            ctx.beginPath();
+            ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+            ctx.fill();
+            // Pinpoint specular highlight
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(dx - dr * 0.34, dy - dr * 0.32, Math.max(0.7, dr * 0.28), 0, Math.PI * 2);
+            ctx.fill();
           }
           ctx.restore();
         }
+
+        // Tight velvety shadow heart center
         ctx.fillStyle = pal.core;
         ctx.beginPath();
-        ctx.arc(tiltX * rad * 0.32, -rad * 0.16, Math.max(2, rad * 0.18), 0, Math.PI * 2);
+        ctx.arc(tiltX * rad * 0.28, -rad * 0.15, Math.max(2.2, rad * 0.13), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
       drawButterfly(ctx, x, y, size, t) {
-        const flap = 0.32 + 0.68 * Math.abs(Math.sin(t * 15));
+        // Organic asymmetric wingbeat (snappy downstroke, graceful gliding upstroke) + subtle micro-bob!
+        const raw = (t * 2.2) % 1;
+        const beat = raw < 0.42
+          ? Math.cos((raw / 0.42) * Math.PI)
+          : -Math.cos(((raw - 0.42) / 0.58) * Math.PI);
+        const flap = 0.24 + 0.76 * (beat * 0.5 + 0.5);
+        const bobY = -beat * size * 0.08;
+
         ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(Math.sin(t * 3.2) * 0.18);
+        ctx.translate(x, y + bobY);
+        ctx.rotate(Math.sin(t * 2.8) * 0.15);
+
+        // Soft diffused bioluminescent aura shadow under butterfly
+        const sh = ctx.createRadialGradient(0, size * 0.35, 1, 0, size * 0.35, size * 1.4);
+        sh.addColorStop(0, 'rgba(130, 215, 255, 0.22)');
+        sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sh;
+        ctx.beginPath();
+        ctx.arc(0, size * 0.35, size * 1.4, 0, Math.PI * 2);
+        ctx.fill();
 
         [-1, 1].forEach((side) => {
           ctx.save();
           ctx.scale(side * flap, 1);
 
-          const ug = ctx.createLinearGradient(0, 0, size * 1.25, -size * 0.9);
-          ug.addColorStop(0, '#ff75c3');
-          ug.addColorStop(0.5, '#70e1f5');
-          ug.addColorStop(1, '#ffffff');
+          // Upper forewing: obsidian velvet border + iridescent Morpho sapphire/rose-gold shimmer!
+          const ug = ctx.createLinearGradient(0, 0, size * 1.35, -size * 0.95);
+          ug.addColorStop(0, '#ff88c8');
+          ug.addColorStop(0.42, '#62d7ff');
+          ug.addColorStop(0.78, '#3b5bdb');
+          ug.addColorStop(1, '#140b1f');
           ctx.fillStyle = ug;
-          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-          ctx.lineWidth = 1.15;
           ctx.beginPath();
-          ctx.moveTo(0, -size * 0.1);
-          ctx.bezierCurveTo(size * 0.6, -size * 1.15, size * 1.45, -size * 0.75, size * 1.15, -size * 0.05);
-          ctx.bezierCurveTo(size * 0.85, size * 0.25, size * 0.25, size * 0.15, 0, 0);
+          ctx.moveTo(0, -size * 0.08);
+          ctx.bezierCurveTo(size * 0.62, -size * 1.24, size * 1.56, -size * 0.80, size * 1.24, -size * 0.04);
+          ctx.bezierCurveTo(size * 0.92, size * 0.28, size * 0.26, size * 0.16, 0, 0);
           ctx.fill();
+          ctx.strokeStyle = 'rgba(20, 8, 28, 0.85)';
+          ctx.lineWidth = Math.max(1.1, size * 0.06);
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          // Delicate dark anatomical wing venation curves
+          ctx.strokeStyle = 'rgba(18, 8, 26, 0.42)';
+          ctx.lineWidth = Math.max(0.5, size * 0.025);
           ctx.beginPath();
-          ctx.arc(size * 0.72, -size * 0.44, Math.max(1.2, size * 0.11), 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(0, -size * 0.04); ctx.quadraticCurveTo(size * 0.56, -size * 0.46, size * 1.08, -size * 0.62);
+          ctx.moveTo(0, -size * 0.02); ctx.quadraticCurveTo(size * 0.62, -size * 0.28, size * 1.18, -size * 0.24);
+          ctx.moveTo(0, 0); ctx.quadraticCurveTo(size * 0.52, -size * 0.06, size * 1.02, size * 0.06);
+          ctx.stroke();
 
-          const lg = ctx.createLinearGradient(0, 0, size * 0.9, size * 0.85);
-          lg.addColorStop(0, '#c77dff');
-          lg.addColorStop(0.65, '#ff8fab');
-          lg.addColorStop(1, '#ffe5ec');
+          // Tiny white pearl border dots (like real Morpho/Monarch wings!)
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+          [[1.12, -0.46], [1.18, -0.26], [1.10, -0.06], [0.92, -0.72]].forEach(([dx, dy]) => {
+            ctx.beginPath();
+            ctx.arc(size * dx, size * dy, Math.max(0.8, size * 0.042), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Lower hindwing
+          const lg = ctx.createLinearGradient(0, 0, size * 0.96, size * 0.92);
+          lg.addColorStop(0, '#d08aff');
+          lg.addColorStop(0.52, '#ff8fab');
+          lg.addColorStop(0.86, '#431a4f');
+          lg.addColorStop(1, '#1a0b24');
           ctx.fillStyle = lg;
           ctx.beginPath();
-          ctx.moveTo(0, size * 0.05);
-          ctx.bezierCurveTo(size * 0.75, size * 0.1, size * 1.05, size * 0.65, size * 0.55, size * 0.95);
-          ctx.bezierCurveTo(size * 0.2, size * 1.05, size * 0.05, size * 0.45, 0, size * 0.15);
+          ctx.moveTo(0, size * 0.04);
+          ctx.bezierCurveTo(size * 0.78, size * 0.08, size * 1.12, size * 0.68, size * 0.58, size * 0.98);
+          ctx.bezierCurveTo(size * 0.22, size * 1.06, size * 0.05, size * 0.45, 0, size * 0.14);
           ctx.fill();
+          ctx.strokeStyle = 'rgba(20, 8, 28, 0.8)';
+          ctx.lineWidth = Math.max(1, size * 0.05);
           ctx.stroke();
           ctx.restore();
         });
 
-        ctx.fillStyle = '#fff5f8';
+        // Segmented slender dark thorax & abdomen with soft rim glint
+        ctx.fillStyle = '#241428';
         ctx.beginPath();
-        ctx.ellipse(0, 0, Math.max(1.5, size * 0.09), Math.max(4, size * 0.42), 0, 0, Math.PI * 2);
+        ctx.ellipse(0, size * 0.04, Math.max(1.6, size * 0.095), Math.max(4.5, size * 0.44), 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#ffd6e4';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255, 224, 240, 0.45)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.03, -size * 0.30); ctx.lineTo(-size * 0.03, size * 0.26);
+        ctx.stroke();
+        // Delicate curved antennae with club tips
+        ctx.strokeStyle = 'rgba(255, 224, 236, 0.78)';
+        ctx.lineWidth = Math.max(0.8, size * 0.035);
         ctx.beginPath();
         ctx.moveTo(0, -size * 0.35);
-        ctx.quadraticCurveTo(-size * 0.22, -size * 0.68, -size * 0.34, -size * 0.65);
+        ctx.quadraticCurveTo(-size * 0.22, -size * 0.72, -size * 0.36, -size * 0.66);
         ctx.moveTo(0, -size * 0.35);
-        ctx.quadraticCurveTo(size * 0.22, -size * 0.68, size * 0.34, -size * 0.65);
+        ctx.quadraticCurveTo(size * 0.22, -size * 0.72, size * 0.36, -size * 0.66);
         ctx.stroke();
+        ctx.fillStyle = '#ffe6ee';
+        ctx.beginPath();
+        ctx.arc(-size * 0.36, -size * 0.66, Math.max(1, size * 0.04), 0, Math.PI * 2);
+        ctx.arc(size * 0.36, -size * 0.66, Math.max(1, size * 0.04), 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
 
@@ -6937,26 +7141,47 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.arc(px, py, s * 2.6, 0, Math.PI * 2);
           ctx.fill();
 
-          // Glowing rice-paper lantern body
+          // Glowing rice-paper lantern body with internal flame core, vertical bamboo ribs & bottom hoop
           ctx.save();
-          ctx.globalAlpha = a * 0.92;
+          ctx.globalAlpha = a * 0.94;
           ctx.translate(px, py);
           ctx.rotate(Math.sin(t * ln.swayFreq + ln.phase) * 0.08);
-          const lg = ctx.createLinearGradient(0, -s * 0.85, 0, s * 0.65);
-          lg.addColorStop(0, 'rgba(255, 145, 72, 0.85)');
-          lg.addColorStop(0.6, 'rgba(255, 206, 118, 0.95)');
-          lg.addColorStop(1, 'rgba(255, 248, 210, 1)');
+          const lg = ctx.createRadialGradient(0, s * 0.30, s * 0.06, 0, 0, s * 0.95);
+          lg.addColorStop(0, 'rgba(255, 252, 232, 1)');
+          lg.addColorStop(0.32, 'rgba(255, 212, 118, 0.96)');
+          lg.addColorStop(0.75, 'rgba(232, 118, 48, 0.86)');
+          lg.addColorStop(1, 'rgba(130, 48, 18, 0.78)');
           ctx.fillStyle = lg;
           ctx.beginPath();
           ctx.moveTo(-s * 0.44, -s * 0.72);
-          ctx.quadraticCurveTo(-s * 0.68, -s * 0.1, -s * 0.34, s * 0.56);
+          ctx.quadraticCurveTo(-s * 0.70, -s * 0.10, -s * 0.34, s * 0.56);
           ctx.lineTo(s * 0.34, s * 0.56);
-          ctx.quadraticCurveTo(s * 0.68, -s * 0.1, s * 0.44, -s * 0.72);
+          ctx.quadraticCurveTo(s * 0.70, -s * 0.10, s * 0.44, -s * 0.72);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 232, 180, 0.7)';
-          ctx.lineWidth = 0.8;
+
+          // Subtle vertical paper-rib seams & bottom bamboo ring
+          ctx.strokeStyle = 'rgba(120, 42, 12, 0.30)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.16, -s * 0.72); ctx.quadraticCurveTo(-s * 0.25, -s * 0.08, -s * 0.12, s * 0.56);
+          ctx.moveTo(s * 0.16, -s * 0.72); ctx.quadraticCurveTo(s * 0.25, -s * 0.08, s * 0.12, s * 0.56);
           ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 224, 152, 0.72)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.34, s * 0.56);
+          ctx.lineTo(s * 0.34, s * 0.56);
+          ctx.stroke();
+          // Tiny flickering bottom flame & ember spark
+          ctx.fillStyle = '#fff9d6';
+          ctx.beginPath();
+          ctx.ellipse(0, s * 0.46 + Math.sin(t * 14 + ln.phase) * 0.8, s * 0.10, s * 0.15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 200, 110, 0.75)';
+          ctx.beginPath();
+          ctx.arc(Math.sin(t * 4 + ln.phase) * s * 0.12, s * 0.72 + ((t * 18 + i * 7) % 10), 1.0, 0, Math.PI * 2);
+          ctx.fill();
 
           // Queue crisp Bengali/English wish text AFTER bloom pass (skip center area in timeline mode so cards stay spotless!)
           if (i % 2 === 0 && this.lanternTexts.length) {
@@ -7000,6 +7225,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const count = Math.max(1, cards.length);
         const slot = 2.4;
         const activeIdx = (Math.floor(t / slot) + this.cardOffset) % count;
+        if (this._tlAnimPos === undefined) this._tlAnimPos = activeIdx;
+        // Shortest smooth spring step between cards so chapter transitions glide organically!
+        let dPos = activeIdx - this._tlAnimPos;
+        if (Math.abs(dPos) > count * 0.5) this._tlAnimPos = activeIdx;
+        else this._tlAnimPos += dPos * 0.14;
         const cx = W * 0.5;
         const cy = H * 0.45;
         const maxCh = Math.max(200, Math.min(340, Math.round(H * 0.50)));
@@ -7007,18 +7237,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const ch = Math.round(cw * 1.15);
 
         // Sort cards strictly back-to-front so active card ALWAYS draws LAST on top (zero overlap!)
-        const order = Array.from({ length: count }, (_, idx) => idx).sort((a, b) => Math.abs(b - activeIdx) - Math.abs(a - activeIdx));
+        const order = Array.from({ length: count }, (_, idx) => idx).sort((a, b) => Math.abs(b - this._tlAnimPos) - Math.abs(a - this._tlAnimPos));
         for (let oi = 0; oi < order.length; oi++) {
           const i = order[oi];
-          const dist = i - activeIdx;
+          const dist = i - this._tlAnimPos;
           const isCur = i === activeIdx;
           const appear = Math.min(1, Math.max(0, (t - i * 0.25) / 0.65));
           if (appear <= 0) continue;
-          const driftX = dist * (cw * 0.62) + Math.sin(t * 0.9 + i) * 4;
-          const driftY = Math.abs(dist) * 24 + Math.cos(t * 1.1 + i) * 4;
-          const rot = dist * 0.13 + Math.sin(t * 0.7 + i) * 0.02;
-          const sc = (isCur ? 1.0 : 0.80) * (0.86 + 0.14 * appear);
-          const alpha = (isCur ? 1 : 0.48) * appear;
+          const absD = Math.abs(dist);
+          const driftX = dist * (cw * 0.64) + Math.sin(t * 0.9 + i) * 3.5;
+          const driftY = Math.min(1.6, absD) * 24 + Math.cos(t * 1.1 + i) * 3.5;
+          const rot = dist * 0.125 + Math.sin(t * 0.7 + i) * 0.018;
+          const sc = Math.max(0.76, 1.0 - absD * 0.18) * (0.88 + 0.12 * appear);
+          const alpha = Math.max(0.32, 1 - absD * 0.50) * appear;
 
           ctx.save();
           ctx.translate(cx + driftX, cy + driftY);
@@ -7063,15 +7294,25 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               sy = (memImg.naturalHeight - sh) * 0.22; // Keep faces slightly upper-centered!
             }
             ctx.drawImage(memImg, sx, sy, sw, sh, -iw * 0.5, iy, iw, ih);
-            // Soft luxury dark bottom vignette rim inside Polaroid frame
+            // Soft luxury dark bottom vignette rim + oblique laminated photo glass sheen sweep!
             const pv = ctx.createLinearGradient(0, iy + ih * 0.55, 0, iy + ih);
             pv.addColorStop(0, 'rgba(0,0,0,0)');
             pv.addColorStop(1, 'rgba(10,6,12,0.52)');
             ctx.fillStyle = pv;
             ctx.fillRect(-iw * 0.5, iy, iw, ih);
+            if (isCur) {
+              const sweep = ((t * 0.38) % 1.8) - 0.4;
+              const sx0 = -iw * 0.5 + sweep * iw;
+              const sg = ctx.createLinearGradient(sx0 - 38, iy, sx0 + 38, iy + ih * 0.8);
+              sg.addColorStop(0, 'rgba(255,255,255,0)');
+              sg.addColorStop(0.5, 'rgba(255,244,232,0.16)');
+              sg.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = sg;
+              ctx.fillRect(-iw * 0.5, iy, iw, ih);
+            }
             ctx.restore();
             this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
-            ctx.strokeStyle = 'rgba(255, 224, 165, 0.36)';
+            ctx.strokeStyle = 'rgba(255, 224, 165, 0.42)';
             ctx.lineWidth = 1;
             ctx.stroke();
           } else {
@@ -7163,71 +7404,122 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const liftEase = 1 - Math.pow(1 - ringLift, 3);
 
         const boxTopY = cy + 68 * scaleBase;
-        // Volumetric golden god rays fanning upward as velvet box opens
-        if (useBox && lidEase > 0.12) {
+        // Volumetric golden god rays + drifting illuminated dust motes fanning upward!
+        if (useBox && lidEase > 0.10) {
           ctx.save();
-          const rayA = (lidEase - 0.12) * 0.20 * (1 + audioBoost * 0.16);
+          const rayA = (lidEase - 0.10) * 0.19 * (1 + audioBoost * 0.15);
           const rayTopY = Math.max(12, cy - 155 * scaleBase);
           for (let r = -2; r <= 2; r++) {
-            const rx = cx + r * 24 * scaleBase;
+            const rx = cx + r * 26 * scaleBase;
             const rg = ctx.createLinearGradient(cx, boxTopY + 8 * scaleBase, rx, rayTopY);
-            rg.addColorStop(0, `rgba(255, 224, 145, ${(rayA * 0.9).toFixed(3)})`);
+            rg.addColorStop(0, `rgba(255, 224, 145, ${(rayA * 0.92).toFixed(3)})`);
             rg.addColorStop(0.55, `rgba(255, 165, 198, ${(rayA * 0.36).toFixed(3)})`);
             rg.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = rg;
             ctx.beginPath();
             ctx.moveTo(cx - 16 * scaleBase, boxTopY + 4 * scaleBase);
-            ctx.lineTo(rx - 28 * scaleBase, rayTopY);
-            ctx.lineTo(rx + 28 * scaleBase, rayTopY);
+            ctx.lineTo(rx - 30 * scaleBase, rayTopY);
+            ctx.lineTo(rx + 30 * scaleBase, rayTopY);
             ctx.lineTo(cx + 16 * scaleBase, boxTopY + 4 * scaleBase);
             ctx.closePath();
+            ctx.fill();
+          }
+          // Atmospheric sunlit golden dust motes floating inside light cone
+          for (let m = 0; m < 16; m++) {
+            const mp = ((t * (0.22 + (m % 3) * 0.08) + m * 0.17) % 1);
+            const my = boxTopY - mp * 195 * scaleBase;
+            const spread = (14 + mp * 88) * scaleBase;
+            const mx = cx + Math.sin(m * 2.3 + t * 0.9) * spread;
+            const ma = Math.sin(mp * Math.PI) * lidEase * 0.72;
+            ctx.globalAlpha = ma;
+            ctx.fillStyle = m % 3 === 0 ? '#fff5d1' : '#ffd2a8';
+            ctx.beginPath();
+            ctx.arc(mx, my, (1.0 + (m % 3) * 0.55) * scaleBase, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
         }
 
         if (useBox) {
-          const bw = 122 * scaleBase;
-          const bh = 42 * scaleBase;
+          const bw = 128 * scaleBase;
+          const bh = 44 * scaleBase;
           const bx = cx - bw * 0.5;
           const by = boxTopY;
-          // Back lid opening upward behind the levitating ring
-          const lidH = Math.max(7 * scaleBase, bh * 0.9 * (0.24 + 0.76 * lidEase));
-          ctx.save();
-          const lidGrad = ctx.createLinearGradient(cx, by - lidH, cx, by);
-          lidGrad.addColorStop(0, '#3a0c1d');
-          lidGrad.addColorStop(1, '#1a0610');
-          this._drawRoundedRect(ctx, bx + 4 * scaleBase, by - lidH * 0.96, bw - 8 * scaleBase, lidH, 9 * scaleBase);
-          ctx.fillStyle = lidGrad;
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 218, 138, 0.76)';
-          ctx.lineWidth = 1.3;
-          ctx.stroke();
 
-          if (lidEase > 0.25) {
-            ctx.globalAlpha = appear * lidEase * 0.85;
-            this._drawRoundedRect(ctx, bx + 13 * scaleBase, by - lidH * 0.82, bw - 26 * scaleBase, lidH * 0.72, 6 * scaleBase);
-            ctx.fillStyle = '#280715';
+          // Subtle obsidian mirror floor reflection beneath the velvet box!
+          ctx.save();
+          const reflG = ctx.createLinearGradient(cx, by + bh, cx, by + bh + 34 * scaleBase);
+          reflG.addColorStop(0, 'rgba(130, 52, 82, 0.28)');
+          reflG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = reflG;
+          this._drawRoundedRect(ctx, bx + 4 * scaleBase, by + bh + 2 * scaleBase, bw - 8 * scaleBase, 26 * scaleBase, 8 * scaleBase);
+          ctx.fill();
+          ctx.restore();
+
+          // Hinged velvet back lid with beveled depth & satin-padded inner lining
+          const lidH = Math.max(8 * scaleBase, bh * 1.15 * (0.20 + 0.80 * lidEase));
+          ctx.save();
+          const lidOuter = ctx.createLinearGradient(cx, by - lidH, cx, by);
+          lidOuter.addColorStop(0, '#4b1126');
+          lidOuter.addColorStop(0.55, '#2b0816');
+          lidOuter.addColorStop(1, '#120309');
+          this._drawRoundedRect(ctx, bx + 3 * scaleBase, by - lidH * 0.96, bw - 6 * scaleBase, lidH, 10 * scaleBase);
+          ctx.fillStyle = lidOuter;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 224, 152, 0.82)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          if (lidEase > 0.22) {
+            ctx.globalAlpha = appear * lidEase * 0.95;
+            const innerG = ctx.createRadialGradient(cx, by - lidH * 0.5, 4, cx, by - lidH * 0.45, bw * 0.55);
+            innerG.addColorStop(0, '#3a0e1f');
+            innerG.addColorStop(1, '#16040b');
+            this._drawRoundedRect(ctx, bx + 11 * scaleBase, by - lidH * 0.84, bw - 22 * scaleBase, lidH * 0.74, 7 * scaleBase);
+            ctx.fillStyle = innerG;
             ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 220, 148, 0.26)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
           }
           ctx.restore();
 
-          // Ring box lower base + gold lip trim
+          // Velvet lower base body + beveled top lip + recessed dark ring-cushion slit!
           const baseGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
-          baseGrad.addColorStop(0, '#2e0817');
-          baseGrad.addColorStop(1, '#0d0308');
+          baseGrad.addColorStop(0, '#430f22');
+          baseGrad.addColorStop(0.32, '#220612');
+          baseGrad.addColorStop(1, '#090205');
           this._drawRoundedRect(ctx, bx, by, bw, bh, 10 * scaleBase);
           ctx.fillStyle = baseGrad;
           ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 214, 128, 0.82)';
+          ctx.strokeStyle = 'rgba(255, 214, 128, 0.85)';
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
-          // Gold clasp button on front lip
-          ctx.fillStyle = '#ffd97d';
-          ctx.beginPath();
-          ctx.arc(cx, by + bh * 0.30, 3.2 * scaleBase, 0, Math.PI * 2);
+          // Recessed velvet cushion slot shadow on top plane
+          if (lidEase > 0.16) {
+            ctx.save();
+            ctx.globalAlpha = appear * lidEase;
+            ctx.strokeStyle = 'rgba(10, 0, 5, 0.88)';
+            ctx.lineWidth = Math.max(2.5, 4.5 * scaleBase);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - bw * 0.24, by + 5 * scaleBase);
+            ctx.lineTo(cx + bw * 0.24, by + 5 * scaleBase);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Brushed antique-gold metallic clasp with specular glint
+          const cg = ctx.createLinearGradient(cx - 8 * scaleBase, by + bh * 0.2, cx + 8 * scaleBase, by + bh * 0.42);
+          cg.addColorStop(0, '#a87928');
+          cg.addColorStop(0.45, '#fff0b8');
+          cg.addColorStop(1, '#8c5d18');
+          this._drawRoundedRect(ctx, cx - 10 * scaleBase, by + bh * 0.24, 20 * scaleBase, 7.5 * scaleBase, 3.5 * scaleBase);
+          ctx.fillStyle = cg;
           ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 245, 210, 0.65)';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
         }
 
         // Levitating diamond ring lifted cleanly ABOVE the open velvet box!
@@ -7279,62 +7571,139 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         for (let i = 0; i < drawItems.length; i++) {
           const item = drawItems[i];
           if (item.kind === 'band') {
-            const light = Math.round(170 + item.shine * 85);
-            ctx.strokeStyle = `rgb(${light}, ${Math.round(light * 0.78)}, ${Math.round(90 + item.shine * 110)})`;
-            ctx.lineWidth = Math.max(5, 12.5 * item.p1.s);
+            // Dual-depth 18k champagne-gold ring band: dark bevel edge + bright polished specular crest!
+            const spec = Math.pow(item.shine, 1.8);
+            const rBase = Math.round(162 + item.shine * 93);
+            const gBase = Math.round(118 + item.shine * 116);
+            const bBase = Math.round(52 + spec * 165);
             ctx.lineCap = 'round';
+            // Deep bevel shadow under band
+            ctx.strokeStyle = `rgb(${Math.round(rBase * 0.56)}, ${Math.round(gBase * 0.48)}, ${Math.round(bBase * 0.36)})`;
+            ctx.lineWidth = Math.max(6.2, 14.5 * item.p1.s);
+            ctx.beginPath();
+            ctx.moveTo(item.p1.x, item.p1.y + 1.4);
+            ctx.lineTo(item.p2.x, item.p2.y + 1.4);
+            ctx.stroke();
+            // Polished gold body
+            ctx.strokeStyle = `rgb(${rBase}, ${gBase}, ${bBase})`;
+            ctx.lineWidth = Math.max(4.8, 12 * item.p1.s);
             ctx.beginPath();
             ctx.moveTo(item.p1.x, item.p1.y);
             ctx.lineTo(item.p2.x, item.p2.y);
             ctx.stroke();
+            // Crisp specular brushed-gold highlight ribbon
+            if (spec > 0.35) {
+              ctx.strokeStyle = `rgba(255, 250, 232, ${((spec - 0.35) * 0.92).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.2, 3.2 * item.p1.s);
+              ctx.beginPath();
+              ctx.moveTo(item.p1.x, item.p1.y - 2.2 * item.p1.s);
+              ctx.lineTo(item.p2.x, item.p2.y - 2.2 * item.p1.s);
+              ctx.stroke();
+            }
           } else {
             const cb = item.crownBase;
-            ctx.strokeStyle = '#ffd97d';
-            ctx.lineWidth = Math.max(1.8, 3 * cb.s);
-            ctx.beginPath();
-            ctx.moveTo(cb.x - 8 * cb.s, cb.y);
-            ctx.lineTo(item.dLeft.x * 0.85 + cb.x * 0.15, item.dLeft.y);
-            ctx.moveTo(cb.x + 8 * cb.s, cb.y);
-            ctx.lineTo(item.dRight.x * 0.85 + cb.x * 0.15, item.dRight.y);
-            ctx.stroke();
+            // 4-prong platinum claw setting cradling the diamond realistically
+            const prongs = [
+              [cb.x - 10 * cb.s, cb.y + 2 * cb.s, item.dLeft.x * 0.88 + cb.x * 0.12, item.dLeft.y - 2 * cb.s],
+              [cb.x + 10 * cb.s, cb.y + 2 * cb.s, item.dRight.x * 0.88 + cb.x * 0.12, item.dRight.y - 2 * cb.s],
+              [cb.x - 4 * cb.s, cb.y + 3 * cb.s, item.dTableL.x * 0.65 + item.dLeft.x * 0.35, item.dLeft.y + 4 * cb.s],
+              [cb.x + 4 * cb.s, cb.y + 3 * cb.s, item.dTableR.x * 0.65 + item.dRight.x * 0.35, item.dRight.y + 4 * cb.s]
+            ];
+            ctx.strokeStyle = '#eef4ff';
+            ctx.lineWidth = Math.max(1.6, 2.7 * cb.s);
+            ctx.lineCap = 'round';
+            for (const [x1, y1, x2, y2] of prongs) {
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
 
-            const dg = ctx.createLinearGradient(item.dTableL.x, item.dTop.y, item.dRight.x, cb.y);
+            // Brilliant-cut multi-facet diamond with shifting rainbow fire dispersion!
+            const culetX = cb.x, culetY = cb.y - 6 * cb.s;
+            const girdleMidX = (item.dLeft.x + item.dRight.x) * 0.5;
+            const girdleMidY = (item.dLeft.y + item.dRight.y) * 0.5;
+            const fireA = 0.5 + 0.5 * Math.sin(t * 3.8);
+            const fireB = 0.5 + 0.5 * Math.cos(t * 4.6 + 1.2);
+
+            // Outer silhouette base fill
+            const dg = ctx.createLinearGradient(item.dTableL.x, item.dTop.y, item.dRight.x, culetY);
             dg.addColorStop(0, '#ffffff');
-            dg.addColorStop(0.45, '#bde8ff');
-            dg.addColorStop(1, '#78c6ff');
+            dg.addColorStop(0.38, '#d8f1ff');
+            dg.addColorStop(0.72, '#8fd0ff');
+            dg.addColorStop(1, '#fff1f7');
             ctx.fillStyle = dg;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.3;
             ctx.beginPath();
             ctx.moveTo(item.dTableL.x, item.dTableL.y);
             ctx.lineTo(item.dTableR.x, item.dTableR.y);
             ctx.lineTo(item.dRight.x, item.dRight.y);
-            ctx.lineTo(cb.x, cb.y - 6 * cb.s);
+            ctx.lineTo(culetX, culetY);
             ctx.lineTo(item.dLeft.x, item.dLeft.y);
             ctx.closePath();
             ctx.fill();
-            ctx.stroke();
 
-            ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-            ctx.lineWidth = 1;
+            // Individual shifting pavilion & crown kite facets (subtle rainbow fire!)
+            const facets = [
+              { pts: [item.dTableL, item.dTableR, { x: girdleMidX, y: girdleMidY }], col: `rgba(255, 255, 255, ${(0.55 + 0.35 * fireA).toFixed(2)})` },
+              { pts: [item.dTableL, { x: girdleMidX, y: girdleMidY }, item.dLeft], col: `rgba(170, 224, 255, ${(0.35 + 0.45 * fireB).toFixed(2)})` },
+              { pts: [item.dTableR, item.dRight, { x: girdleMidX, y: girdleMidY }], col: `rgba(255, 210, 232, ${(0.28 + 0.45 * (1 - fireA)).toFixed(2)})` },
+              { pts: [item.dLeft, { x: girdleMidX, y: girdleMidY }, { x: culetX, y: culetY }], col: `rgba(98, 178, 255, ${(0.30 + 0.35 * fireA).toFixed(2)})` },
+              { pts: [{ x: girdleMidX, y: girdleMidY }, item.dRight, { x: culetX, y: culetY }], col: `rgba(255, 238, 198, ${(0.32 + 0.38 * fireB).toFixed(2)})` }
+            ];
+            for (const f of facets) {
+              ctx.fillStyle = f.col;
+              ctx.beginPath();
+              ctx.moveTo(f.pts[0].x, f.pts[0].y);
+              ctx.lineTo(f.pts[1].x, f.pts[1].y);
+              ctx.lineTo(f.pts[2].x, f.pts[2].y);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Razor-sharp white facet edges
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 1.05;
             ctx.beginPath();
-            ctx.moveTo(item.dLeft.x, item.dLeft.y);
-            ctx.lineTo(item.dRight.x, item.dRight.y);
             ctx.moveTo(item.dTableL.x, item.dTableL.y);
-            ctx.lineTo(cb.x, cb.y - 6 * cb.s);
             ctx.lineTo(item.dTableR.x, item.dTableR.y);
+            ctx.lineTo(item.dRight.x, item.dRight.y);
+            ctx.lineTo(culetX, culetY);
+            ctx.lineTo(item.dLeft.x, item.dLeft.y);
+            ctx.closePath();
+            ctx.moveTo(item.dLeft.x, item.dLeft.y); ctx.lineTo(item.dRight.x, item.dRight.y);
+            ctx.moveTo(item.dTableL.x, item.dTableL.y); ctx.lineTo(culetX, culetY); ctx.lineTo(item.dTableR.x, item.dTableR.y);
             ctx.stroke();
 
+            // 8-point rotating diamond fire starburst + soft glow core
             const glint = (0.55 + 0.45 * Math.sin(t * 4.5)) * (1 + audioBoost * 0.25);
-            const gx = item.dTableR.x * 0.7 + item.dTop.x * 0.3;
+            const gx = item.dTableR.x * 0.65 + item.dTop.x * 0.35;
             const gy = item.dTableR.y;
-            const gr = 18 * cb.s * glint;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
+            const gr = 20 * cb.s * glint;
+            const sg = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, gr * 0.65);
+            sg.addColorStop(0, 'rgba(255,255,255,0.95)');
+            sg.addColorStop(0.4, 'rgba(195,235,255,0.45)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = sg;
             ctx.beginPath();
-            ctx.moveTo(gx - gr, gy); ctx.lineTo(gx + gr, gy);
-            ctx.moveTo(gx, gy - gr); ctx.lineTo(gx, gy + gr);
+            ctx.arc(gx, gy, gr * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(gx, gy);
+            ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-gr, 0); ctx.lineTo(gr, 0);
+            ctx.moveTo(0, -gr); ctx.lineTo(0, gr);
             ctx.stroke();
+            ctx.rotate(Math.PI * 0.25);
+            ctx.strokeStyle = 'rgba(210,240,255,0.72)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(-gr * 0.55, 0); ctx.lineTo(gr * 0.55, 0);
+            ctx.moveTo(0, -gr * 0.55); ctx.lineTo(0, gr * 0.55);
+            ctx.stroke();
+            ctx.restore();
           }
         }
         ctx.restore();
