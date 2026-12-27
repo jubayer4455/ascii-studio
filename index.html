@@ -399,16 +399,16 @@
       left: 50%;
       bottom: 84px;
       transform: translateX(-50%);
-      z-index: 4;
+      z-index: 7;
       width: min(640px, 90vw);
       text-align: center;
       pointer-events: none;
       padding: 10px 16px;
       border-radius: 12px;
-      background: rgba(0, 0, 0, 0.52);
+      background: rgba(0, 0, 0, 0.64);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       font-family: var(--ui-text);
       font-size: clamp(13.5px, 2.2vw, 15.5px);
       line-height: 1.6;
@@ -418,8 +418,16 @@
       transition: bottom 0.3s ease;
     }
 
+    #viewerView.has-story-next .typewriter-wrap {
+      bottom: 132px;
+    }
+
     #viewerView.toolbar-hidden .typewriter-wrap {
       bottom: 26px;
+    }
+
+    #viewerView.toolbar-hidden.has-story-next .typewriter-wrap {
+      bottom: 76px;
     }
 
     .tw-cursor {
@@ -1794,7 +1802,8 @@
               <label class="field-label" for="stAudioSelect">Audio Preset</label>
               <select id="stAudioSelect">
                 <option value="silent">Silent</option>
-                <option value="romantic" selected>Romantic Song (Default)</option>
+                <option value="romantic" selected>Romantic Song 1 — Hijr-e-Mohabbat (Default)</option>
+                <option value="romantic2">Romantic Song 2 — Bagan Vichon Gulaab</option>
                 <option value="musicbox">Dreamy Music Box</option>
                 <option value="piano">Soft Piano Pad</option>
                 <option value="chimes">Subtle Decode Chimes</option>
@@ -2470,12 +2479,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           return false;
         }
 
-        if (this.preset === 'custom' || this.preset === 'romantic') {
+        if (this.preset === 'custom' || this.preset === 'romantic' || this.preset === 'romantic2') {
           const srcUrl = this.preset === 'romantic'
             ? (window.location.protocol === 'file:'
               ? 'https://jubayer4455.github.io/ascii-studio/assets/bg-song.mp3'
               : './assets/bg-song.mp3')
-            : this.customUrl;
+            : this.preset === 'romantic2'
+              ? (window.location.protocol === 'file:'
+                ? 'https://jubayer4455.github.io/ascii-studio/assets/bg-song-2.mp3'
+                : './assets/bg-song-2.mp3')
+              : this.customUrl;
           if (!srcUrl) return false;
           try {
             const audio = new Audio();
@@ -5246,7 +5259,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (this.index >= this.fullText.length) {
             this.stop();
           }
-        }, 42);
+        }, 24);
       }
     }
 
@@ -5760,7 +5773,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     .meta { position: fixed; top: 18px; left: 20px; z-index: 4; pointer-events: none; text-shadow: 0 2px 12px #000; }
     .meta h1 { font-size: 15px; font-weight: 600; }
     .meta p { font-size: 11px; color: rgba(255,255,255,0.55); font-family: 'Courier New', Consolas, monospace; margin-top: 3px; }
-    .tw { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); z-index: 4; width: min(620px, 90vw); text-align: center; padding: 10px 15px; border-radius: 11px; background: rgba(0,0,0,0.58); border: 1px solid rgba(255,255,255,0.1); font: 14.5px/1.6 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', sans-serif; white-space: pre-line; pointer-events: none; }
+    .tw { position: fixed; left: 50%; bottom: 130px; transform: translateX(-50%); z-index: 7; width: min(620px, 90vw); text-align: center; padding: 10px 15px; border-radius: 11px; background: rgba(0,0,0,0.64); border: 1px solid rgba(255,255,255,0.12); font: 14.5px/1.6 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', sans-serif; white-space: pre-line; pointer-events: none; }
     .cur { animation: b 0.9s steps(2, start) infinite; }
     @keyframes b { to { visibility: hidden; } }
     .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; padding: 8px 10px; border-radius: 13px; background: rgba(14,14,18,0.78); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.14); }
@@ -5837,7 +5850,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         idx++;
         twTxt.textContent = msg.slice(0, idx);
         if (idx >= msg.length) clearInterval(twTimer);
-      }, 42);
+      }, 24);
     }
 
     const audio = new StudioAudioEngine();
@@ -6034,6 +6047,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       clearTimeout(viewerFadeTimer);
       viewerTypewriter.clear();
       $('viewerGiftGate').hidden = true;
+      $('viewerView').classList.remove('has-story-next');
       $('viewerStoryNextBtn').hidden = true;
       $('viewerProposalOverlay').hidden = true;
       $('vPrevActBtn').hidden = true;
@@ -6208,11 +6222,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('vHeartsBtn').textContent = on ? 'Hearts On' : 'Hearts Off';
       }
 
+      const viewerFallbackMsg = String(p.message || '').trim() || (
+        (settings.proposalMode || 'auto') !== 'manual'
+          ? pickAutoProposalPreset(settings.proposalMode || 'auto').typewriterNote
+          : ''
+      );
+
       window.__mountViewerAct = function mountViewerAct(actNum) {
         clearTimeout(viewerStoryTimer);
         viewerAct = actNum;
         unmountViewerRenderers();
         viewerTypewriter.clear();
+        $('viewerView').classList.remove('has-story-next');
         $('viewerStoryNextBtn').hidden = true;
         $('viewerProposalOverlay').hidden = true;
         $('vPrevActBtn').hidden = (actNum === 1);
@@ -6223,15 +6244,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           $('viewerHintText').textContent = 'Hold anywhere to peek original • Move or tilt to interact';
           viewerRenderer = new AsciiRenderer(canvasEl, Object.assign({}, settings, {
             onRevealComplete: () => {
-              viewerTypewriter.start(p.message || '');
+              viewerTypewriter.start(viewerFallbackMsg);
               if (settings.storyMode) {
+                $('viewerView').classList.add('has-story-next');
                 $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
                 $('viewerStoryNextBtn').hidden = false;
                 viewerStoryTimer = setTimeout(() => {
                   if (viewerAct === 1 && viewerActiveSettings && viewerActiveSettings.storyMode) {
                     window.__mountViewerAct(2);
                   }
-                }, 4000);
+                }, 4800);
               }
             }
           }));
@@ -7925,6 +7947,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('adminUserEmail').textContent = currentSession.user.email || 'Admin';
       $('adminWorkspace').hidden = false;
       syncSidebarControlsFromState();
+      if (!studioState.editingId && !$('stMessageInput').value.trim() && (studioState.settings.proposalMode || 'auto') !== 'manual') {
+        const picked = pickAutoProposalPreset(studioState.settings.proposalMode || 'auto');
+        applyProposalPresetToStudio(picked, { keepMode: true, updateTypewriter: true });
+      }
       switchAdminTab(activeAdminTab);
     }
 
