@@ -46,7 +46,7 @@
       font-family: var(--sans);
       accent-color: var(--brand-color);
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body.mode-fullscreen {
@@ -408,6 +408,7 @@
       font-size: clamp(13px, 2.2vw, 15px);
       line-height: 1.55;
       color: #f7f7f9;
+      white-space: pre-line;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
       transition: bottom 0.3s ease;
     }
@@ -735,6 +736,7 @@
       font-family: var(--mono);
       font-size: 13px;
       color: #f5f5f7;
+      white-space: pre-line;
       pointer-events: none;
       z-index: 4;
     }
@@ -2532,6 +2534,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         this._onPointerDown = (e) => {
           if (e.button !== undefined && e.button !== 0) return;
+          if (!this._gyroRequested && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            this._gyroRequested = true;
+            DeviceOrientationEvent.requestPermission().catch(() => {});
+          }
           const [lx, ly] = toLocal(e.clientX, e.clientY);
           this.pointer.x = lx;
           this.pointer.y = ly;
@@ -2585,8 +2591,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           this.tilt.active = true;
         };
 
+        this._onContextMenu = (e) => e.preventDefault();
+
         this.canvas.addEventListener('pointermove', this._onPointerMove);
         this.canvas.addEventListener('pointerdown', this._onPointerDown);
+        this.canvas.addEventListener('contextmenu', this._onContextMenu);
         window.addEventListener('pointerup', this._onPointerUp);
         window.addEventListener('pointercancel', this._onPointerUp);
         this.canvas.addEventListener('pointerleave', this._onPointerLeave);
@@ -2681,8 +2690,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       getRamp() {
         const mode = this.opts.charMode || 'classic';
         if (mode === 'custom') {
-          const clean = String(this.opts.customText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-          return clean.length > 0 ? clean : 'ASCII';
+          const clean = String(this.opts.customText || '').replace(/\s+/g, ' ').trim();
+          const glyphs = Array.from(clean).slice(0, 40);
+          return glyphs.length > 0 ? glyphs : ['A', 'S', 'C', 'I', 'I'];
         }
         return this.RAMPS[mode] || this.RAMPS.classic;
       }
@@ -2708,8 +2718,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
 
         const theme = this.opts.theme || 'truecolor';
+        const solidGlyphMode = mode === 'custom' || mode === 'binary';
+        const floorVal = solidGlyphMode ? 20 : 70;
+        const val = floorVal + ink * (255 - floorVal);
         let cr = R, cg = G, cb = B;
-        const val = 70 + ink * 185;
 
         if (theme === 'truecolor') {
           const grey = (R + G + B) / 3;
@@ -2718,7 +2730,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           let sg = grey + (G - grey) * sat;
           let sb = grey + (B - grey) * sat;
           const m = Math.max(sr, sg, sb, 1);
-          const scale = (88 + ink * 167) / m;
+          const tcFloor = solidGlyphMode ? 24 : 88;
+          const scale = (tcFloor + ink * (255 - tcFloor)) / m;
           cr = Math.max(0, Math.min(255, sr * scale)) | 0;
           cg = Math.max(0, Math.min(255, sg * scale)) | 0;
           cb = Math.max(0, Math.min(255, sb * scale)) | 0;
@@ -3312,6 +3325,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const tick = (now) => {
           if (this.destroyed) return;
           this.rafId = requestAnimationFrame(tick);
+          if (this.paused) {
+            this.prevNow = now;
+            return;
+          }
           const dt = Math.min(0.05, Math.max(0.001, (now - this.prevNow) / 1000));
           this.prevNow = now;
           const elapsed = (now - this.startTime) / 1000;
@@ -3704,20 +3721,23 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         ctx.restore();
 
-        // Cinema Glow Bloom (1/3 resolution additive lighter pass)
+        // Cinema Glow Bloom (1/3 live pass, fast 1/5 bilinear pass during offscreen video export)
         if (this.opts.cinemaBloom && this.peekAlpha < 0.85) {
-          const bw = Math.max(64, Math.ceil(W / 3));
-          const bh = Math.max(64, Math.ceil(H / 3));
+          const div = this.manualClock ? 5 : 3;
+          const bw = Math.max(48, Math.ceil(W / div));
+          const bh = Math.max(48, Math.ceil(H / div));
           if (this.bloomCanvas.width !== bw || this.bloomCanvas.height !== bh) {
             this.bloomCanvas.width = bw;
             this.bloomCanvas.height = bh;
           }
           this.bloomCtx.clearRect(0, 0, bw, bh);
+          this.bloomCtx.imageSmoothingEnabled = true;
           this.bloomCtx.drawImage(this.canvas, 0, 0, this.canvas.width, this.canvas.height, 0, 0, bw, bh);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = (0.36 + audioBoost * 0.22) * (1 - this.peekAlpha);
-          if ('filter' in ctx) ctx.filter = 'blur(5px)';
+          if (!this.manualClock && 'filter' in ctx) ctx.filter = 'blur(5px)';
+          ctx.imageSmoothingEnabled = true;
           ctx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, W, H);
           ctx.restore();
         }
@@ -3773,6 +3793,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (this._onResize) window.removeEventListener('resize', this._onResize);
         if (this._onPointerMove) this.canvas.removeEventListener('pointermove', this._onPointerMove);
         if (this._onPointerDown) this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+        if (this._onContextMenu) this.canvas.removeEventListener('contextmenu', this._onContextMenu);
         if (this._onPointerUp) {
           window.removeEventListener('pointerup', this._onPointerUp);
           window.removeEventListener('pointercancel', this._onPointerUp);
@@ -4319,18 +4340,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       };
 
       isRecordingVideo = true;
+      if (studioRenderer) studioRenderer.paused = true;
+      if (viewerRenderer) viewerRenderer.paused = true;
+
       const recPill = $('recIndicator');
       recPill.hidden = false;
       recPill.textContent = `REC 0.0s / ${durationSec}s`;
 
       const cleanMsg = String(message || '').trim();
       const fps = 30;
-      const totalFrames = Math.round(durationSec * fps);
-      let frameIdx = 0;
+      const frameBudgetMs = 1000 / fps;
 
       return new Promise((resolve) => {
+        let timerId = 0;
         recorder.onstop = () => {
+          clearTimeout(timerId);
           isRecordingVideo = false;
+          if (studioRenderer) studioRenderer.paused = false;
+          if (viewerRenderer) viewerRenderer.paused = false;
           recPill.hidden = true;
           recRenderer.destroy();
           stream.getTracks().forEach((tr) => tr.stop());
@@ -4356,10 +4383,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         };
 
         recorder.start(200);
+        const recStart = performance.now();
+        let prevElapsed = 0;
 
-        const stepInterval = setInterval(() => {
-          const elapsed = frameIdx / fps;
-          recRenderer.manualStep(elapsed, 1 / fps);
+        const pumpFrame = () => {
+          if (!isRecordingVideo) return;
+          const t0 = performance.now();
+          const elapsed = Math.min(durationSec, (t0 - recStart) / 1000);
+          const dt = Math.max(0.008, Math.min(0.08, elapsed - prevElapsed || (1 / fps)));
+          prevElapsed = elapsed;
+
+          recRenderer.manualStep(elapsed, dt);
 
           // Burn-in typewriter caption & optional watermark onto recording canvas
           const rctx = recCanvas.getContext('2d');
@@ -4376,19 +4410,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             rctx.textBaseline = 'middle';
 
             const maxTextW = dims.w * 0.84;
-            const words = displayStr.split(' ');
             const lines = [];
-            let cur = '';
-            for (const w of words) {
-              const test = cur ? `${cur} ${w}` : w;
-              if (rctx.measureText(test).width > maxTextW && cur) {
-                lines.push(cur);
-                cur = w;
-              } else {
-                cur = test;
+            for (const para of displayStr.split('\n')) {
+              const words = para.split(' ');
+              let cur = '';
+              for (const w of words) {
+                const test = cur ? `${cur} ${w}` : w;
+                if (rctx.measureText(test).width > maxTextW && cur) {
+                  lines.push(cur);
+                  cur = w;
+                } else {
+                  cur = test;
+                }
               }
+              lines.push(cur);
             }
-            if (cur) lines.push(cur);
 
             const lineH = 23;
             const boxH = lines.length * lineH + 18;
@@ -4412,13 +4448,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
 
           recPill.textContent = `REC ${elapsed.toFixed(1)}s / ${durationSec}s`;
-          frameIdx++;
 
-          if (frameIdx >= totalFrames) {
-            clearInterval(stepInterval);
+          if (elapsed >= durationSec) {
             try { recorder.stop(); } catch (_) {}
+            return;
           }
-        }, Math.round(1000 / fps));
+
+          const spent = performance.now() - t0;
+          timerId = setTimeout(pumpFrame, Math.max(4, Math.round(frameBudgetMs - spent)));
+        };
+
+        pumpFrame();
       });
     }
 
@@ -4457,7 +4497,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     .meta { position: fixed; top: 18px; left: 20px; z-index: 4; pointer-events: none; text-shadow: 0 2px 12px #000; }
     .meta h1 { font-size: 15px; font-weight: 600; }
     .meta p { font-size: 11px; color: rgba(255,255,255,0.55); font-family: 'Courier New', Consolas, monospace; margin-top: 3px; }
-    .tw { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); z-index: 4; width: min(620px, 90vw); text-align: center; padding: 10px 15px; border-radius: 11px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.1); font: 14px/1.55 'Courier New', Consolas, monospace; pointer-events: none; }
+    .tw { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); z-index: 4; width: min(620px, 90vw); text-align: center; padding: 10px 15px; border-radius: 11px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.1); font: 14px/1.55 'Courier New', Consolas, monospace; white-space: pre-line; pointer-events: none; }
     .cur { animation: b 0.9s steps(2, start) infinite; }
     @keyframes b { to { visibility: hidden; } }
     .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; padding: 8px 10px; border-radius: 13px; background: rgba(14,14,18,0.78); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.14); }
@@ -5092,6 +5132,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       r.calibMode = true;
       $('studioCalibBadge').hidden = false;
       $('studioCalibBadge').textContent = 'Step 1/3: Click LEFT eye (Esc to cancel)';
+      $('studioCanvasFrame').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       r.onCalibPoint = (nx, ny) => {
         calibPoints.push([nx, ny]);
