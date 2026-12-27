@@ -1685,11 +1685,21 @@
             </label>
 
             <label class="check-row">
+              <input type="checkbox" id="stLiving3dZoomChk" checked />
+              <span>3D Zoom In / Out Cycle &amp; Depth Parallax</span>
+            </label>
+
+            <label class="check-row">
               <input type="checkbox" id="stCinemaBloomChk" checked />
               <span>Cinema Glow Bloom &amp; Soft Cursor Spotlight</span>
             </label>
 
             <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+              <label class="check-row">
+                <input type="checkbox" id="stAutoBgCutoutChk" checked />
+                <span>Auto-Remove Background on Photo Upload (AI)</span>
+              </label>
+
               <div style="display:flex;gap:6px;">
                 <button type="button" id="stAiCutoutBtn" style="flex:1;">Smart AI BG Cutout</button>
                 <button type="button" id="stRestoreBgBtn" disabled>Restore BG</button>
@@ -1719,7 +1729,8 @@
               <label class="field-label" for="stAudioSelect">Audio Preset</label>
               <select id="stAudioSelect">
                 <option value="silent">Silent</option>
-                <option value="musicbox" selected>Dreamy Music Box (Default)</option>
+                <option value="romantic" selected>Romantic Song (Default)</option>
+                <option value="musicbox">Dreamy Music Box</option>
                 <option value="piano">Soft Piano Pad</option>
                 <option value="chimes">Subtle Decode Chimes</option>
                 <option value="custom">Custom Audio URL</option>
@@ -2319,7 +2330,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.timer = null;
         this.htmlAudio = null;
         this.mediaNode = null;
-        this.preset = 'musicbox';
+        this.preset = 'romantic';
         this.customUrl = '';
         this.playing = false;
         this.stepIdx = 0;
@@ -2328,7 +2339,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       configure(preset, customUrl) {
-        const nextPreset = preset || 'musicbox';
+        const nextPreset = preset || 'romantic';
         const nextUrl = safeHttpUrl(customUrl || '');
         const changed = nextPreset !== this.preset || nextUrl !== this.customUrl;
         this.preset = nextPreset;
@@ -2372,14 +2383,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           return false;
         }
 
-        if (this.preset === 'custom') {
-          if (!this.customUrl) return false;
+        if (this.preset === 'custom' || this.preset === 'romantic') {
+          const srcUrl = this.preset === 'romantic'
+            ? (window.location.protocol === 'file:'
+              ? 'https://jubayer4455.github.io/ascii-studio/assets/bg-song.mp3'
+              : './assets/bg-song.mp3')
+            : this.customUrl;
+          if (!srcUrl) return false;
           try {
             const audio = new Audio();
             audio.crossOrigin = 'anonymous';
-            audio.src = this.customUrl;
+            audio.src = srcUrl;
             audio.loop = true;
-            audio.volume = 0.75;
+            audio.volume = 0.78;
             try {
               this.mediaNode = this.ctx.createMediaElementSource(audio);
               this.mediaNode.connect(this.master);
@@ -2393,9 +2409,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           } catch (_) {
             // Retry without crossOrigin so non-CORS MP3 hosts still play smoothly
             try {
-              const fallbackAudio = new Audio(this.customUrl);
+              const fallbackAudio = new Audio(srcUrl);
               fallbackAudio.loop = true;
-              fallbackAudio.volume = 0.75;
+              fallbackAudio.volume = 0.78;
               await fallbackAudio.play();
               this.htmlAudio = fallbackAudio;
               this.mediaNode = null;
@@ -2569,6 +2585,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         brightness: 1.15,
         detailBoost: 1.15,
         removeBg: false,
+        autoRemoveBg: true,
         bgTol: 44,
         hdFace: true,
         livingEyes: true,
@@ -2576,8 +2593,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         windStrength: 1.0,
         flyaways: true,
         cinematicIntro: true,
+        living3dZoom: true,
         cinemaBloom: true,
-        audioPreset: 'musicbox',
+        audioPreset: 'romantic',
         audioUrl: '',
         audioPulse: true,
         landmarks: null,
@@ -3290,7 +3308,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
                     ax: arr.ax,
                     ay: arr.ay,
                     delay: arr.delay,
-                    depth: 0.35 + sNorm * 0.55
+                    depth: 0.55 + sNorm * 0.45
                   };
                   this.cells.push(microCell);
                   if (!repCell) repCell = microCell;
@@ -3318,12 +3336,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               hair: isHair,
               sAmp,
               sPhase: this.hash(strand, 1) * 6.283,
-              sSpeed: 0.62 + this.hash(strand, 2) * 0.78,
+              sSpeed: 0.38 + this.hash(strand, 2) * 0.44,
               seed,
               ax: arr.ax,
               ay: arr.ay,
               delay: arr.delay,
-              depth: 0.2 + normLum * 0.5 + isHair * 0.3
+              depth: 0.15 + normLum * 0.35 + isHair * 0.25
             };
             this.cells.push(cell);
             this.grid[r][c] = cell;
@@ -3417,7 +3435,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               hair: 1,
               sAmp: 0.85 + this.hash(strand, 3) * 0.65,
               sPhase: this.hash(strand, 1) * 6.283,
-              sSpeed: 0.7 + this.hash(strand, 2) * 0.8,
+              sSpeed: 0.4 + this.hash(strand, 2) * 0.44,
               seed,
               ax: arr.ax,
               ay: arr.ay,
@@ -3439,19 +3457,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           const cy = e.y * this.rows;
           const rx = Math.max(1.8, (e.w * this.cols) * 0.55);
           const ry = Math.max(1.4, (e.h * this.rows) * 0.62);
-          const lidRow = Math.max(0, Math.round(cy - ry - 1.4));
-          const lidCell = (this.grid[lidRow] && this.grid[lidRow][Math.round(cx)]) || null;
+          const lidRow = Math.max(0, Math.round(cy - ry - 1.2));
+          let lidCell = null;
+          for (let ox = 0; ox <= 2 && !lidCell; ox++) {
+            const rRow = this.grid[lidRow];
+            if (rRow) lidCell = rRow[Math.round(cx + ox)] || rRow[Math.round(cx - ox)];
+          }
 
           const eyeCells = [];
           for (let i = 0; i < this.cells.length; i++) {
             const cell = this.cells[i];
             const u = (cell.c - cx) / rx;
             const v = (cell.r - cy) / ry;
-            if (u * u + v * v <= 1.05) {
+            if (u * u + v * v <= 1.08) {
+              cell.depth = Math.max(cell.depth, 0.95);
               cell.eye = {
                 u,
                 v,
-                lidCh: lidCell ? lidCell.ch : '#',
+                lidCh: lidCell ? lidCell.ch : ':',
                 lidColor: lidCell ? lidCell.color : cell.color
               };
               eyeCells.push(cell);
@@ -3462,11 +3485,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       blinkAmount(t) {
-        const period = 4.2;
+        const period = 4.6;
         const n = Math.floor(t / period);
-        const local = t - n * period - this.hash(n, 3) * 1.45;
-        const pulse = (x) => (x > 0 && x < 0.21 ? Math.sin((x / 0.21) * Math.PI) : 0);
-        return Math.max(pulse(local), this.hash(n, 9) > 0.72 ? pulse(local - 0.29) : 0);
+        const local = t - n * period - this.hash(n, 3) * 1.65;
+        // Realistic asymmetric blink: fast snap shut (~75ms), brief hold, smooth slower open (~165ms)
+        const pulse = (x) => {
+          if (x <= 0 || x >= 0.27) return 0;
+          if (x < 0.075) {
+            const k = x / 0.075;
+            return k * k;
+          }
+          if (x < 0.105) return 1;
+          const k = (x - 0.105) / 0.165;
+          return 1 - this.easeOutCubic(k);
+        };
+        return Math.max(pulse(local), this.hash(n, 9) > 0.72 ? pulse(local - 0.34) : 0);
       }
 
       sampleLiveVideoCells() {
@@ -3582,18 +3615,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const lm = this.opts.landmarks || {};
         const face = lm.face || { x: 0.5, y: 0.36, w: 0.21, h: 0.27 };
 
-        // Camera pull-back intro + 2.5D pointer/gyroscope parallax
+        // Camera pull-back intro + continuous 3D zoom-in / zoom-out + 3D parallax
         const isDeepZoom = this.opts.reveal === 'iloveyou' && !this.isLiveVideo && !this.calibMode;
         const useCine = (Boolean(this.opts.cinematicIntro) || isDeepZoom) && !this.isLiveVideo && !this.calibMode;
+        const use3dZoom = Boolean(this.opts.living3dZoom ?? true) && !this.isLiveVideo && !this.calibMode;
         const introDur = isDeepZoom ? Math.max(3.8, this.revealDuration + 1.8) : (this.revealDuration + 1.1);
         const intro = useCine ? this.easeOutCubic(t / introDur) : 1;
         const eyeAnchorY = this.eyes.length ? this.eyes[0].cy / this.rows : face.y;
         const fx = this.offsetX + face.x * this.cols * this.cellW;
-        const fy = this.offsetY + (eyeAnchorY + (face.y - eyeAnchorY) * intro) * this.rows * this.cellH;
+        const cyclePhase = Math.max(0, t - introDur);
+        const zoomWave = use3dZoom ? (0.5 - 0.5 * Math.cos(cyclePhase * 0.62)) * this.smoothstep(introDur, introDur + 1.6, t) : 0;
+        const fy = this.offsetY + (eyeAnchorY + (face.y - eyeAnchorY) * intro * (1 - zoomWave * 0.55)) * this.rows * this.cellH;
         const startBoost = isDeepZoom ? 4.4 : 0.58;
-        const zoom = useCine
-          ? (1 + (1 - intro) * startBoost) * (1 + 0.025 * this.smoothstep(introDur, introDur + 3.5, t) * (0.5 - 0.5 * Math.cos(t * 0.18)))
-          : 1;
+        const baseZoom = useCine ? (1 + (1 - intro) * startBoost) : 1;
+        const cycleZoom = use3dZoom ? (1 + zoomWave * 1.25) : 1;
+        const zoom = baseZoom * cycleZoom;
 
         const normPtrX = this.pointer.presence > 0.02
           ? Math.max(-1, Math.min(1, (this.pointer.sx - W * 0.5) / (W * 0.5))) * this.pointer.presence
@@ -3602,8 +3638,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ? Math.max(-1, Math.min(1, (this.pointer.sy - H * 0.5) / (H * 0.5))) * this.pointer.presence
           : (this.tilt.active ? this.tilt.y : 0);
 
-        const driftX = useCine ? Math.sin(t * 0.23) * 5 + normPtrX * 7 : 0;
-        const driftY = useCine ? Math.cos(t * 0.19) * 3.5 + normPtrY * 4.5 : 0;
+        const orbitX = (useCine || use3dZoom) ? Math.sin(t * 0.34) * 0.42 : 0;
+        const orbitY = (useCine || use3dZoom) ? Math.cos(t * 0.26) * 0.28 : 0;
+        const camTiltX = normPtrX + orbitX * (1 - this.pointer.presence * 0.6);
+        const camTiltY = normPtrY + orbitY * (1 - this.pointer.presence * 0.6);
+        const driftX = (useCine || use3dZoom) ? camTiltX * 8 : 0;
+        const driftY = (useCine || use3dZoom) ? camTiltY * 5 : 0;
 
         ctx.save();
         ctx.translate(fx + driftX, fy + driftY);
@@ -3641,15 +3681,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.gaze.y += (activeGazeY - this.gaze.y) * gEase;
         const blink = (this.opts.livingEyes && !this.isLiveVideo && !this.calibMode) ? this.blinkAmount(t) : 0;
 
-        // Breathing & breeze parameters
+        // Breathing & breeze parameters (calm, gentle pace)
         const livingBody = Boolean(this.opts.livingMotion) && !this.isLiveVideo && !this.calibMode;
-        const breathe = livingBody ? Math.sin(t * 1.28) : 0;
+        const breathe = livingBody ? Math.sin(t * 0.82) : 0;
         const windAmp = livingBody ? Number(this.opts.windStrength ?? 1.0) : 0;
         const chestX = this.offsetX + this.cols * this.cellW * 0.5;
 
-        // Active click/tap ripples
+        // Active click/tap ripples (slowed for gentle water feel)
         for (let i = this.ripples.length - 1; i >= 0; i--) {
-          if (t - this.ripples[i].t > 2.3) this.ripples.splice(i, 1);
+          if (t - this.ripples[i].t > 3.2) this.ripples.splice(i, 1);
         }
         const worldRipples = this.ripples.map((rp) => {
           const [wx, wy] = toWorld(rp.x, rp.y);
@@ -3715,10 +3755,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               }
             }
 
-            // 2.5D depth shift
-            if (useCine) {
-              x += normPtrX * cell.depth * 4.2;
-              y += normPtrY * cell.depth * 2.6;
+            // 3D perspective & depth parallax shift
+            if (useCine || use3dZoom) {
+              const zParallax = (cell.depth - 0.35) * 0.14 * Math.max(0, zoom - 0.85);
+              x += (x - fx) * zParallax + camTiltX * cell.depth * 13;
+              y += (y - fy) * zParallax * 0.78 + camTiltY * cell.depth * 8.5;
             }
 
             // Diagonal shimmer wave
@@ -3734,65 +3775,70 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               x += (x - chestX) * 0.0055 * breathe * lower + Math.sin(t * 0.52) * 1.3 * lower;
             }
 
-            // Hair strand wind gusts & tip flutter
+            // Hair strand wind gusts & tip flutter (gentler pace)
             if (windAmp > 0 && cell.hair > 0) {
               const w = cell.hair * cell.sAmp * windAmp;
               const gust = Math.pow(0.5 + 0.5 * Math.sin(t * cell.sSpeed + cell.sPhase - cell.r * 0.09), 2);
-              const flutter = Math.sin(t * cell.sSpeed * 3.0 + cell.r * 0.34 + cell.sPhase * 2) * 0.24;
-              x += (gust * 2.2 + flutter) * w * this.cellW;
-              y -= (gust * 0.42) * w * this.cellH;
+              const flutter = Math.sin(t * cell.sSpeed * 1.7 + cell.r * 0.34 + cell.sPhase * 2) * 0.18;
+              x += (gust * 1.9 + flutter) * w * this.cellW;
+              y -= (gust * 0.35) * w * this.cellH;
             }
 
-            // Living Eyes: pupil gaze shift & smooth eyelid blink
+            // Living Eyes: pupil gaze shift & realistic curved eyelid blink
             if (this.opts.livingEyes && cell.eye && p >= 1 && !this.calibMode) {
-              const shiftC = Math.round(cell.gridC - this.gaze.x * 1.8);
+              const microSaccade = pres <= 0.04 ? Math.sin(t * 2.1) * 0.08 : 0;
+              const shiftC = Math.round(cell.gridC - (this.gaze.x + microSaccade) * 1.8);
               const shiftR = Math.round(cell.gridR - this.gaze.y * 0.9);
               const srcCell = this.grid[shiftR] && this.grid[shiftR][shiftC];
               if (srcCell && srcCell.eye && Math.abs(cell.eye.u) < 0.84) {
                 ch = srcCell.ch;
                 color = srcCell.color;
               }
-              const lidLine = -1.02 + 2.24 * blink;
-              if (cell.eye.v < lidLine - 0.32) {
-                ch = cell.eye.lidCh;
-                color = cell.eye.lidColor;
-              } else if (cell.eye.v < lidLine + 0.32 && blink > 0.06) {
-                ch = '-';
-                color = 'rgb(42,42,48)';
+              const arch = 0.26 * (1 - cell.eye.u * cell.eye.u);
+              const upperLid = -1.06 + (1.34 + arch) * blink;
+              const lowerLid = 1.06 - 0.34 * blink;
+              if (blink > 0.03) {
+                if (cell.eye.v < upperLid - 0.16 || cell.eye.v > lowerLid + 0.14) {
+                  ch = cell.eye.lidCh;
+                  color = cell.eye.lidColor;
+                } else if (Math.abs(cell.eye.v - upperLid) <= 0.16 || (blink > 0.82 && Math.abs(cell.eye.v - 0.22) <= 0.18)) {
+                  ch = Math.abs(cell.eye.u) < 0.35 ? '_' : '~';
+                  color = 'rgb(34,34,40)';
+                }
               }
             }
 
-            // Pointer gentle water-wave repel
+            // Pointer gentle water-wave repel (slowed down for smooth water feel)
             if (pres > 0.015) {
               const dx = x - mx, dy = y - my;
               const d2 = dx * dx + dy * dy;
               if (d2 < ptrR * ptrR) {
                 const d = Math.sqrt(d2) || 1;
                 const falloff = Math.pow(1 - d2 / (ptrR * ptrR), 2) * pres;
-                const wave = Math.sin(d * 0.095 - t * 6.2);
-                const push = wave * falloff * 4.2;
+                const wave = Math.sin(d * 0.075 - t * 2.4);
+                const push = wave * falloff * 2.8;
                 x += (dx / d) * push;
                 y += (dy / d) * push;
-                glow = Math.max(glow, Math.max(0, wave) * falloff * 0.55);
+                glow = Math.max(glow, Math.max(0, wave) * falloff * 0.42);
               }
             }
 
-            // Concentric tap/click ripple displacement
+            // Concentric tap/click ripple displacement (calm speed)
             for (let rIdx = 0; rIdx < worldRipples.length; rIdx++) {
               const rp = worldRipples[rIdx];
               if (rp.age < 0) continue;
-              const rad = rp.age * Math.max(360, Math.min(W, H) * 0.78);
+              const rad = rp.age * Math.max(195, Math.min(W, H) * 0.42);
               const rdx = x - rp.x, rdy = y - rp.y;
               const rd = Math.hypot(rdx, rdy);
-              const band = 1 - Math.abs(rd - rad) / 76;
+              const band = 1 - Math.abs(rd - rad) / 84;
               if (band > 0) {
-                const k = band * band * (1 - rp.age / 2.3);
-                const disp = Math.sin(((rd - rad) / 76) * Math.PI) * k * 19;
+                const k = band * band * (1 - rp.age / 3.2);
+                const disp = Math.sin(((rd - rad) / 84) * Math.PI) * k * 12;
                 x += (rdx / (rd || 1)) * disp;
                 y += (rdy / (rd || 1)) * disp;
-                glow = Math.max(glow, k * 0.82);
-                if (k > 0.48 && cell.seed > 0.83) {
-                  ch = this.SCRAMBLE[Math.floor(cell.seed * 100 + rp.age * 16) % this.SCRAMBLE.length];
+                glow = Math.max(glow, k * 0.72);
+                if (k > 0.5 && cell.seed > 0.85) {
+                  ch = this.SCRAMBLE[Math.floor(cell.seed * 100 + rp.age * 10) % this.SCRAMBLE.length];
                 }
               }
             }
@@ -4560,9 +4606,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
           for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-              const wave = Math.sin(c * 0.085 + t * 0.55)
-                + Math.cos(r * 0.11 - t * 0.38)
-                + Math.sin((c + r) * 0.05 + t * 0.28);
+              const wave = Math.sin(c * 0.085 + t * 0.30)
+                + Math.cos(r * 0.11 - t * 0.20)
+                + Math.sin((c + r) * 0.05 + t * 0.14);
               const v = (wave + 3) / 6;
               if (v < 0.54) continue;
               const idx = Math.min(glyphs.length - 1, Math.floor((v - 0.54) / 0.46 * (glyphs.length - 1)) + 1);
@@ -5661,6 +5707,26 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('vSoundBtn').hidden = false;
         $('vSoundBtn').textContent = 'Play Sound';
         $('tapSoundBtn').hidden = false;
+        // Auto-start background audio as portrait appears; if browser blocks unmuted autoplay, start on first interaction
+        viewerAudio.play().then((started) => {
+          if (started) {
+            $('vSoundBtn').textContent = 'Mute';
+            $('tapSoundBtn').hidden = true;
+          } else {
+            const unlockAudio = async () => {
+              if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
+                const ok = await viewerAudio.play();
+                if (ok) {
+                  $('vSoundBtn').textContent = 'Mute';
+                  $('tapSoundBtn').hidden = true;
+                }
+              }
+            };
+            ['pointerdown', 'keydown'].forEach((ev) => {
+              $('viewerView').addEventListener(ev, unlockAudio, { once: true, passive: true });
+            });
+          }
+        });
       } else {
         $('vSoundBtn').hidden = true;
         $('tapSoundBtn').hidden = true;
@@ -5961,12 +6027,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stWindVal').textContent = Number(s.windStrength ?? 1.0).toFixed(2);
       $('stFlyawaysChk').checked = Boolean(s.flyaways);
       $('stCinematicChk').checked = Boolean(s.cinematicIntro);
+      $('stLiving3dZoomChk').checked = Boolean(s.living3dZoom ?? true);
       $('stCinemaBloomChk').checked = Boolean(s.cinemaBloom);
+      $('stAutoBgCutoutChk').checked = Boolean(s.autoRemoveBg ?? true);
       $('stEdgeBgChk').checked = Boolean(s.removeBg);
       $('stBgTolRange').value = String(s.bgTol || 44);
       $('stBgTolVal').textContent = String(s.bgTol || 44);
 
-      $('stAudioSelect').value = s.audioPreset || 'musicbox';
+      $('stAudioSelect').value = s.audioPreset || 'romantic';
       $('stAudioUrlInput').value = s.audioUrl || '';
       $('stAudioUrlWrap').hidden = s.audioPreset !== 'custom';
       $('stAudioPulseChk').checked = Boolean(s.audioPulse);
@@ -6048,6 +6116,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       if (autoDetectFace && studioState.settings.livingEyes) {
         triggerAutoFaceDetection(true);
+      }
+
+      // Auto-play background audio when picture appears in Studio
+      if (!preserveOriginal && studioState.settings.audioPreset !== 'silent' && !studioAudio.playing) {
+        studioAudio.configure(studioState.settings.audioPreset, studioState.settings.audioUrl);
+        studioAudio.play().then((started) => {
+          if (started) $('stAudioTestBtn').textContent = 'Stop Audio';
+        });
+      }
+
+      // Auto-remove background on fresh photo upload / capture
+      if (!keepPng && !preserveOriginal && (studioState.settings.autoRemoveBg ?? true)) {
+        const expectedDataUrl = compressed.dataUrl;
+        $('stAiStatusNote').textContent = 'Auto-removing background with AI...';
+        runAiBackgroundCutout(finalImg).then(async (pngDataUrl) => {
+          if (studioState.imageDataUrl !== expectedDataUrl) return;
+          const cutImg = await loadImageFromSrc(pngDataUrl);
+          await applyPhotoToStudio(cutImg, { keepPng: true, preserveOriginal: true, autoDetectFace: false });
+          $('stAiStatusNote').textContent = 'Background auto-removed (transparent PNG preserved).';
+        }).catch(() => {
+          if (studioState.imageDataUrl !== expectedDataUrl) return;
+          $('stEdgeBgChk').checked = true;
+          updateStudioSetting({ removeBg: true }, { rebuild: true });
+          $('stAiStatusNote').textContent = 'AI cutout offline — auto-enabled Edge Flood-Fill removal.';
+        });
       }
     }
 
@@ -6347,8 +6440,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
     $('stFlyawaysChk').addEventListener('change', (e) => updateStudioSetting({ flyaways: e.target.checked }, { rebuild: true }));
     $('stCinematicChk').addEventListener('change', (e) => updateStudioSetting({ cinematicIntro: e.target.checked }, { rebuild: false }));
+    $('stLiving3dZoomChk').addEventListener('change', (e) => updateStudioSetting({ living3dZoom: e.target.checked }, { rebuild: false }));
     $('stCinemaBloomChk').addEventListener('change', (e) => updateStudioSetting({ cinemaBloom: e.target.checked }, { rebuild: false }));
 
+    $('stAutoBgCutoutChk').addEventListener('change', (e) => updateStudioSetting({ autoRemoveBg: e.target.checked }, { rebuild: false }));
     $('stEdgeBgChk').addEventListener('change', (e) => updateStudioSetting({ removeBg: e.target.checked }, { rebuild: true }));
     $('stBgTolRange').addEventListener('input', (e) => {
       const v = Number(e.target.value);
