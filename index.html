@@ -401,13 +401,14 @@
       top: 18px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 6;
-      background: rgba(18, 18, 24, 0.85);
+      z-index: 12;
+      touch-action: manipulation;
+      background: rgba(18, 18, 24, 0.9);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.34);
       font-size: 12px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8);
     }
 
     .typewriter-wrap {
@@ -2516,7 +2517,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.freqBuf = null;
         this.timer = null;
         this.htmlAudio = null;
+        this.htmlAudioSrc = '';
+        this.htmlAudioCors = false;
         this.mediaNode = null;
+        this._needsExportNode = false;
+        this._lastError = '';
+        this.onStateChange = null;
         this.preset = 'romantic';
         this.customUrl = '';
         this.audioBaseUrl = '';
@@ -2524,6 +2530,67 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.stepIdx = 0;
         this.smoothLevel = 0;
         this.fallbackPhase = 0;
+      }
+
+      _resolveSrcUrl() {
+        if (this.preset === 'custom') return this.customUrl || '';
+        const file = this.preset === 'romantic'
+          ? 'bg-song.mp3'
+          : this.preset === 'romantic2'
+            ? 'bg-song-2.mp3'
+            : '';
+        if (!file) return '';
+        const fallbackBase = 'https://jubayer4455.github.io/ascii-studio/assets/';
+        if (this.audioBaseUrl) return this.audioBaseUrl + file;
+        try {
+          if (window.location.protocol === 'file:') return fallbackBase + file;
+          const p = window.location.pathname || '/';
+          if (/^\/ascii-studio(?:\/|$)/i.test(p)) return '/ascii-studio/assets/' + file;
+        } catch (_) {}
+        return './assets/' + file;
+      }
+
+      _ensureHtmlAudio(forCors) {
+        const srcUrl = this._resolveSrcUrl();
+        if (!srcUrl) return null;
+        const wantCors = Boolean(forCors);
+        if (this.htmlAudio && this.htmlAudioSrc === srcUrl && this.htmlAudioCors === wantCors) {
+          return this.htmlAudio;
+        }
+        if (this.htmlAudio) {
+          try { this.htmlAudio.pause(); } catch (_) {}
+        }
+        this.mediaNode = null;
+        const audio = new Audio();
+        if (wantCors) audio.crossOrigin = 'anonymous';
+        audio.loop = true;
+        audio.preload = 'auto';
+        audio.volume = 0.85;
+        audio.playsInline = true;
+        audio.setAttribute('playsinline', '');
+        audio.src = srcUrl;
+        audio.addEventListener('playing', () => {
+          if (this.htmlAudio !== audio) return;
+          this.playing = true;
+          this._lastError = '';
+          if (typeof this.onStateChange === 'function') this.onStateChange(true);
+        });
+        audio.addEventListener('pause', () => {
+          if (this.htmlAudio !== audio) return;
+          if (!this.timer) {
+            this.playing = false;
+            if (typeof this.onStateChange === 'function') this.onStateChange(false);
+          }
+        });
+        audio.addEventListener('error', () => {
+          if (this.htmlAudio !== audio) return;
+          this._lastError = 'media_error';
+        });
+        try { audio.load(); } catch (_) {}
+        this.htmlAudio = audio;
+        this.htmlAudioSrc = srcUrl;
+        this.htmlAudioCors = wantCors;
+        return audio;
       }
 
       configure(preset, customUrl, audioBaseUrl) {
@@ -2535,9 +2602,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const changed = nextPreset !== this.preset || nextUrl !== this.customUrl;
         this.preset = nextPreset;
         this.customUrl = nextUrl;
+        // Preload HTML5 audio right away so Tap for Sound plays synchronously with zero buffering delay!
+        if (this.preset === 'custom' || this.preset === 'romantic' || this.preset === 'romantic2') {
+          this._ensureHtmlAudio(this._needsExportNode);
+        }
         if (this.playing && changed) {
           this.stop();
-          if (this.preset !== 'silent') this.play();
+          if (this.preset !== 'silent') this.play({ fromGesture: false });
         }
       }
 
@@ -2561,62 +2632,94 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         return true;
       }
 
-      async play() {
-        this.stop();
+      async play(opts) {
+        const fromGesture = Boolean(opts && opts.fromGesture);
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
         const mySeq = (this._playSeq = (this._playSeq || 0) + 1);
-        if (this.preset === 'silent') return false;
+        this._lastError = '';
+        if (this.preset === 'silent') {
+          this.playing = false;
+          return false;
+        }
 
-        // HTML5 MP3/URL presets: try direct playback first so a suspended AudioContext NEVER hangs or mutes audio!
+        // HTML5 MP3/URL presets: call audio.play() SYNCHRONOUSLY inside user gesture on a persistent preloaded element!
         if (this.preset === 'custom' || this.preset === 'romantic' || this.preset === 'romantic2') {
-          const fallbackBase = 'https://jubayer4455.github.io/ascii-studio/assets/';
-          const base = this.audioBaseUrl
-            ? this.audioBaseUrl
-            : (window.location.protocol === 'file:' ? fallbackBase : './assets/');
-          const srcUrl = this.preset === 'romantic'
-            ? base + 'bg-song.mp3'
-            : this.preset === 'romantic2'
-              ? base + 'bg-song-2.mp3'
-              : this.customUrl;
-          if (!srcUrl) return false;
-
-          const tryPlayHtml = async (useCors) => {
-            const audio = new Audio();
-            if (useCors) audio.crossOrigin = 'anonymous';
-            audio.src = srcUrl;
-            audio.loop = true;
-            audio.preload = 'auto';
-            audio.volume = 0.8;
-            let attachedNode = null;
-            if (useCors && this.ensureContext() && this.ctx && this.ctx.state === 'running') {
-              try {
-                attachedNode = this.ctx.createMediaElementSource(audio);
-                attachedNode.connect(this.master);
-              } catch (_) {
-                attachedNode = null;
-              }
+          const needCors = Boolean(this._needsExportNode || this._exportDest);
+          const audio = this._ensureHtmlAudio(needCors);
+          if (!audio) return false;
+          audio.volume = 0.85;
+          if (needCors && !this.mediaNode && this.ensureContext() && this.ctx && this.ctx.state === 'running') {
+            try {
+              this.mediaNode = this.ctx.createMediaElementSource(audio);
+              this.mediaNode.connect(this.master);
+            } catch (_) {
+              this.mediaNode = null;
             }
-            const playPromise = audio.play();
-            const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('play_timeout')), 1800));
+          }
+
+          // IMPORTANT: invoke play() synchronously BEFORE any await so iOS/Android keeps transient user activation!
+          let playPromise;
+          try {
+            playPromise = audio.play();
+          } catch (err) {
+            this._lastError = (err && err.name) || 'play_throw';
+            this.playing = false;
+            return false;
+          }
+
+          // If triggered by user tap, let browser finish buffering naturally without aborting at 1.8s!
+          if (!fromGesture) {
+            const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('play_timeout')), 2200));
             try {
               await Promise.race([playPromise, timeoutPromise]);
-              if (this._playSeq !== mySeq) {
-                try { audio.pause(); audio.src = ''; } catch (_) {}
-                return false;
-              }
-              this.htmlAudio = audio;
-              this.mediaNode = attachedNode;
+              if (this._playSeq !== mySeq) return false;
               this.playing = true;
               return true;
-            } catch (_) {
-              try { audio.pause(); audio.src = ''; } catch (_e) {}
+            } catch (err) {
+              if (this._playSeq !== mySeq) return false;
+              this._lastError = (err && (err.name || err.message)) || 'autoplay_blocked';
+              // Do NOT clear audio.src so preload continues & Tap for Sound starts immediately!
+              if (this._lastError !== 'play_timeout') {
+                this.playing = false;
+              } else {
+                // Keep watching the in-flight promise so UI updates automatically if it starts after buffering
+                playPromise.then(() => {
+                  if (this._playSeq === mySeq && !audio.paused) {
+                    this.playing = true;
+                    if (typeof this.onStateChange === 'function') this.onStateChange(true);
+                  }
+                }).catch(() => {});
+              }
               return false;
             }
-          };
+          }
 
-          const okCors = await tryPlayHtml(true);
-          if (okCors) return true;
-          if (this._playSeq !== mySeq) return false;
-          return await tryPlayHtml(false);
+          try {
+            await playPromise;
+            if (this._playSeq !== mySeq) return false;
+            this.playing = true;
+            return true;
+          } catch (err) {
+            this._lastError = (err && (err.name || err.message)) || 'play_rejected';
+            // If CORS mode blocked playback, retry once without CORS
+            if (needCors) {
+              try {
+                const plain = this._ensureHtmlAudio(false);
+                if (plain) {
+                  await plain.play();
+                  if (this._playSeq === mySeq) {
+                    this.playing = true;
+                    return true;
+                  }
+                }
+              } catch (_) {}
+            }
+            this.playing = false;
+            return false;
+          }
         }
 
         if (!this.ensureContext()) return false;
@@ -2625,7 +2728,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           try {
             await Promise.race([
               this.ctx.resume(),
-              new Promise((resolve) => setTimeout(resolve, 350))
+              new Promise((resolve) => setTimeout(resolve, fromGesture ? 1200 : 350))
             ]);
           } catch (_) {
             return false;
@@ -2774,19 +2877,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (this.htmlAudio) {
           try {
             this.htmlAudio.pause();
-            this.htmlAudio.src = '';
           } catch (_) {}
-          this.htmlAudio = null;
         }
         if (this._exportDest && this.master) {
           try { this.master.disconnect(this._exportDest); } catch (_) {}
           this._exportDest = null;
+          this._needsExportNode = false;
         }
-        this.mediaNode = null;
         this.playing = false;
       }
 
       attachExportDestination() {
+        this._needsExportNode = true;
         if (!this.ensureContext() || !this.master || typeof this.ctx.createMediaStreamDestination !== 'function') {
           return null;
         }
@@ -7756,15 +7858,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     const clearUnlock = () => {
       if (unlockCleanup) { unlockCleanup(); unlockCleanup = null; }
     };
+    audio.onStateChange = (isPlaying) => {
+      if (isPlaying) {
+        clearUnlock();
+        bSound.textContent = 'Mute';
+      } else {
+        bSound.textContent = 'Play Sound';
+      }
+    };
     const armAudioUnlock = () => {
       clearUnlock();
-      const events = ['pointerdown', 'touchstart', 'click', 'keydown'];
+      const events = ['click', 'touchend', 'keydown'];
       const handler = async (e) => {
         if (e && e.target && e.target.closest && e.target.closest('#bSound')) return;
-        clearUnlock();
         if (!audio.playing && DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
-          const ok = await audio.play();
-          bSound.textContent = ok ? 'Mute' : 'Play Sound';
+          const ok = await audio.play({ fromGesture: true });
+          if (ok) {
+            clearUnlock();
+            bSound.textContent = 'Mute';
+          }
+        } else {
+          clearUnlock();
         }
       };
       events.forEach((ev) => window.addEventListener(ev, handler, { passive: true }));
@@ -7775,7 +7889,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       // ALWAYS mount portrait immediately so recipient sees the surprise with zero black screen!
       mountAct(1);
       if (DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
-        audio.play().then((started) => {
+        audio.play({ fromGesture: false }).then((started) => {
           if (started) {
             clearUnlock();
             bSound.textContent = 'Mute';
@@ -7791,8 +7905,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     bOpenGift.onclick = async () => {
       giftGate.hidden = true;
       if (DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
-        const ok = await audio.play();
+        const ok = await audio.play({ fromGesture: true });
         bSound.textContent = ok ? 'Mute' : 'Play Sound';
+        if (ok) clearUnlock();
       }
       mountAct(1);
     };
@@ -7813,7 +7928,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       propCel.textContent = DATA.settings.proposalCelebrateText || 'I Love You Forever!';
       propCel.hidden = false;
       propCelActions.hidden = false;
-      if (!audio.playing && DATA.settings.audioPreset !== 'silent') audio.play();
+      if (!audio.playing && DATA.settings.audioPreset !== 'silent') audio.play({ fromGesture: true });
     };
     const noState = { count: 0, x: 0, y: 0 };
     const noHints = ['আরেকটু ভাবো ♥', 'Think Again ♥', 'সত্যি না বলবে? 🥺', 'Try Yes ♥'];
@@ -7831,7 +7946,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     };
     bSound.onclick = async () => {
       if (audio.playing) { audio.stop(); bSound.textContent = 'Play Sound'; }
-      else { const ok = await audio.play(); bSound.textContent = ok ? 'Mute' : 'Play Sound'; }
+      else {
+        const ok = await audio.play({ fromGesture: true });
+        bSound.textContent = ok ? 'Mute' : 'Play Sound';
+        if (ok) clearUnlock();
+      }
     };
     document.getElementById('bPng').onclick = () => {
       if (!activeRenderer) return;
@@ -7939,6 +8058,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       clearViewerAudioUnlock();
       stopViewerStoryTimer();
       unmountViewerRenderers();
+      viewerAudio.onStateChange = null;
       viewerAudio.stop();
       clearInterval(viewerAudioMonitor);
       clearTimeout(viewerFadeTimer);
@@ -8228,6 +8348,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       // ALWAYS show the living portrait IMMEDIATELY — never block behind a black screen or gate!
       window.__mountViewerAct(1);
 
+      viewerAudio.onStateChange = (isPlaying) => {
+        if (!viewerActiveSettings) return;
+        if (isPlaying) {
+          clearViewerAudioUnlock();
+          $('vSoundBtn').textContent = 'Mute';
+          $('tapSoundBtn').hidden = true;
+        } else {
+          $('vSoundBtn').textContent = 'Play Sound';
+        }
+      };
       viewerAudio.configure(settings.audioPreset, settings.audioUrl);
       if (settings.audioPreset && settings.audioPreset !== 'silent') {
         $('vSoundBtn').hidden = false;
@@ -8235,7 +8365,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('tapSoundBtn').hidden = true;
         clearViewerAudioUnlock();
         const tryAutoAudio = () => {
-          viewerAudio.play().then((started) => {
+          viewerAudio.play({ fromGesture: false }).then((started) => {
             if (!viewerActiveSettings) return;
             if (started) {
               clearViewerAudioUnlock();
@@ -8244,16 +8374,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             } else {
               $('vSoundBtn').textContent = 'Play Sound';
               $('tapSoundBtn').hidden = false;
-              const events = ['pointerdown', 'touchstart', 'click', 'keydown'];
+              const events = ['click', 'touchend', 'keydown'];
               const unlockNow = async (e) => {
                 if (e && e.target && e.target.closest && e.target.closest('#tapSoundBtn, #vSoundBtn')) return;
-                clearViewerAudioUnlock();
                 if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
-                  const ok = await viewerAudio.play();
+                  const ok = await viewerAudio.play({ fromGesture: true });
                   if (ok) {
+                    clearViewerAudioUnlock();
                     $('vSoundBtn').textContent = 'Mute';
                     $('tapSoundBtn').hidden = true;
                   }
+                } else {
+                  clearViewerAudioUnlock();
                 }
               };
               events.forEach((ev) => window.addEventListener(ev, unlockNow, { passive: true }));
@@ -8307,8 +8439,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('viewerProposalCelebration').hidden = false;
       $('viewerProposalCelActions').hidden = false;
       if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
-        const ok = await viewerAudio.play();
+        const ok = await viewerAudio.play({ fromGesture: true });
         if (ok) {
+          clearViewerAudioUnlock();
           $('vSoundBtn').textContent = 'Mute';
           $('tapSoundBtn').hidden = true;
         }
@@ -8318,8 +8451,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     $('viewerGiftOpenBtn').addEventListener('click', async () => {
       $('viewerGiftGate').hidden = true;
       if (viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
-        const ok = await viewerAudio.play();
+        const ok = await viewerAudio.play({ fromGesture: true });
         if (ok) {
+          clearViewerAudioUnlock();
           $('vSoundBtn').textContent = 'Mute';
           $('tapSoundBtn').hidden = true;
         }
@@ -8400,12 +8534,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         viewerAudio.stop();
         $('vSoundBtn').textContent = 'Play Sound';
       } else {
-        const started = await viewerAudio.play();
+        if (viewerActiveSettings && viewerActiveSettings.audioPreset && viewerActiveSettings.audioPreset !== 'silent') {
+          viewerAudio.configure(viewerActiveSettings.audioPreset, viewerActiveSettings.audioUrl);
+        }
+        const started = await viewerAudio.play({ fromGesture: true });
         if (started) {
+          clearViewerAudioUnlock();
           $('vSoundBtn').textContent = 'Mute';
           $('tapSoundBtn').hidden = true;
         } else {
-          showToast('Unable to play audio source.');
+          $('vSoundBtn').textContent = 'Play Sound';
+          $('tapSoundBtn').hidden = false;
+          const reason = viewerAudio._lastError ? ` (${viewerAudio._lastError})` : '';
+          showToast(`Unable to play audio${reason} — tap again to retry.`);
         }
       }
     }
@@ -9372,7 +9513,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         return;
       }
       studioAudio.configure(studioState.settings.audioPreset, $('stAudioUrlInput').value);
-      const ok = await studioAudio.play();
+      const ok = await studioAudio.play({ fromGesture: true });
       $('stAudioTestBtn').textContent = ok ? 'Stop Audio' : 'Test Audio';
       if (!ok) showToast('Could not play audio (check Custom URL if selected).');
     });
