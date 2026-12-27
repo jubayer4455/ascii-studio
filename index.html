@@ -2043,7 +2043,7 @@ Will you be mine forever?</textarea>
                 </div>
 
                 <label class="check-row">
-                  <input type="checkbox" id="stLyricsChk" checked />
+                  <input type="checkbox" id="stLyricsChk" />
                   <span>#3 Lyric-Style Romantic Subtitles (Act 1)</span>
                 </label>
                 <div class="field">
@@ -3084,7 +3084,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         morphTransition: true,
         constellation: true,
         constellationInitials: '',
-        lyricSubtitles: true,
+        lyricSubtitles: false,
         lyricLines: 'হাজার শব্দের মাঝে শুধু তোমার নাম...\nEvery glance feels like home\nতোমার হাসিতেই আমার পৃথিবী\nWill you stay forever?',
         heartbeatSync: true,
         skyLanterns: true,
@@ -5143,12 +5143,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               lumas.push(0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2]);
             }
             lumas.sort((a, b) => a - b);
-            // Use 72nd percentile to grab true upper-lid skin tone rather than dark eyelashes/brows
-            const q = lumas[Math.min(lumas.length - 1, Math.floor(lumas.length * 0.72))] || 168;
-            const toned = this._clamp(q * bright * 0.96, 112, 232);
+            // Use 40th percentile & gentle studio scaling so blinking lids match moody portraits naturally (never bright white!)
+            const q = lumas[Math.min(lumas.length - 1, Math.floor(lumas.length * 0.40))] || 112;
+            const toned = this._clamp(q * bright * 0.72, 48, 162);
             return toned;
           } catch (_) {
-            return 172;
+            return 108;
           }
         });
       }
@@ -5208,11 +5208,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           } else if (thMode === 'cyberpunk') {
             rr = skinL * 0.5; gg = Math.min(255, skinL * 1.04); bb = Math.min(255, skinL * 1.18);
           }
-          const rHi = Math.min(255, rr * 1.06), gHi = Math.min(255, gg * 1.06), bHi = Math.min(255, bb * 1.06);
-          grad.addColorStop(0, `rgb(${Math.round(rr * 0.76)},${Math.round(gg * 0.76)},${Math.round(bb * 0.76)})`);
+          const rHi = Math.min(255, rr * 0.86), gHi = Math.min(255, gg * 0.86), bHi = Math.min(255, bb * 0.86);
+          grad.addColorStop(0, `rgb(${Math.round(rr * 0.58)},${Math.round(gg * 0.58)},${Math.round(bb * 0.58)})`);
           grad.addColorStop(0.45, `rgb(${Math.round(rHi)},${Math.round(gHi)},${Math.round(bHi)})`);
-          grad.addColorStop(0.84, `rgb(${Math.round(rr * 0.66)},${Math.round(gg * 0.66)},${Math.round(bb * 0.66)})`);
-          grad.addColorStop(1, `rgb(${Math.round(rr * 0.32)},${Math.round(gg * 0.32)},${Math.round(bb * 0.32)})`);
+          grad.addColorStop(0.84, `rgb(${Math.round(rr * 0.50)},${Math.round(gg * 0.50)},${Math.round(bb * 0.50)})`);
+          grad.addColorStop(1, `rgb(${Math.round(rr * 0.22)},${Math.round(gg * 0.22)},${Math.round(bb * 0.22)})`);
           lctx.fillStyle = grad;
           lctx.fillRect(0, 0, pw, ph);
           lctx.globalCompositeOperation = 'source-over';
@@ -5227,7 +5227,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.clip();
           ctx.fillStyle = '#000000';
           ctx.fillRect(px, py, pw, ph);
-          ctx.globalAlpha = 0.94;
+          ctx.globalAlpha = 0.84;
           ctx.drawImage(this._lidCanvas, px, py, pw, ph);
           ctx.restore();
 
@@ -9756,7 +9756,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stMorphChk').checked = Boolean(s.morphTransition ?? true);
       $('stConstellationChk').checked = Boolean(s.constellation ?? true);
       $('stConstellationInput').value = s.constellationInitials || '';
-      $('stLyricsChk').checked = Boolean(s.lyricSubtitles ?? true);
+      $('stLyricsChk').checked = Boolean(s.lyricSubtitles ?? false);
       $('stLyricLinesInput').value = s.lyricLines || '';
       $('stHeartbeatChk').checked = Boolean(s.heartbeatSync ?? true);
       $('stLanternsChk').checked = Boolean(s.skyLanterns ?? true);
@@ -10294,7 +10294,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       studioState.settings.storyMode = true;
       studioState.settings.morphTransition = true;
       studioState.settings.constellation = true;
-      studioState.settings.lyricSubtitles = true;
+      studioState.settings.lyricSubtitles = false;
       studioState.settings.heartbeatSync = true;
       studioState.settings.skyLanterns = true;
       studioState.settings.timelineEnabled = true;
