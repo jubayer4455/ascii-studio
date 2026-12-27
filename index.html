@@ -1550,8 +1550,11 @@
             </div>
 
             <div class="field">
-              <label class="field-label" for="stMessageInput">Typewriter Message (After Reveal)</label>
-              <textarea id="stMessageInput" maxlength="280" placeholder="Optional note typed out with blinking cursor..."></textarea>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                <label class="field-label" for="stMessageInput" style="margin:0;">Typewriter Message (After Reveal)</label>
+                <button type="button" class="quick-chip-btn" id="stShuffleMsgBtn" title="Pick a random English or Bengali romantic message">Auto Shuffle</button>
+              </div>
+              <textarea id="stMessageInput" maxlength="280" placeholder="Auto-filled or type your own message (EN / বাংলা)..."></textarea>
             </div>
           </div>
 
@@ -1761,13 +1764,35 @@
             </label>
 
             <div id="stStoryFieldsWrap" hidden style="display:flex;flex-direction:column;gap:10px;">
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="stProposalModeSelect">Proposal Message Mode</label>
+                  <select id="stProposalModeSelect">
+                    <option value="auto" selected>Auto (Random EN &amp; বাংলা)</option>
+                    <option value="auto_bn">Auto (বাংলা Only)</option>
+                    <option value="auto_en">Auto (English Only)</option>
+                    <option value="manual">Manual (Custom)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stProposalPresetSelect">Quick Pick (EN / বাংলা)</label>
+                  <select id="stProposalPresetSelect">
+                    <option value="">Choose a preset...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:6px;">
+                <button type="button" id="stShuffleProposalBtn" style="flex:1;font-size:12px;">Shuffle Auto Proposal (EN / বাংলা)</button>
+              </div>
+
               <div class="field">
                 <label class="field-label" for="stBouquetTitleInput">Act 2: 3D Bouquet Caption</label>
                 <input id="stBouquetTitleInput" type="text" maxlength="90" value="A 3D Bouquet of Code &amp; Roses for You" />
               </div>
 
               <div class="field">
-                <label class="field-label" for="stProposalQuestionInput">Act 3: Proposal Question</label>
+                <label class="field-label" for="stProposalQuestionInput">Act 3: Proposal Question (Editable / Manual)</label>
                 <textarea id="stProposalQuestionInput" maxlength="200">Every character here says I Love You.
 Will you be mine forever?</textarea>
               </div>
@@ -2600,12 +2625,113 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         audioPulse: true,
         landmarks: null,
         storyMode: false,
+        proposalMode: 'auto',
         bouquetTitle: 'A 3D Bouquet of Code & Roses for You',
         proposalQuestion: 'Every character here says I Love You.\nWill you be mine forever?',
         proposalYesText: 'Yes, Forever ♥',
         proposalNoText: 'Not Yet',
         proposalCelebrateText: 'You just made my whole universe bloom. I Love You Forever!'
       };
+    }
+
+    const PROPOSAL_PRESETS = [
+      {
+        id: 'bn1',
+        lang: 'bn',
+        label: 'বাংলা ১ — আমার সব পৃথিবী',
+        typewriterNote: 'প্রতিটি অক্ষরে শুধু তোমারই প্রতিচ্ছবি। ভালোবাসি চিরকাল ♥',
+        bouquetTitle: 'তোমার জন্য কোড আর গোলাপের 3D তোড়া',
+        question: 'তোমার চোখেই আমার সব পৃথিবী।\nসারা জীবন কি আমার পাশে থাকবে?',
+        yesText: 'হ্যাঁ, চিরকাল ♥',
+        noText: 'আরেকটু ভাবো',
+        celebrateText: 'তুমি আমার পুরো পৃথিবী আলোকিত করে দিলে। ভালোবাসি চিরকাল!'
+      },
+      {
+        id: 'bn2',
+        lang: 'bn',
+        label: 'বাংলা ২ — হাত ধরবে কি?',
+        typewriterNote: 'হাজার ভিড়ের মাঝেও মন শুধু তোমাকেই খুঁজে ফেরে...',
+        bouquetTitle: 'ভালোবাসার কোডে গাঁথা একগুচ্ছ গোলাপ',
+        question: 'প্রতিটা অক্ষরে শুধু তোমার নাম লেখা।\nআমার হাতটা ধরবে সারা জীবনের জন্য?',
+        yesText: 'হ্যাঁ, অবশ্যই ♥',
+        noText: 'লজ্জা লাগছে',
+        celebrateText: 'আজ থেকে আমার সব গল্প শুধু তোমাকে নিয়েই!'
+      },
+      {
+        id: 'bn3',
+        lang: 'bn',
+        label: 'বাংলা ৩ — আমার হবে কি?',
+        typewriterNote: 'শব্দের চেয়েও গভীর এই নীরব ভালোবাসা শুধু তোমার জন্য।',
+        bouquetTitle: 'তোমার হাসির জন্য 3D গোলাপের উপহার',
+        question: 'হাজার ভিড়ের মাঝেও মন শুধু তোমাকেই খোঁজে।\nভালোবাসি — আমার হবে কি?',
+        yesText: 'হ্যাঁ, তোমারই ♥',
+        noText: 'ভেবে দেখি',
+        celebrateText: 'তুমি হ্যাঁ বলায় আমার সব স্বপ্ন সত্যি হলো!'
+      },
+      {
+        id: 'bn4',
+        lang: 'bn',
+        label: 'বাংলা ৪ — শেষ দিন পর্যন্ত',
+        typewriterNote: 'তুমি পাশে থাকলে প্রতিটি মুহূর্তই সুন্দর হয়ে ওঠে ♥',
+        bouquetTitle: 'চিরকালের ভালোবাসার 3D উপহার',
+        question: 'সময়ের স্রোতে সব বদলালেও আমার ভালোবাসা বদলাবে না।\nজীবনের শেষ দিন পর্যন্ত একসাথে চলবে?',
+        yesText: 'চিরকাল একসাথে ♥',
+        noText: 'একটু অপেক্ষা করো',
+        celebrateText: 'চিরকালের জন্য তুমি আমার!'
+      },
+      {
+        id: 'en1',
+        lang: 'en',
+        label: 'English 1 — Forever Mine',
+        typewriterNote: 'Every single character here quietly spells your name ♥',
+        bouquetTitle: 'A 3D Bouquet of Code & Roses for You',
+        question: 'Every character here says I Love You.\nWill you be mine forever?',
+        yesText: 'Yes, Forever ♥',
+        noText: 'Not Yet',
+        celebrateText: 'You just made my whole universe bloom. I Love You Forever!'
+      },
+      {
+        id: 'en2',
+        lang: 'en',
+        label: 'English 2 — Universe of Pixels',
+        typewriterNote: 'In a world of a million pixels, my eyes only find you.',
+        bouquetTitle: 'Rendered in Light & Roses Just for You',
+        question: 'In a universe of millions of pixels, my heart only renders you.\nWill you be mine?',
+        yesText: 'Yes, Always ♥',
+        noText: 'Ask Again',
+        celebrateText: 'My heart just locked onto forever with you!'
+      },
+      {
+        id: 'en3',
+        lang: 'en',
+        label: 'English 3 — Light & Shadow',
+        typewriterNote: 'Written in light, shadow, and endless love for you.',
+        bouquetTitle: 'A Digital Rose Garden for My Favorite Person',
+        question: 'You are my favorite poem written in light and shadow.\nSay yes to forever with me?',
+        yesText: 'Yes, I Do ♥',
+        noText: 'Maybe Later',
+        celebrateText: 'Forever starts right now — I Love You!'
+      },
+      {
+        id: 'en4',
+        lang: 'en',
+        label: 'English 4 — Centers on You',
+        typewriterNote: 'No matter how far we zoom out, everything leads back to you.',
+        bouquetTitle: 'A Bouquet Made of Code & Heartbeats',
+        question: 'No matter how far we zoom out, my world always centers on you.\nBe mine forever?',
+        yesText: 'Forever Yours ♥',
+        noText: 'Not Yet',
+        celebrateText: 'You said yes — my whole world is glowing!'
+      }
+    ];
+
+    function pickAutoProposalPreset(mode) {
+      const pool = mode === 'auto_bn'
+        ? PROPOSAL_PRESETS.filter((p) => p.lang === 'bn')
+        : mode === 'auto_en'
+          ? PROPOSAL_PRESETS.filter((p) => p.lang === 'en')
+          : PROPOSAL_PRESETS;
+      return pool[Math.floor(Math.random() * pool.length)] || PROPOSAL_PRESETS[0];
     }
 
     class AsciiRenderer {
@@ -6043,6 +6169,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stStoryModeChk').checked = Boolean(s.storyMode);
       $('stStoryFieldsWrap').hidden = !s.storyMode;
       $('studioActBar').hidden = !s.storyMode;
+      $('stProposalModeSelect').value = s.proposalMode || 'auto';
       $('stBouquetTitleInput').value = s.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
       $('stProposalQuestionInput').value = s.proposalQuestion || 'Every character here says I Love You.\nWill you be mine forever?';
       $('stProposalYesInput').value = s.proposalYesText || 'Yes, Forever ♥';
@@ -6074,6 +6201,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stRemovePasscodeWrap').hidden = true;
       $('stRemovePasscodeChk').checked = false;
       $('stMessageInput').value = '';
+      delete $('stMessageInput').dataset.manualEdited;
       $('stRestoreBgBtn').disabled = true;
       $('studioEmptyOverlay').hidden = false;
       $('studioModeBadge').textContent = 'No source loaded';
@@ -6116,6 +6244,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       if (autoDetectFace && studioState.settings.livingEyes) {
         triggerAutoFaceDetection(true);
+      }
+
+      // Auto-pick a romantic / proposal message when a fresh photo is loaded (unless user is in manual mode)
+      if (!preserveOriginal && !studioState.editingId && (studioState.settings.proposalMode || 'auto') !== 'manual') {
+        const picked = pickAutoProposalPreset(studioState.settings.proposalMode || 'auto');
+        applyProposalPresetToStudio(picked, { keepMode: true, updateTypewriter: !$('stMessageInput').dataset.manualEdited });
       }
 
       // Auto-play background audio when picture appears in Studio
@@ -6543,10 +6677,87 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       showToast('Applied "I Love You" Zoom-Out + 3-Act Proposal Story');
     });
 
+    // Populate Quick-Pick Proposal Presets dropdown (Bengali + English)
+    (function populateProposalPresetDropdown() {
+      const sel = $('stProposalPresetSelect');
+      if (!sel) return;
+      PROPOSAL_PRESETS.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.label;
+        sel.appendChild(opt);
+      });
+    })();
+
+    function applyProposalPresetToStudio(preset, { keepMode = false, updateTypewriter = true } = {}) {
+      if (!preset) return;
+      studioState.settings.bouquetTitle = preset.bouquetTitle;
+      studioState.settings.proposalQuestion = preset.question;
+      studioState.settings.proposalYesText = preset.yesText;
+      studioState.settings.proposalNoText = preset.noText;
+      studioState.settings.proposalCelebrateText = preset.celebrateText;
+      if (!keepMode) {
+        studioState.settings.proposalMode = preset.lang === 'bn' ? 'auto_bn' : 'auto_en';
+      }
+      $('stBouquetTitleInput').value = preset.bouquetTitle;
+      $('stProposalQuestionInput').value = preset.question;
+      $('stProposalYesInput').value = preset.yesText;
+      $('stProposalNoInput').value = preset.noText;
+      $('stProposalCelebrateInput').value = preset.celebrateText;
+      $('stProposalModeSelect').value = studioState.settings.proposalMode || 'auto';
+      if (updateTypewriter) {
+        $('stMessageInput').value = preset.typewriterNote;
+        delete $('stMessageInput').dataset.manualEdited;
+        if (studioRenderer && studioRenderer.revealDoneFired) {
+          studioTypewriter.start(preset.typewriterNote);
+        }
+      }
+      if (studioPreviewAct === 3) {
+        $('studioProposalQuestion').textContent = preset.question;
+        $('studioProposalYesBtn').textContent = preset.yesText;
+      }
+    }
+
+    $('stShuffleMsgBtn').addEventListener('click', () => {
+      const mode = studioState.settings.proposalMode === 'manual' ? 'auto' : (studioState.settings.proposalMode || 'auto');
+      const picked = pickAutoProposalPreset(mode);
+      applyProposalPresetToStudio(picked, { keepMode: true, updateTypewriter: true });
+      showToast(picked.lang === 'bn' ? 'বাংলা মেসেজ সেট হয়েছে' : 'Auto English message set');
+    });
+
+    $('stProposalModeSelect').addEventListener('change', (e) => {
+      const mode = e.target.value;
+      studioState.settings.proposalMode = mode;
+      if (mode !== 'manual') {
+        const picked = pickAutoProposalPreset(mode);
+        applyProposalPresetToStudio(picked, { keepMode: true, updateTypewriter: !$('stMessageInput').dataset.manualEdited });
+        showToast(mode === 'auto_bn' ? 'Auto বাংলা proposal message active' : mode === 'auto_en' ? 'Auto English proposal message active' : 'Auto EN + বাংলা proposal active');
+      } else {
+        showToast('Manual mode — type your own custom proposal message');
+      }
+    });
+
+    $('stProposalPresetSelect').addEventListener('change', (e) => {
+      const preset = PROPOSAL_PRESETS.find((p) => p.id === e.target.value);
+      if (!preset) return;
+      applyProposalPresetToStudio(preset, { keepMode: true, updateTypewriter: true });
+      e.target.value = '';
+      showToast(`Applied: ${preset.label}`);
+    });
+
+    $('stShuffleProposalBtn').addEventListener('click', () => {
+      const mode = studioState.settings.proposalMode === 'manual' ? 'auto' : (studioState.settings.proposalMode || 'auto');
+      const picked = pickAutoProposalPreset(mode);
+      applyProposalPresetToStudio(picked, { keepMode: true, updateTypewriter: !$('stMessageInput').dataset.manualEdited });
+      showToast(picked.lang === 'bn' ? 'নতুন বাংলা প্রোপোজাল মেসেজ' : 'New English proposal message');
+    });
+
     $('stBouquetTitleInput').addEventListener('input', (e) => {
       studioState.settings.bouquetTitle = e.target.value;
     });
     $('stProposalQuestionInput').addEventListener('input', (e) => {
+      studioState.settings.proposalMode = 'manual';
+      $('stProposalModeSelect').value = 'manual';
       studioState.settings.proposalQuestion = e.target.value;
       if (studioPreviewAct === 3) $('studioProposalQuestion').textContent = e.target.value;
     });
@@ -6571,6 +6782,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('studioProposalCelebration').hidden = false;
     });
 
+    $('stMessageInput').addEventListener('input', () => {
+      $('stMessageInput').dataset.manualEdited = '1';
+    });
     $('stMessageInput').addEventListener('change', () => {
       if (studioRenderer && studioRenderer.revealDoneFired) {
         studioTypewriter.start($('stMessageInput').value || '');
