@@ -9,8 +9,8 @@
  */
 window.ASCII_STUDIO_CONFIG = {
   siteTitle: 'ASCII Studio',
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://mfipyvtidoobtsjfhifj.supabase.co',
+  supabaseAnonKey: 'sb_publishable_qe3eComGUEiHschOwn-_CA_EOJJXTnP',
   watermarkText: '',
   watermarkUrl: ''
 };
