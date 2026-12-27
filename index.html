@@ -411,6 +411,43 @@
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8);
     }
 
+    .heart-hold-pill {
+      position: relative;
+      overflow: hidden;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(24, 12, 18, 0.86);
+      border: 1px solid rgba(255, 165, 195, 0.42);
+      color: #ffe5ee;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.18s ease, border-color 0.2s ease;
+    }
+
+    .heart-hold-pill::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: var(--hb-pct, 0%);
+      background: linear-gradient(90deg, rgba(255, 95, 145, 0.42), rgba(255, 200, 150, 0.48));
+      transition: width 0.06s linear;
+      pointer-events: none;
+    }
+
+    .heart-hold-pill.is-holding {
+      transform: scale(1.06);
+      border-color: rgba(255, 210, 225, 0.9);
+      animation: hbPulse 0.62s ease-in-out infinite;
+    }
+
+    @keyframes hbPulse {
+      0%, 100% { transform: scale(1.04); box-shadow: 0 0 0 0 rgba(255, 110, 155, 0.35); }
+      35% { transform: scale(1.1); box-shadow: 0 0 18px 4px rgba(255, 110, 155, 0.48); }
+    }
+
     .typewriter-wrap {
       position: fixed;
       left: 50%;
@@ -1393,6 +1430,7 @@
     <div class="story-controls-bar" id="viewerStoryControls" hidden>
       <div class="story-controls-row">
         <button type="button" id="vStoryPauseBtn" class="story-pause-pill" title="Pause or resume auto-transition">Pause</button>
+        <button type="button" id="vHeartHoldBtn" class="heart-hold-pill" title="Press & hold 1.8s to feel heartbeat">Hold &#9825;</button>
         <button type="button" id="viewerStoryNextBtn" class="story-next-pill" hidden>Next: 3D Flowers Bouquet &rarr;</button>
       </div>
       <div class="story-progress-track" id="viewerStoryProgressTrack" aria-hidden="true" hidden>
@@ -1594,11 +1632,12 @@
           </div>
 
           <div class="studio-act-bar" id="studioActBar" hidden>
-            <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);padding:0 6px;">Preview Story Act:</span>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);padding:0 6px;">Act:</span>
             <button type="button" class="is-active" id="stAct1Btn">1. Portrait</button>
-            <button type="button" id="stAct2Btn">2. 3D Bouquet</button>
-            <button type="button" id="stAct3Btn">3. Proposal</button>
-            <button type="button" class="btn-primary" id="stPlayStoryBtn" style="margin-left:auto;padding:5px 12px;font-size:11.5px;">&#9654; Play Full Story</button>
+            <button type="button" id="stAct2Btn">2. Bouquet</button>
+            <button type="button" id="stAct3Btn">3. Our Story</button>
+            <button type="button" id="stAct4Btn">4. Ring Box</button>
+            <button type="button" class="btn-primary" id="stPlayStoryBtn" style="margin-left:auto;padding:5px 12px;font-size:11.5px;">&#9654; Play Story</button>
           </div>
         </div>
 
@@ -1974,6 +2013,65 @@ Will you be mine forever?</textarea>
               <div class="field">
                 <label class="field-label" for="stProposalCelebrateInput">Celebration Message (On Yes)</label>
                 <textarea id="stProposalCelebrateInput" maxlength="220">You just made my whole universe bloom. I Love You Forever!</textarea>
+              </div>
+
+              <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+                <span style="font-size:11px;font-family:var(--mono);color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Cinematic Proposal Upgrades (1–8)</span>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stMorphChk" checked />
+                  <span>#1 Word-to-Bouquet Particle Morph</span>
+                </label>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stConstellationChk" checked />
+                  <span>#2 Star Constellation Heart &amp; Sparkles</span>
+                </label>
+                <div class="field">
+                  <label class="field-label" for="stConstellationInput">Constellation Initials (Optional, e.g. J ♥ A)</label>
+                  <input id="stConstellationInput" type="text" maxlength="14" placeholder="Leave blank for pure heart outline" />
+                </div>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stLyricsChk" checked />
+                  <span>#3 Lyric-Style Romantic Subtitles (Act 1)</span>
+                </label>
+                <div class="field">
+                  <label class="field-label" for="stLyricLinesInput">Subtitle Lines (One per line, EN / বাংলা)</label>
+                  <textarea id="stLyricLinesInput" maxlength="420" style="min-height:68px;">হাজার শব্দের মাঝে শুধু তোমার নাম...
+Every glance feels like home
+তোমার হাসিতেই আমার পৃথিবী
+Will you stay forever?</textarea>
+                </div>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stHeartbeatChk" checked />
+                  <span>#4 Hold-for-Heartbeat Sync Button (Lub-Dub)</span>
+                </label>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stLanternsChk" checked />
+                  <span>#5 Floating Sky Lanterns (ফানুস আকাশ)</span>
+                </label>
+                <div class="field">
+                  <label class="field-label" for="stLanternTextsInput">Lantern Wishes (Comma-separated)</label>
+                  <input id="stLanternTextsInput" type="text" maxlength="180" value="তোমার হাসি, প্রথম দেখা, চিরকাল, Forever, My Home" />
+                </div>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stTimelineChk" checked />
+                  <span>#7 3-Card Story Timeline (আমাদের গল্প)</span>
+                </label>
+                <div class="field" id="stTimelineFieldsWrap" style="gap:6px;">
+                  <input id="stTimeline1Input" type="text" maxlength="60" value="প্রথম দেখা — যে মুহূর্তে সব বদলে গেল" placeholder="Card 1 caption" />
+                  <input id="stTimeline2Input" type="text" maxlength="60" value="প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি" placeholder="Card 2 caption" />
+                  <input id="stTimeline3Input" type="text" maxlength="60" value="আজকের প্রশ্ন — চিরকাল পাশে থাকবে?" placeholder="Card 3 caption" />
+                </div>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stRingBoxChk" checked />
+                  <span>#8 3D Velvet Ring Box Open &amp; God Rays</span>
+                </label>
               </div>
             </div>
           </div>
@@ -2887,6 +2985,33 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.playing = false;
       }
 
+      playHeartbeatPulse() {
+        try {
+          if (!this.ensureContext() || !this.ctx) return;
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (this.ctx.state !== 'running') return;
+          const thump = (offset, freq, peak) => {
+            const t0 = this.ctx.currentTime + offset;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * 1.35, t0);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.62, t0 + 0.14);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.linearRampToValueAtTime(peak, t0 + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.24);
+          };
+          thump(0, 62, 0.26);
+          thump(0.18, 54, 0.18);
+        } catch (_) {}
+      }
+
       attachExportDestination() {
         this._needsExportNode = true;
         if (!this.ensureContext() || !this.master || typeof this.ctx.createMediaStreamDestination !== 'function') {
@@ -2941,7 +3066,22 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         proposalQuestion: 'Every character here says I Love You.\nWill you be mine forever?',
         proposalYesText: 'Yes, Forever ♥',
         proposalNoText: 'Not Yet',
-        proposalCelebrateText: 'You just made my whole universe bloom. I Love You Forever!'
+        proposalCelebrateText: 'You just made my whole universe bloom. I Love You Forever!',
+        morphTransition: true,
+        constellation: true,
+        constellationInitials: '',
+        lyricSubtitles: true,
+        lyricLines: 'হাজার শব্দের মাঝে শুধু তোমার নাম...\nEvery glance feels like home\nতোমার হাসিতেই আমার পৃথিবী\nWill you stay forever?',
+        heartbeatSync: true,
+        skyLanterns: true,
+        lanternTexts: 'তোমার হাসি, প্রথম দেখা, চিরকাল, Forever, My Home',
+        timelineEnabled: true,
+        timelineCards: [
+          'প্রথম দেখা — যে মুহূর্তে সব বদলে গেল',
+          'প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি',
+          'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?'
+        ],
+        ringBoxReveal: true
       };
     }
 
@@ -4668,6 +4808,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.showLandmarksOverlay = false;
 
         this.ambientHeartPool = this._makeAmbientHearts(26);
+        this.constellationStars = Array.from({ length: 34 }, (_, i) => ({
+          x: (i * 0.6180339887) % 1,
+          y: ((i * 0.381966 + 0.17) % 0.92),
+          r: 0.7 + (i % 4) * 0.45,
+          phase: i * 1.31
+        }));
         this.trailHearts = [];
         this.lastHeartSpawn = 0;
         this.ripples = [];
@@ -5894,6 +6040,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         // White outline ambient hearts & fingertip heart trail
         if (this.opts.ambientHearts) this._drawAmbientHearts(elapsed);
+        this._drawConstellation(ctx, elapsed, p, W, H);
+        this._drawLyricSubtitles(ctx, elapsed, p, W, H);
         for (let i = this.trailHearts.length - 1; i >= 0; i--) {
           const h = this.trailHearts[i];
           h.age += dt;
@@ -5903,6 +6051,146 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           h.rot += h.vrot * dt;
           const a = (1 - h.age / h.life) * 0.85;
           strokeWhiteHeart(ctx, h.x, h.y, h.size, a, h.rot);
+        }
+      }
+
+      _drawConstellation(ctx, elapsed, p, W, H) {
+        if (!this.opts.constellation) return;
+        const show = this._smoothstep(0.68, 1.0, p);
+        if (show <= 0.01) return;
+
+        ctx.save();
+        // Delicate twinkling background stars
+        for (let i = 0; i < this.constellationStars.length; i++) {
+          const s = this.constellationStars[i];
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + s.phase));
+          const sx = s.x * W;
+          const sy = s.y * H;
+          ctx.globalAlpha = show * tw * 0.55;
+          ctx.fillStyle = i % 5 === 0 ? '#ffe6a8' : '#ffffff';
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Delicate white/gold constellation outline heart tucked gracefully on the top-right sky flank
+        const cx = W > 560 ? W * 0.84 : W * 0.82;
+        const cy = Math.max(92, H * 0.19);
+        const sc = this._clamp(Math.min(W, H) * 0.055, 22, 46);
+        const nodes = [];
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const hx = 16 * Math.pow(Math.sin(a), 3);
+          const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+          nodes.push({ x: cx + (hx / 16) * sc, y: cy + (hy / 16) * sc, ph: i * 0.7 });
+        }
+
+        ctx.globalAlpha = show * 0.34;
+        ctx.strokeStyle = 'rgba(255, 232, 188, 0.75)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let i = 0; i < nodes.length; i++) {
+          const pt = nodes[i];
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        for (let i = 0; i < nodes.length; i++) {
+          const pt = nodes[i];
+          const tw = 0.55 + 0.45 * Math.sin(elapsed * 2.8 + pt.ph);
+          ctx.globalAlpha = show * (0.48 + 0.42 * tw);
+          ctx.fillStyle = i % 2 === 0 ? '#fff5d6' : '#ffd2e4';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 1.8 + tw * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const initials = String(this.opts.constellationInitials || '').trim();
+        if (initials) {
+          ctx.globalAlpha = show * (0.72 + 0.16 * Math.sin(elapsed * 1.6));
+          ctx.font = `italic 600 ${Math.round(this._clamp(sc * 0.42, 12, 18))}px Georgia, 'Noto Sans Bengali', serif`;
+          ctx.fillStyle = '#ffe9b8';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(initials, cx, cy + sc * 0.08);
+        }
+        ctx.restore();
+      }
+
+      _drawLyricSubtitles(ctx, elapsed, p, W, H) {
+        if (!this.opts.lyricSubtitles || p < 0.96 || this.peekMix > 0.2 || this.calibMode) return;
+        const raw = String(this.opts.lyricLines || '').split('\n').map((s) => s.trim()).filter(Boolean);
+        if (!raw.length) return;
+        const tLocal = Math.max(0, elapsed - this.revealDuration);
+        const slotDur = 3.2;
+        const idx = Math.floor(tLocal / slotDur) % raw.length;
+        const seg = tLocal % slotDur;
+        const fade = this._smoothstep(0, 0.55, seg) * (1 - this._smoothstep(slotDur - 0.55, slotDur, seg));
+        if (fade <= 0.01) return;
+
+        const text = raw[idx];
+        const y = Math.max(78, H * 0.105);
+        ctx.save();
+        ctx.font = `italic 500 ${Math.round(this._clamp(W * 0.028, 14, 21))}px Georgia, 'Noto Sans Bengali', 'Hind Siliguri', serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.globalAlpha = fade * (0.88 + this.audioLevel * 0.12);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+        ctx.shadowBlur = 14;
+        const tw = ctx.measureText(text).width;
+        const g = ctx.createLinearGradient(W * 0.5 - tw * 0.5, y, W * 0.5 + tw * 0.5, y);
+        g.addColorStop(0, '#ffe6ef');
+        g.addColorStop(0.5, '#ffe7a8');
+        g.addColorStop(1, '#ffffff');
+        ctx.fillStyle = g;
+        ctx.fillText(text, W * 0.5, y);
+        ctx.restore();
+      }
+
+      captureMorphParticles(maxCount = 320) {
+        const src = this.colorCanvas || this.bwCanvas;
+        if (!src || !this.texW || !this.texH) return [];
+        const sw = 44, sh = 56;
+        const c = document.createElement('canvas');
+        c.width = sw;
+        c.height = sh;
+        const cctx = c.getContext('2d', { willReadFrequently: true });
+        try {
+          cctx.drawImage(src, 0, 0, sw, sh);
+          const d = cctx.getImageData(0, 0, sw, sh).data;
+          const pool = [];
+          for (let y = 0; y < sh; y++) {
+            for (let x = 0; x < sw; x++) {
+              const i = (y * sw + x) * 4;
+              const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              if (d[i + 3] > 80 && l > 72) {
+                pool.push({
+                  nx: (x + 0.5) / sw - 0.5,
+                  ny: (y + 0.5) / sh - 0.5,
+                  r: d[i], g: d[i + 1], b: d[i + 2]
+                });
+              }
+            }
+          }
+          if (!pool.length) return [];
+          const out = [];
+          const step = Math.max(1, Math.floor(pool.length / maxCount));
+          const chars = ['I', '♥', 'U', '✦', '·', '✿'];
+          for (let k = 0; k < pool.length && out.length < maxCount; k += step) {
+            const p = pool[k];
+            out.push({
+              nx: p.nx,
+              ny: p.ny,
+              color: `rgb(${Math.min(255, Math.round(p.r * 1.15))},${Math.min(255, Math.round(p.g * 1.05))},${Math.min(255, Math.round(p.b * 1.1))})`,
+              ch: chars[out.length % chars.length],
+              isButterfly: out.length % 42 === 0
+            });
+          }
+          return out;
+        } catch (_) {
+          return [];
         }
       }
 
@@ -5949,9 +6237,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       constructor(canvas, opts = {}) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.mode = opts.mode || 'bouquet'; // 'bouquet' | 'proposal'
+        this.mode = opts.mode || 'bouquet'; // 'bouquet' | 'timeline' | 'proposal'
         this.ambientHearts = opts.ambientHearts !== false;
         this.cinemaBloom = opts.cinemaBloom !== false;
+        this.skyLanterns = opts.skyLanterns !== false;
+        this.ringBoxReveal = opts.ringBoxReveal !== false;
+        this.lanternTexts = String(opts.lanternTexts || 'তোমার হাসি, প্রথম দেখা, চিরকাল, Forever, My Home')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (!this.lanternTexts.length) this.lanternTexts = ['তোমার হাসি', 'প্রথম দেখা', 'চিরকাল', 'Forever'];
+        this.timelineCards = Array.isArray(opts.timelineCards) && opts.timelineCards.length
+          ? opts.timelineCards.map((s) => String(s || '').trim()).filter(Boolean)
+          : [
+              'প্রথম দেখা — যে মুহূর্তে সব বদলে গেল',
+              'প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি',
+              'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?'
+            ];
+        this.morphParticles = Array.isArray(opts.morphFrom) ? opts.morphFrom : [];
         this.manualClock = Boolean(opts.manualClock);
         this.fixedWidth = opts.fixedWidth || 0;
         this.fixedHeight = opts.fixedHeight || 0;
@@ -5979,6 +6282,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.points = [];
         this.rings = [];
         this.confetti = [];
+        this.lanterns = Array.from({ length: 11 }, (_, i) => ({
+          x: 0.08 + ((i * 0.618) % 0.84),
+          y: Math.random() * 1.18,
+          size: 16 + (i % 4) * 5.5,
+          speedY: 0.024 + (i % 3) * 0.011,
+          swayAmp: 12 + (i % 4) * 6,
+          swayFreq: 0.5 + (i % 3) * 0.22,
+          phase: i * 1.47,
+          textIdx: i
+        }));
         this.petals = Array.from({ length: 26 }, (_, i) => ({
           x: Math.random(),
           y: Math.random(),
@@ -6087,8 +6400,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.dust = [];
         if (this.mode === 'bouquet') {
           this.buildBouquetPoints();
+        } else if (this.mode === 'timeline') {
+          this.buildTimelinePoints();
         } else {
           this.buildProposalRingPoints();
+        }
+      }
+
+      buildTimelinePoints() {
+        for (let i = 0; i < 28; i++) {
+          const ang = (i / 28) * Math.PI * 2;
+          const rad = 160 + (i % 3) * 28;
+          this.points.push({
+            x: Math.cos(ang) * rad,
+            y: -20 + Math.sin(i * 1.7) * 95,
+            z: Math.sin(ang) * rad,
+            ch: i % 3 === 0 ? '✦' : '·',
+            color: i % 2 === 0 ? '#ffe5a8' : '#ffd2e4',
+            size: i % 3 === 0 ? 10 : 8,
+            delay: 0.1 + (i / 28) * 0.5,
+            phase: ang
+          });
         }
       }
 
@@ -6260,9 +6592,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           });
         }
 
-        // 3. Glowing Animated Butterfly (প্রজাপতি) flying in 3D behind & in front of roses
+        // 3. Glowing Animated Butterfly (প্রজাপতি) weaving past every rose, then gently landing on center hero rose!
         const flyProg = Math.min(1, t / 4.7);
         let bx, by, bz;
+        let landed = false;
         if (flyProg < 1) {
           const seg = flyProg * (this.roses.length - 1);
           const idx = Math.min(this.roses.length - 2, Math.floor(seg));
@@ -6279,12 +6612,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
         } else {
           const ot = t - 4.7;
-          bx = Math.cos(ot * 1.4) * 68;
-          by = -148 + Math.sin(ot * 2.2) * 14;
-          bz = Math.sin(ot * 1.4) * 58;
+          const settle = Math.min(1, ot / 1.15);
+          const se = 1 - Math.pow(1 - settle, 3);
+          const hero = this.roses[0];
+          const orbX = Math.cos(ot * 1.4) * 56;
+          const orbY = -142 + Math.sin(ot * 2.2) * 12;
+          const orbZ = Math.sin(ot * 1.4) * 48;
+          bx = orbX + (hero.x + 8 - orbX) * se;
+          by = orbY + (hero.y - hero.r * 0.68 - orbY) * se;
+          bz = orbZ + (hero.z + 24 - orbZ) * se;
+          landed = settle > 0.85;
         }
         const bp = proj(bx, by, bz);
-        if (Math.random() < 0.65) {
+        if (!landed && Math.random() < 0.65) {
           this.dust.push({
             x: bp.x + (Math.random() - 0.5) * 8,
             y: bp.y + (Math.random() - 0.5) * 8,
@@ -6317,22 +6657,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (item.kind === 'rose') {
             this.drawRealisticRose(ctx, item.x, item.y, item.rad, item.pal, item.bloom, item.phase, item.tiltX, item.tiltY);
           } else {
-            this.drawButterfly(ctx, item.x, item.y, item.size, t);
+            this.drawButterfly(ctx, item.x, item.y, item.size, landed ? t * 0.25 : t);
           }
         }
       }
 
       drawRealisticRose(ctx, x, y, rad, pal, bloom, phase, tiltX = 0, tiltY = 0.2) {
+        // Time-lapse petal blooming: inner bud forms first, middle ring opens next, outer petals unfurl last!
+        const b = bloom === undefined ? 1 : bloom;
+        const innerOpen = Math.min(1, b / 0.45);
+        const midOpen = Math.max(0, Math.min(1, (b - 0.16) / 0.55));
+        const outerOpen = Math.max(0, Math.min(1, (b - 0.34) / 0.66));
+
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(1, 0.82 + 0.18 * Math.cos(tiltY));
         const rings = [
-          { count: 7, r: rad, color: pal.outer, rim: pal.rim, rot: phase * 0.15, ox: 0, oy: 0 },
-          { count: 6, r: rad * 0.72, color: pal.mid, rim: pal.outer, rot: phase * 0.15 + 0.45, ox: tiltX * rad * 0.16, oy: -rad * 0.08 },
-          { count: 5, r: rad * 0.44, color: pal.core, rim: pal.mid, rot: phase * 0.15 + 0.9, ox: tiltX * rad * 0.28, oy: -rad * 0.14 }
+          { count: 7, r: rad * (0.28 + 0.72 * outerOpen), open: outerOpen, color: pal.outer, rim: pal.rim, rot: phase * 0.15 + (1 - outerOpen) * 0.9, ox: 0, oy: 0 },
+          { count: 6, r: rad * 0.72 * (0.38 + 0.62 * midOpen), open: midOpen, color: pal.mid, rim: pal.outer, rot: phase * 0.15 + 0.45 + (1 - midOpen) * 0.7, ox: tiltX * rad * 0.16, oy: -rad * 0.08 },
+          { count: 5, r: rad * 0.46 * (0.55 + 0.45 * innerOpen), open: innerOpen, color: pal.core, rim: pal.mid, rot: phase * 0.15 + 0.9, ox: tiltX * rad * 0.28, oy: -rad * 0.14 }
         ];
         for (let k = 0; k < rings.length; k++) {
           const rg = rings[k];
+          if (rg.open <= 0.02) continue;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, rg.open * 1.4);
           for (let i = 0; i < rg.count; i++) {
             const a = (i / rg.count) * Math.PI * 2 + rg.rot;
             ctx.save();
@@ -6346,14 +6695,30 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             ctx.fillStyle = g;
             ctx.beginPath();
             ctx.moveTo(0, 0);
-            ctx.bezierCurveTo(-pr * 0.72, -pr * 0.35, -pr * 0.65, -pr * 1.05, 0, -pr);
-            ctx.bezierCurveTo(pr * 0.65, -pr * 1.05, pr * 0.72, -pr * 0.35, 0, 0);
+            ctx.bezierCurveTo(-pr * 0.72 * (0.55 + 0.45 * rg.open), -pr * 0.35, -pr * 0.65 * (0.55 + 0.45 * rg.open), -pr * 1.05, 0, -pr);
+            ctx.bezierCurveTo(pr * 0.65 * (0.55 + 0.45 * rg.open), -pr * 1.05, pr * 0.72 * (0.55 + 0.45 * rg.open), -pr * 0.35, 0, 0);
             ctx.fill();
             ctx.strokeStyle = 'rgba(255,255,255,0.22)';
             ctx.lineWidth = 0.85;
             ctx.stroke();
+
+            // Glistening micro dewdrops perched on outer petals once unfurled!
+            if (k === 0 && outerOpen > 0.6 && (i === 1 || i === 4)) {
+              const dx = pr * 0.18;
+              const dy = -pr * 0.68;
+              const dr = Math.max(1.3, rad * 0.068);
+              const dg = ctx.createRadialGradient(dx - dr * 0.3, dy - dr * 0.3, dr * 0.08, dx, dy, dr);
+              dg.addColorStop(0, 'rgba(255,255,255,0.95)');
+              dg.addColorStop(0.45, 'rgba(210,240,255,0.65)');
+              dg.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = dg;
+              ctx.beginPath();
+              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+              ctx.fill();
+            }
             ctx.restore();
           }
+          ctx.restore();
         }
         ctx.fillStyle = pal.core;
         ctx.beginPath();
@@ -6420,10 +6785,315 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         ctx.restore();
       }
 
+      _drawMorphIntro(ctx, t, W, H, cx, cy) {
+        if (!this.morphParticles || !this.morphParticles.length || t > 2.25) return;
+        const p = Math.min(1, t / 2.15);
+        const ease = 1 - Math.pow(1 - p, 2.8);
+        const fade = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+        const spread = Math.min(W, H) * 0.82;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < this.morphParticles.length; i++) {
+          const mp = this.morphParticles[i];
+          const sx = W * 0.5 + mp.nx * spread;
+          const sy = H * 0.5 + mp.ny * spread;
+          const swirl = (1 - ease) * Math.PI * 1.6 + (i % 5) * 0.25;
+          const tx = cx + Math.cos(swirl + i * 0.45) * (1 - ease) * 95;
+          const ty = cy - 42 * (Math.min(W, H) / 360) + Math.sin(swirl + i * 0.32) * (1 - ease) * 58;
+          const x = sx + (tx - sx) * ease;
+          const y = sy + (ty - sy) * ease;
+          ctx.globalAlpha = fade * (0.45 + 0.55 * (1 - Math.abs(p - 0.45)));
+          if (mp.isButterfly) {
+            this.drawButterfly(ctx, x, y, 8.5 + (1 - ease) * 4, t * 1.8 + i);
+          } else {
+            ctx.font = `bold ${Math.round(9 + (1 - ease) * 4)}px Georgia, serif`;
+            ctx.fillStyle = mp.color;
+            ctx.fillText(mp.ch, x, y);
+          }
+        }
+        ctx.restore();
+      }
+
+      _drawSkyLanterns(ctx, t, W, H, boost) {
+        if (!this.skyLanterns || !this.lanterns) return;
+        const alphaBoost = boost ? 1 : 0.76;
+        ctx.save();
+        for (let i = 0; i < this.lanterns.length; i++) {
+          const ln = this.lanterns[i];
+          const yn = (1.16 - ((ln.y + t * ln.speedY) % 1.28));
+          const py = yn * H;
+          const px = ln.x * W + Math.sin(t * ln.swayFreq + ln.phase) * ln.swayAmp;
+          const flicker = 0.85 + 0.15 * Math.sin(t * 7.5 + ln.phase);
+          const edgeFade = yn < 0.06 ? Math.max(0, yn / 0.06) : yn > 0.96 ? Math.max(0, (1.12 - yn) / 0.16) : 1;
+          const s = ln.size * (0.85 + 0.15 * Math.sin(ln.phase));
+          const a = edgeFade * alphaBoost * flicker * Math.min(1, t / 1.2);
+          if (a <= 0.02) continue;
+
+          // Warm sky glow halo
+          const halo = ctx.createRadialGradient(px, py, s * 0.15, px, py, s * 2.6);
+          halo.addColorStop(0, `rgba(255, 198, 108, ${(a * 0.34).toFixed(3)})`);
+          halo.addColorStop(0.5, `rgba(255, 130, 62, ${(a * 0.12).toFixed(3)})`);
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(px, py, s * 2.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glowing rice-paper lantern body
+          ctx.save();
+          ctx.globalAlpha = a * 0.92;
+          ctx.translate(px, py);
+          ctx.rotate(Math.sin(t * ln.swayFreq + ln.phase) * 0.08);
+          const lg = ctx.createLinearGradient(0, -s * 0.85, 0, s * 0.65);
+          lg.addColorStop(0, 'rgba(255, 145, 72, 0.85)');
+          lg.addColorStop(0.6, 'rgba(255, 206, 118, 0.95)');
+          lg.addColorStop(1, 'rgba(255, 248, 210, 1)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.44, -s * 0.72);
+          ctx.quadraticCurveTo(-s * 0.68, -s * 0.1, -s * 0.34, s * 0.56);
+          ctx.lineTo(s * 0.34, s * 0.56);
+          ctx.quadraticCurveTo(s * 0.68, -s * 0.1, s * 0.44, -s * 0.72);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 232, 180, 0.7)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+
+          // Tiny glowing wish text beside alternate lanterns
+          if (i % 2 === 0 && this.lanternTexts.length) {
+            const label = this.lanternTexts[ln.textIdx % this.lanternTexts.length];
+            ctx.font = `500 ${Math.max(10, Math.round(s * 0.42))}px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = `rgba(255, 236, 198, ${(a * 0.82).toFixed(3)})`;
+            ctx.fillText(label, 0, s * 0.68);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      _drawRoundedRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      renderStoryTimeline(ctx, t, W, H, audioBoost) {
+        const cards = this.timelineCards;
+        const count = Math.max(1, cards.length);
+        const slot = 2.4;
+        const activeIdx = Math.min(count - 1, Math.floor(t / slot));
+        const cx = W * 0.5;
+        const cy = H * 0.46;
+        const cw = Math.max(210, Math.min(300, W * 0.68));
+        const ch = Math.round(cw * 1.18);
+
+        // Draw cards from back to front with gentle 3D tilt fan!
+        for (let i = 0; i < count; i++) {
+          const dist = i - activeIdx;
+          const isCur = i === activeIdx;
+          const appear = Math.min(1, Math.max(0, (t - i * 0.25) / 0.65));
+          if (appear <= 0) continue;
+          const driftX = dist * (cw * 0.58) + Math.sin(t * 0.9 + i) * 5;
+          const driftY = Math.abs(dist) * 28 + Math.cos(t * 1.1 + i) * 4;
+          const rot = dist * 0.14 + Math.sin(t * 0.7 + i) * 0.025;
+          const sc = (isCur ? 1.0 : 0.82) * (0.85 + 0.15 * appear);
+          const alpha = (isCur ? 1 : 0.42) * appear;
+
+          ctx.save();
+          ctx.translate(cx + driftX, cy + driftY);
+          ctx.rotate(rot);
+          ctx.scale(sc, sc);
+          ctx.globalAlpha = alpha;
+
+          // Dark-luxury obsidian Polaroid frame with gold foil border
+          ctx.shadowColor = isCur ? 'rgba(255, 165, 195, 0.28)' : 'rgba(0,0,0,0.8)';
+          ctx.shadowBlur = isCur ? 32 : 14;
+          this._drawRoundedRect(ctx, -cw * 0.5, -ch * 0.5, cw, ch, 16);
+          ctx.fillStyle = '#0e0c12';
+          ctx.fill();
+          ctx.lineWidth = isCur ? 1.6 : 1;
+          ctx.strokeStyle = isCur ? 'rgba(255, 224, 165, 0.72)' : 'rgba(255,255,255,0.22)';
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Inner art window
+          const pad = 16;
+          const iw = cw - pad * 2;
+          const ih = ch * 0.62;
+          const iy = -ch * 0.5 + pad;
+          this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
+          const wg = ctx.createRadialGradient(0, iy + ih * 0.45, 8, 0, iy + ih * 0.5, iw * 0.7);
+          if (i % 3 === 0) {
+            wg.addColorStop(0, 'rgba(255, 215, 130, 0.22)');
+            wg.addColorStop(1, '#06050a');
+          } else if (i % 3 === 1) {
+            wg.addColorStop(0, 'rgba(255, 105, 155, 0.25)');
+            wg.addColorStop(1, '#08040a');
+          } else {
+            wg.addColorStop(0, 'rgba(180, 145, 255, 0.26)');
+            wg.addColorStop(1, '#05050a');
+          }
+          ctx.fillStyle = wg;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.stroke();
+
+          // Bespoke vector memory emblem inside each card
+          const my = iy + ih * 0.5;
+          if (i % 3 === 0) {
+            // Crescent moon + twinkling stars
+            ctx.fillStyle = '#ffe9b0';
+            ctx.beginPath();
+            ctx.arc(-10, my, 32, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#09070d';
+            ctx.beginPath();
+            ctx.arc(2, my - 6, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '14px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('✦', 28, my - 24);
+            ctx.fillText('·', 40, my + 10);
+          } else if (i % 3 === 1) {
+            // Twin interlocking white outline hearts
+            strokeWhiteHeart(ctx, -18, my, 34 * (1 + audioBoost * 0.08), 0.9, -0.14, 1.8);
+            strokeWhiteHeart(ctx, 18, my + 4, 28 * (1 + audioBoost * 0.08), 0.78, 0.16, 1.5);
+          } else {
+            // Glowing infinite diamond star
+            ctx.strokeStyle = '#ffd97d';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, my - 30);
+            ctx.lineTo(24, my);
+            ctx.lineTo(0, my + 30);
+            ctx.lineTo(-24, my);
+            ctx.closePath();
+            ctx.stroke();
+            strokeWhiteHeart(ctx, 0, my, 16, 0.95, 0, 1.4);
+          }
+
+          // Chapter pill & Bengali/English caption
+          ctx.fillStyle = 'rgba(255, 224, 165, 0.85)';
+          ctx.font = `600 11px 'Courier New', Consolas, monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`CHAPTER 0${i + 1} / 0${count}`, 0, iy + ih + 24);
+
+          const rawText = cards[i] || '';
+          ctx.fillStyle = '#f8f2f5';
+          ctx.font = `500 14px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`;
+          const words = rawText.split(' ');
+          const lines = [];
+          let cur = '';
+          for (const w of words) {
+            const test = cur ? cur + ' ' + w : w;
+            if (ctx.measureText(test).width > cw - 36 && cur) { lines.push(cur); cur = w; }
+            else cur = test;
+          }
+          if (cur) lines.push(cur);
+          lines.slice(0, 2).forEach((ln, li) => ctx.fillText(ln, 0, iy + ih + 48 + li * 20));
+          ctx.restore();
+        }
+      }
+
       renderRealisticProposalRing(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost) {
-        const appear = Math.min(1, t / 0.9);
+        const appear = Math.min(1, t / 0.85);
         ctx.save();
         ctx.globalAlpha = appear;
+
+        // #8 3D Velvet Hinged Ring Box Opening + Volumetric Golden God Rays!
+        const useBox = Boolean(this.ringBoxReveal);
+        const lidOpenP = useBox ? Math.max(0, Math.min(1, (t - 0.35) / 1.85)) : 1;
+        const lidEase = 1 - Math.pow(1 - lidOpenP, 3);
+        const ringLift = useBox ? Math.max(0, Math.min(1, (t - 0.85) / 1.55)) : 1;
+        const liftEase = 1 - Math.pow(1 - ringLift, 3);
+
+        // Volumetric golden god rays fanning upward as velvet box opens
+        if (useBox && lidEase > 0.12) {
+          ctx.save();
+          const rayA = (lidEase - 0.12) * 0.24 * (1 + audioBoost * 0.2);
+          for (let r = -2; r <= 2; r++) {
+            const rx = cx + r * 26 * scaleBase;
+            const rg = ctx.createLinearGradient(cx, cy + 56 * scaleBase, rx, cy - 170 * scaleBase);
+            rg.addColorStop(0, `rgba(255, 224, 145, ${(rayA * 0.95).toFixed(3)})`);
+            rg.addColorStop(0.55, `rgba(255, 165, 198, ${(rayA * 0.42).toFixed(3)})`);
+            rg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.moveTo(cx - 18 * scaleBase, cy + 52 * scaleBase);
+            ctx.lineTo(rx - 32 * scaleBase, cy - 175 * scaleBase);
+            ctx.lineTo(rx + 32 * scaleBase, cy - 175 * scaleBase);
+            ctx.lineTo(cx + 18 * scaleBase, cy + 52 * scaleBase);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        if (useBox) {
+          const bw = 128 * scaleBase;
+          const bh = 48 * scaleBase;
+          const bx = cx - bw * 0.5;
+          const by = cy + 48 * scaleBase;
+          // Back lid opening upward (3D hinge foreshortening)
+          const lidH = Math.max(8 * scaleBase, bh * 0.95 * (0.25 + 0.75 * lidEase));
+          ctx.save();
+          const lidGrad = ctx.createLinearGradient(cx, by - lidH, cx, by);
+          lidGrad.addColorStop(0, '#3a0c1d');
+          lidGrad.addColorStop(1, '#1a0610');
+          this._drawRoundedRect(ctx, bx + 4 * scaleBase, by - lidH * 0.96, bw - 8 * scaleBase, lidH, 10 * scaleBase);
+          ctx.fillStyle = lidGrad;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 218, 138, 0.78)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          // Soft ivory velvet cushion interior inside lid when opened
+          if (lidEase > 0.25) {
+            ctx.globalAlpha = appear * lidEase * 0.85;
+            this._drawRoundedRect(ctx, bx + 14 * scaleBase, by - lidH * 0.82, bw - 28 * scaleBase, lidH * 0.72, 6 * scaleBase);
+            ctx.fillStyle = '#280715';
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Ring box lower base + velvet slot
+          const baseGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+          baseGrad.addColorStop(0, '#2e0817');
+          baseGrad.addColorStop(1, '#0d0308');
+          this._drawRoundedRect(ctx, bx, by, bw, bh, 11 * scaleBase);
+          ctx.fillStyle = baseGrad;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 214, 128, 0.82)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Gold clasp button on front lip
+          ctx.fillStyle = '#ffd97d';
+          ctx.beginPath();
+          ctx.arc(cx, by + bh * 0.28, 3.6 * scaleBase, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Levitating aura behind the ring
+        const liftY = useBox ? (1 - liftEase) * 68 * scaleBase : 0;
+        const ringAlpha = useBox ? Math.max(0.15, liftEase) : 1;
+        ctx.save();
+        ctx.globalAlpha = appear * ringAlpha;
+        ctx.translate(0, liftY);
 
         const aura = ctx.createRadialGradient(cx, cy - 15 * scaleBase, 6, cx, cy - 15 * scaleBase, 145 * scaleBase);
         aura.addColorStop(0, 'rgba(255, 215, 130, 0.24)');
@@ -6525,7 +7195,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             ctx.stroke();
           }
         }
-
+        ctx.restore();
         ctx.restore();
       }
 
@@ -6634,8 +7304,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         };
 
         if (this.mode === 'bouquet') {
+          this._drawSkyLanterns(ctx, t, W, H, false);
+          this._drawMorphIntro(ctx, t, W, H, cx, cy);
           this.renderRealisticBouquet(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost);
+        } else if (this.mode === 'timeline') {
+          this._drawSkyLanterns(ctx, t, W, H, false);
+          this.renderStoryTimeline(ctx, t, W, H, audioBoost);
         } else {
+          if (this.celebrating) this._drawSkyLanterns(ctx, t, W, H, true);
           this.renderRealisticProposalRing(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost);
         }
 
@@ -7341,16 +8017,33 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       recRenderer.setImage(imageEl);
 
       const useStoryActs = Boolean(settings && settings.storyMode && durationSec >= 15);
+      const useTimeline = Boolean(useStoryActs && settings.timelineEnabled !== false);
       const holdSec = Math.max(2, Math.min(12, Number(settings && settings.storyHoldSec) || 4.8));
       const introSec = isLoveLetterMode(settings)
         ? (settings.reveal === 'letter_zoom' ? 4.2 : 2.6)
         : (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1);
-      const act1Dur = useStoryActs ? Math.min(durationSec - 8, Math.max(6.8, introSec + holdSec)) : durationSec;
-      const act2Dur = useStoryActs ? 5.8 : 0;
+      const act1Dur = useStoryActs ? Math.min(durationSec - (useTimeline ? 10.5 : 8), Math.max(6.0, introSec + holdSec)) : durationSec;
+      const act2Dur = useStoryActs ? (useTimeline ? 4.8 : 5.8) : 0;
+      const act3Dur = useTimeline ? 3.6 : 0;
+      let recMorphPts = [];
+      let recMorphCaptured = false;
       const recBouquet = useStoryActs ? new ThreeDCodeStageRenderer(recCanvas, {
         mode: 'bouquet',
         ambientHearts: settings.ambientHearts,
         cinemaBloom: settings.cinemaBloom,
+        skyLanterns: settings.skyLanterns !== false,
+        lanternTexts: settings.lanternTexts,
+        fixedWidth: dims.w,
+        fixedHeight: dims.h,
+        manualClock: true
+      }) : null;
+      const recTimeline = useTimeline ? new ThreeDCodeStageRenderer(recCanvas, {
+        mode: 'timeline',
+        ambientHearts: settings.ambientHearts,
+        cinemaBloom: settings.cinemaBloom,
+        skyLanterns: settings.skyLanterns !== false,
+        lanternTexts: settings.lanternTexts,
+        timelineCards: settings.timelineCards,
         fixedWidth: dims.w,
         fixedHeight: dims.h,
         manualClock: true
@@ -7359,6 +8052,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         mode: 'proposal',
         ambientHearts: settings.ambientHearts,
         cinemaBloom: settings.cinemaBloom,
+        skyLanterns: settings.skyLanterns !== false,
+        lanternTexts: settings.lanternTexts,
+        ringBoxReveal: settings.ringBoxReveal !== false,
         fixedWidth: dims.w,
         fixedHeight: dims.h,
         manualClock: true
@@ -7423,6 +8119,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           recPill.hidden = true;
           recRenderer.destroy();
           if (recBouquet) recBouquet.destroy();
+          if (recTimeline) recTimeline.destroy();
           if (recProposal) recProposal.destroy();
           if (expAudio) expAudio.stop();
           stream.getTracks().forEach((tr) => tr.stop());
@@ -7507,12 +8204,20 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               drawOverlayCard(rctx, cleanMsg.slice(0, chars) + (cursorOn ? '|' : ' '), 38);
             }
           } else if (elapsed < act1Dur + act2Dur) {
+            if (!recMorphCaptured && settings.morphTransition !== false && typeof recRenderer.captureMorphParticles === 'function') {
+              recMorphCaptured = true;
+              recMorphPts = recRenderer.captureMorphParticles(240);
+              recBouquet.morphParticles = recMorphPts;
+            }
             recBouquet.setAudioLevel(aLvl);
             recBouquet.manualStep(elapsed - act1Dur, dt);
             if (settings.bouquetTitle) drawOverlayCard(rctx, settings.bouquetTitle, 38);
+          } else if (recTimeline && elapsed < act1Dur + act2Dur + act3Dur) {
+            recTimeline.setAudioLevel(aLvl);
+            recTimeline.manualStep(elapsed - (act1Dur + act2Dur), dt);
           } else {
             recProposal.setAudioLevel(aLvl);
-            recProposal.manualStep(elapsed - (act1Dur + act2Dur), dt);
+            recProposal.manualStep(elapsed - (act1Dur + act2Dur + act3Dur), dt);
             const pq = settings.proposalQuestion || 'Will you be mine forever?';
             drawOverlayCard(rctx, pq, 54);
           }
@@ -7624,6 +8329,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     .prog-track { width: min(260px, 72vw); height: 3px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden; }
     .prog-fill { width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8fab, #ffe5ec, #fff); }
     .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; padding: 8px 10px; border-radius: 13px; background: rgba(14,14,18,0.78); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.14); }
+    .bar button { cursor: pointer; background: rgba(255,255,255,0.06); color: #f5f5f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 7px 12px; font-size: 12px; }
+    .hb-pill { position: relative; overflow: hidden; border-radius: 999px; padding: 8px 14px; font-size: 12px; background: rgba(24,12,18,0.88); border: 1px solid rgba(255,165,195,0.44); color: #ffe5ee; touch-action: none; }
+    .hb-pill::before { content: ''; position: absolute; inset: 0; width: var(--hb-pct, 0%); background: linear-gradient(90deg, rgba(255,95,145,0.45), rgba(255,200,150,0.5)); pointer-events: none; }
     button { cursor: pointer; background: rgba(255,255,255,0.06); color: #f5f5f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 7px 12px; font-size: 12px; transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), background 0.18s ease; }
     button:hover { background: rgba(255,255,255,0.14); }
   </style>
@@ -7638,6 +8346,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
   <div class="story-bar" id="storyBar" hidden>
     <div class="story-row">
       <button type="button" id="bPause" style="border-radius:999px;padding:9px 14px;background:rgba(14,14,20,0.85);">Pause</button>
+      <button type="button" id="bHeartHold" class="hb-pill">Hold &#9825;</button>
       <button type="button" id="bNextAct" style="padding:9px 20px;border-radius:999px;background:#f5f5f7;color:#000;border:1px solid #fff;font-weight:600;font-size:13px;">Next: 3D Flowers Bouquet &rarr;</button>
     </div>
     <div class="prog-track" id="progTrack" hidden><div class="prog-fill" id="progFill"></div></div>
@@ -7689,6 +8398,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     const twTxt = document.getElementById('twTxt');
     const storyBar = document.getElementById('storyBar');
     const bPause = document.getElementById('bPause');
+    const bHeartHold = document.getElementById('bHeartHold');
     const bNextAct = document.getElementById('bNextAct');
     const progTrack = document.getElementById('progTrack');
     const progFill = document.getElementById('progFill');
@@ -7729,6 +8439,29 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let act = 1;
     let activeRenderer = null;
     let imgEl = null;
+    let morphPts = [];
+    let hbTimer = 0, hbStart = 0;
+    const stopHb = () => { clearInterval(hbTimer); hbTimer = 0; bHeartHold.style.setProperty('--hb-pct', '0%'); bHeartHold.textContent = 'Hold ♡'; };
+    const startHb = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (!DATA.settings.heartbeatSync || !DATA.settings.storyMode) return;
+      stopHb(); hbStart = performance.now();
+      if (navigator.vibrate) try { navigator.vibrate([70, 65, 110]); } catch (_) {}
+      audio.playHeartbeatPulse();
+      hbTimer = setInterval(() => {
+        const pct = Math.min(100, ((performance.now() - hbStart) / 1700) * 100);
+        bHeartHold.style.setProperty('--hb-pct', pct.toFixed(0) + '%');
+        if (pct >= 100) {
+          stopHb();
+          bHeartHold.textContent = 'My heart beats for you ♥';
+          const next = act === 1 ? 2 : (act === 2 && DATA.settings.timelineEnabled !== false) ? 3 : 4;
+          setTimeout(() => transitionToAct(next), 320);
+        }
+      }, 40);
+    };
+    bHeartHold.addEventListener('pointerdown', startHb);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => bHeartHold.addEventListener(ev, stopHb));
+    if (DATA.settings.heartbeatSync === false) bHeartHold.hidden = true;
     let storyPaused = false;
     let storyTimerTick = 0;
     let storyElapsed = 0;
@@ -7784,6 +8517,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     function mountAct(n, opts = {}) {
       stopStoryTimer();
+      stopHb();
+      if (n === 2 && activeRenderer && DATA.settings.morphTransition !== false && typeof activeRenderer.captureMorphParticles === 'function') {
+        morphPts = activeRenderer.captureMorphParticles(280);
+      }
       act = n;
       storyPaused = false;
       bPause.textContent = 'Pause';
@@ -7800,6 +8537,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         return;
       }
 
+      const useTl = DATA.settings.timelineEnabled !== false;
       if (n === 1) {
         titleEl.textContent = DATA.title;
         subHint.textContent = isLoveLetterMode(DATA.settings)
@@ -7818,22 +8556,43 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (imgEl) activeRenderer.setImage(imgEl);
       } else if (n === 2) {
         titleEl.textContent = DATA.settings.bouquetTitle || 'A 3D Bouquet of Code & Roses';
-        subHint.textContent = 'Butterfly weaving 3D Bouquet • Drag to spin';
+        subHint.textContent = 'Words morphing into blooming 3D Bouquet • Drag to spin';
         activeRenderer = new ThreeDCodeStageRenderer(canvas, {
           mode: 'bouquet',
           ambientHearts: DATA.settings.ambientHearts,
-          cinemaBloom: DATA.settings.cinemaBloom
+          cinemaBloom: DATA.settings.cinemaBloom,
+          skyLanterns: DATA.settings.skyLanterns !== false,
+          lanternTexts: DATA.settings.lanternTexts,
+          morphFrom: morphPts
         });
-        bNextAct.textContent = 'Next: Special Question →';
+        bNextAct.textContent = useTl ? 'Next: Our Story →' : 'Next: Ring Box →';
         storyBar.hidden = false;
-        if (DATA.settings.storyMode) startStoryTimer(6200, 3);
+        if (DATA.settings.storyMode) startStoryTimer(6800, useTl ? 3 : 4);
+      } else if (n === 3 && useTl) {
+        titleEl.textContent = 'আমাদের ছোট্ট গল্প';
+        subHint.textContent = '3 Polaroid Moments • Tap Next to open the ring box';
+        activeRenderer = new ThreeDCodeStageRenderer(canvas, {
+          mode: 'timeline',
+          ambientHearts: DATA.settings.ambientHearts,
+          cinemaBloom: DATA.settings.cinemaBloom,
+          skyLanterns: DATA.settings.skyLanterns !== false,
+          lanternTexts: DATA.settings.lanternTexts,
+          timelineCards: DATA.settings.timelineCards
+        });
+        bNextAct.textContent = 'Next: Open Ring Box →';
+        storyBar.hidden = false;
+        if (DATA.settings.storyMode) startStoryTimer(7200, 4);
       } else {
+        act = 4;
         titleEl.textContent = DATA.title;
-        subHint.textContent = 'Drag to spin 3D Ring';
+        subHint.textContent = 'Watch the velvet ring box open • Drag to spin';
         activeRenderer = new ThreeDCodeStageRenderer(canvas, {
           mode: 'proposal',
           ambientHearts: DATA.settings.ambientHearts,
-          cinemaBloom: DATA.settings.cinemaBloom
+          cinemaBloom: DATA.settings.cinemaBloom,
+          skyLanterns: DATA.settings.skyLanterns !== false,
+          lanternTexts: DATA.settings.lanternTexts,
+          ringBoxReveal: DATA.settings.ringBoxReveal !== false
         });
         propQ.textContent = DATA.settings.proposalQuestion || 'Will you be mine forever?';
         bYes.textContent = DATA.settings.proposalYesText || 'Yes, Forever ♥';
@@ -7868,7 +8627,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     };
     const armAudioUnlock = () => {
       clearUnlock();
-      const events = ['click', 'touchend', 'keydown'];
+      const events = ['click', 'touchend', 'pointerup', 'keydown'];
       const handler = async (e) => {
         if (e && e.target && e.target.closest && e.target.closest('#bSound')) return;
         if (!audio.playing && DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
@@ -7881,8 +8640,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           clearUnlock();
         }
       };
+      const retryAuto = () => {
+        if (!audio.playing && DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent' && !document.hidden) {
+          audio.play({ fromGesture: false }).then((ok) => { if (ok) { clearUnlock(); bSound.textContent = 'Mute'; } });
+        }
+      };
       events.forEach((ev) => window.addEventListener(ev, handler, { passive: true }));
-      unlockCleanup = () => events.forEach((ev) => window.removeEventListener(ev, handler));
+      document.addEventListener('visibilitychange', retryAuto);
+      window.addEventListener('pageshow', retryAuto);
+      unlockCleanup = () => {
+        events.forEach((ev) => window.removeEventListener(ev, handler));
+        document.removeEventListener('visibilitychange', retryAuto);
+        window.removeEventListener('pageshow', retryAuto);
+      };
     };
     img.onload = () => {
       imgEl = img;
@@ -7919,8 +8689,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       storyLastNow = performance.now();
       bPause.textContent = storyPaused ? 'Resume' : 'Pause';
     };
-    bNextAct.onclick = () => transitionToAct(act === 1 ? 2 : 3);
-    bBackAct.onclick = () => transitionToAct(act === 3 ? 2 : 1);
+    bNextAct.onclick = () => transitionToAct(act === 1 ? 2 : (act === 2 && DATA.settings.timelineEnabled !== false) ? 3 : 4);
+    bBackAct.onclick = () => transitionToAct(act === 4 ? (DATA.settings.timelineEnabled !== false ? 3 : 2) : (act === 3 ? 2 : 1));
     bReplayStory.onclick = () => transitionToAct(1);
     bYes.onclick = () => {
       if (activeRenderer && activeRenderer.triggerCelebration) activeRenderer.triggerCelebration();
@@ -8269,8 +9039,23 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }, 240);
       };
 
+      let viewerMorphPts = [];
+      let vHbTimer = 0;
+      const stopViewerHb = () => {
+        clearInterval(vHbTimer);
+        vHbTimer = 0;
+        const btn = $('vHeartHoldBtn');
+        btn.classList.remove('is-holding');
+        btn.style.setProperty('--hb-pct', '0%');
+        btn.textContent = 'Hold ♡';
+      };
+
       window.__mountViewerAct = function mountViewerAct(actNum, opts = {}) {
         stopViewerStoryTimer();
+        stopViewerHb();
+        if (actNum === 2 && viewerRenderer && settings.morphTransition !== false && typeof viewerRenderer.captureMorphParticles === 'function') {
+          viewerMorphPts = viewerRenderer.captureMorphParticles(300);
+        }
         viewerAct = actNum;
         viewerStoryPaused = false;
         $('vStoryPauseBtn').textContent = 'Pause';
@@ -8279,6 +9064,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('viewerView').classList.remove('has-story-next');
         $('viewerStoryControls').hidden = true;
         $('viewerStoryNextBtn').hidden = true;
+        $('vHeartHoldBtn').hidden = settings.heartbeatSync === false;
         $('viewerProposalOverlay').hidden = true;
         $('viewerProposalCelActions').hidden = true;
         $('vPrevActBtn').hidden = (actNum === 1);
@@ -8289,6 +9075,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           syncViewerHeartsBtn();
           return;
         }
+        const useTl = settings.timelineEnabled !== false;
         if (actNum === 1) {
           $('viewerTitleText').textContent = p.title || 'Untitled Portrait';
           $('viewerHintText').textContent = isLoveLetterMode(settings)
@@ -8309,25 +9096,49 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           viewerRenderer.setImage(img);
         } else if (actNum === 2) {
           $('viewerTitleText').textContent = settings.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
-          $('viewerHintText').textContent = 'Butterfly weaving 3D Bouquet • Drag to spin';
+          $('viewerHintText').textContent = 'Words morphing into blooming 3D Bouquet • Drag to spin';
           viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
             mode: 'bouquet',
             ambientHearts: settings.ambientHearts,
-            cinemaBloom: settings.cinemaBloom
+            cinemaBloom: settings.cinemaBloom,
+            skyLanterns: settings.skyLanterns !== false,
+            lanternTexts: settings.lanternTexts,
+            morphFrom: viewerMorphPts
           });
-          $('viewerStoryNextBtn').textContent = 'Next: Special Question →';
+          $('viewerStoryNextBtn').textContent = useTl ? 'Next: Our Story →' : 'Next: Ring Box →';
           $('viewerStoryNextBtn').hidden = false;
           $('viewerStoryControls').hidden = false;
           if (settings.storyMode) {
-            startViewerStoryTimer(6200, 3);
+            startViewerStoryTimer(6800, useTl ? 3 : 4);
+          }
+        } else if (actNum === 3 && useTl) {
+          $('viewerTitleText').textContent = 'আমাদের ছোট্ট গল্প';
+          $('viewerHintText').textContent = '3 Polaroid Moments • Tap Next to open the ring box';
+          viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
+            mode: 'timeline',
+            ambientHearts: settings.ambientHearts,
+            cinemaBloom: settings.cinemaBloom,
+            skyLanterns: settings.skyLanterns !== false,
+            lanternTexts: settings.lanternTexts,
+            timelineCards: settings.timelineCards
+          });
+          $('viewerStoryNextBtn').textContent = 'Next: Open Ring Box →';
+          $('viewerStoryNextBtn').hidden = false;
+          $('viewerStoryControls').hidden = false;
+          if (settings.storyMode) {
+            startViewerStoryTimer(7200, 4);
           }
         } else {
+          viewerAct = 4;
           $('viewerTitleText').textContent = p.title || 'Special Question';
-          $('viewerHintText').textContent = 'Drag to spin 3D Ring';
+          $('viewerHintText').textContent = 'Watch the velvet ring box open • Drag to spin';
           viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
             mode: 'proposal',
             ambientHearts: settings.ambientHearts,
-            cinemaBloom: settings.cinemaBloom
+            cinemaBloom: settings.cinemaBloom,
+            skyLanterns: settings.skyLanterns !== false,
+            lanternTexts: settings.lanternTexts,
+            ringBoxReveal: settings.ringBoxReveal !== false
           });
           $('viewerProposalQuestion').textContent = settings.proposalQuestion || 'Will you be mine forever?';
           $('viewerProposalYesBtn').textContent = settings.proposalYesText || 'Yes, Forever ♥';
@@ -8344,6 +9155,40 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         syncViewerHeartsBtn();
         scheduleViewerToolbarFade();
       };
+
+      const startViewerHb = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!settings.storyMode || settings.heartbeatSync === false) return;
+        stopViewerHb();
+        const btn = $('vHeartHoldBtn');
+        btn.classList.add('is-holding');
+        const t0 = performance.now();
+        let pulseTick = 0;
+        if (navigator.vibrate) try { navigator.vibrate([75, 65, 115]); } catch (_) {}
+        viewerAudio.playHeartbeatPulse();
+        vHbTimer = setInterval(() => {
+          const el = performance.now() - t0;
+          const pct = Math.min(100, (el / 1700) * 100);
+          btn.style.setProperty('--hb-pct', pct.toFixed(0) + '%');
+          if (el > (pulseTick + 1) * 760) {
+            pulseTick++;
+            if (navigator.vibrate) try { navigator.vibrate([75, 65, 115]); } catch (_) {}
+            viewerAudio.playHeartbeatPulse();
+          }
+          if (pct >= 100) {
+            stopViewerHb();
+            btn.textContent = 'My heart beats for you ♥';
+            const next = viewerAct === 1 ? 2 : (viewerAct === 2 && settings.timelineEnabled !== false) ? 3 : 4;
+            setTimeout(() => {
+              if (typeof window.__transitionViewerAct === 'function') window.__transitionViewerAct(next);
+            }, 340);
+          }
+        }, 40);
+      };
+      $('vHeartHoldBtn').onpointerdown = startViewerHb;
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+        $('vHeartHoldBtn')['on' + ev] = stopViewerHb;
+      });
 
       // ALWAYS show the living portrait IMMEDIATELY — never block behind a black screen or gate!
       window.__mountViewerAct(1);
@@ -8374,7 +9219,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             } else {
               $('vSoundBtn').textContent = 'Play Sound';
               $('tapSoundBtn').hidden = false;
-              const events = ['click', 'touchend', 'keydown'];
+              const events = ['click', 'touchend', 'pointerup', 'keydown'];
               const unlockNow = async (e) => {
                 if (e && e.target && e.target.closest && e.target.closest('#tapSoundBtn, #vSoundBtn')) return;
                 if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
@@ -8388,8 +9233,25 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
                   clearViewerAudioUnlock();
                 }
               };
+              const retryAuto = () => {
+                if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent' && !document.hidden) {
+                  viewerAudio.play({ fromGesture: false }).then((ok) => {
+                    if (ok) {
+                      clearViewerAudioUnlock();
+                      $('vSoundBtn').textContent = 'Mute';
+                      $('tapSoundBtn').hidden = true;
+                    }
+                  });
+                }
+              };
               events.forEach((ev) => window.addEventListener(ev, unlockNow, { passive: true }));
-              viewerAudioUnlockCleanup = () => events.forEach((ev) => window.removeEventListener(ev, unlockNow));
+              document.addEventListener('visibilitychange', retryAuto);
+              window.addEventListener('pageshow', retryAuto);
+              viewerAudioUnlockCleanup = () => {
+                events.forEach((ev) => window.removeEventListener(ev, unlockNow));
+                document.removeEventListener('visibilitychange', retryAuto);
+                window.removeEventListener('pageshow', retryAuto);
+              };
             }
           });
         };
@@ -8416,13 +9278,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     $('viewerStoryNextBtn').addEventListener('click', () => {
       if (typeof window.__transitionViewerAct === 'function') {
-        window.__transitionViewerAct(viewerAct === 1 ? 2 : 3);
+        const useTl = viewerActiveSettings && viewerActiveSettings.timelineEnabled !== false;
+        window.__transitionViewerAct(viewerAct === 1 ? 2 : (viewerAct === 2 && useTl) ? 3 : 4);
       }
     });
 
     $('vPrevActBtn').addEventListener('click', () => {
       if (typeof window.__transitionViewerAct === 'function') {
-        window.__transitionViewerAct(viewerAct === 3 ? 2 : 1);
+        const useTl = viewerActiveSettings && viewerActiveSettings.timelineEnabled !== false;
+        window.__transitionViewerAct(viewerAct === 4 ? (useTl ? 3 : 2) : (viewerAct === 3 ? 2 : 1));
       }
     });
 
@@ -8702,14 +9566,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
     }
 
+    let studioMorphPts = [];
     function switchStudioPreviewAct(actNum, { autoChain = false } = {}) {
       clearTimeout(studioStoryTimer);
       studioAutoStoryPlaying = Boolean(autoChain);
+      if (actNum === 2 && studioRenderer && studioState.settings.morphTransition !== false && typeof studioRenderer.captureMorphParticles === 'function') {
+        studioMorphPts = studioRenderer.captureMorphParticles(280);
+      }
       studioPreviewAct = actNum;
       $('stAct1Btn').classList.toggle('is-active', actNum === 1);
       $('stAct2Btn').classList.toggle('is-active', actNum === 2);
       $('stAct3Btn').classList.toggle('is-active', actNum === 3);
-      $('studioProposalPreview').hidden = actNum !== 3;
+      $('stAct4Btn').classList.toggle('is-active', actNum === 4);
+      $('studioProposalPreview').hidden = actNum !== 4;
 
       const sCan = $('studioCanvas');
       sCan.classList.add('is-fading');
@@ -8719,7 +9588,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           $('studioEmptyOverlay').hidden = Boolean(studioState.imageEl || studioState.videoEl);
           if (studioState.imageEl) {
             ensureStudioRenderer().setImage(studioState.imageEl);
-            $('studioModeBadge').textContent = 'Act 1: Portrait Preview';
+            $('studioModeBadge').textContent = 'Act 1: Love Letter Portrait';
           }
         } else {
           if (studioRenderer) {
@@ -8728,20 +9597,38 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
           studioTypewriter.clear();
           $('studioEmptyOverlay').hidden = true;
-          $('studioModeBadge').textContent = actNum === 2 ? 'Act 2: Butterfly & 3D Bouquet' : 'Act 3: 3D Ring & Proposal';
+          const modeName = actNum === 2 ? 'bouquet' : actNum === 3 ? 'timeline' : 'proposal';
+          $('studioModeBadge').textContent = actNum === 2
+            ? 'Act 2: Morph, Lanterns & Bouquet'
+            : actNum === 3
+              ? 'Act 3: 3-Card Story Timeline'
+              : 'Act 4: 3D Ring Box & Proposal';
           studio3DRenderer = new ThreeDCodeStageRenderer(sCan, {
-            mode: actNum === 2 ? 'bouquet' : 'proposal',
+            mode: modeName,
             ambientHearts: studioState.settings.ambientHearts,
-            cinemaBloom: studioState.settings.cinemaBloom
+            cinemaBloom: studioState.settings.cinemaBloom,
+            skyLanterns: studioState.settings.skyLanterns !== false,
+            lanternTexts: studioState.settings.lanternTexts,
+            timelineCards: studioState.settings.timelineCards,
+            ringBoxReveal: studioState.settings.ringBoxReveal !== false,
+            morphFrom: actNum === 2 ? studioMorphPts : []
           });
           if (actNum === 2 && studioAutoStoryPlaying && studioState.settings.storyMode) {
+            const nextAct = studioState.settings.timelineEnabled !== false ? 3 : 4;
             studioStoryTimer = setTimeout(() => {
               if (studioAutoStoryPlaying && studioPreviewAct === 2 && studioState.settings.storyMode) {
-                switchStudioPreviewAct(3, { autoChain: true });
+                switchStudioPreviewAct(nextAct, { autoChain: true });
               }
-            }, 6200);
+            }, 6800);
           }
-          if (actNum === 3) {
+          if (actNum === 3 && studioAutoStoryPlaying && studioState.settings.storyMode) {
+            studioStoryTimer = setTimeout(() => {
+              if (studioAutoStoryPlaying && studioPreviewAct === 3 && studioState.settings.storyMode) {
+                switchStudioPreviewAct(4, { autoChain: true });
+              }
+            }, 7200);
+          }
+          if (actNum === 4) {
             studioAutoStoryPlaying = false;
             $('studioProposalQuestion').textContent = studioState.settings.proposalQuestion || 'Will you be mine forever?';
             $('studioProposalYesBtn').textContent = studioState.settings.proposalYesText || 'Yes, Forever ♥';
@@ -8807,6 +9694,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stProposalYesInput').value = s.proposalYesText || 'Yes, Forever ♥';
       $('stProposalNoInput').value = s.proposalNoText || 'Not Yet';
       $('stProposalCelebrateInput').value = s.proposalCelebrateText || 'You just made my whole universe bloom. I Love You Forever!';
+      $('stMorphChk').checked = Boolean(s.morphTransition ?? true);
+      $('stConstellationChk').checked = Boolean(s.constellation ?? true);
+      $('stConstellationInput').value = s.constellationInitials || '';
+      $('stLyricsChk').checked = Boolean(s.lyricSubtitles ?? true);
+      $('stLyricLinesInput').value = s.lyricLines || '';
+      $('stHeartbeatChk').checked = Boolean(s.heartbeatSync ?? true);
+      $('stLanternsChk').checked = Boolean(s.skyLanterns ?? true);
+      $('stLanternTextsInput').value = s.lanternTexts || 'তোমার হাসি, প্রথম দেখা, চিরকাল, Forever, My Home';
+      const tlCards = Array.isArray(s.timelineCards) ? s.timelineCards : [];
+      $('stTimelineChk').checked = Boolean(s.timelineEnabled ?? true);
+      $('stTimelineFieldsWrap').hidden = !(s.timelineEnabled ?? true);
+      $('stTimeline1Input').value = tlCards[0] || 'প্রথম দেখা — যে মুহূর্তে সব বদলে গেল';
+      $('stTimeline2Input').value = tlCards[1] || 'প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি';
+      $('stTimeline3Input').value = tlCards[2] || 'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?';
+      $('stRingBoxChk').checked = Boolean(s.ringBoxReveal ?? true);
     }
 
     function resetStudioToNewPortrait() {
@@ -9382,7 +10284,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           studioTypewriter.start(preset.typewriterNote);
         }
       }
-      if (studioPreviewAct === 3) {
+      if (studioPreviewAct === 4) {
         $('studioProposalQuestion').textContent = preset.question;
         $('studioProposalYesBtn').textContent = preset.yesText;
       }
@@ -9429,11 +10331,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       studioState.settings.proposalMode = 'manual';
       $('stProposalModeSelect').value = 'manual';
       studioState.settings.proposalQuestion = e.target.value;
-      if (studioPreviewAct === 3) $('studioProposalQuestion').textContent = e.target.value;
+      if (studioPreviewAct === 4) $('studioProposalQuestion').textContent = e.target.value;
     });
     $('stProposalYesInput').addEventListener('input', (e) => {
       studioState.settings.proposalYesText = e.target.value;
-      if (studioPreviewAct === 3) $('studioProposalYesBtn').textContent = e.target.value || 'Yes, Forever ♥';
+      if (studioPreviewAct === 4) $('studioProposalYesBtn').textContent = e.target.value || 'Yes, Forever ♥';
     });
     $('stProposalNoInput').addEventListener('input', (e) => {
       studioState.settings.proposalNoText = e.target.value;
@@ -9445,6 +10347,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     $('stAct1Btn').addEventListener('click', () => switchStudioPreviewAct(1));
     $('stAct2Btn').addEventListener('click', () => switchStudioPreviewAct(2));
     $('stAct3Btn').addEventListener('click', () => switchStudioPreviewAct(3));
+    $('stAct4Btn').addEventListener('click', () => switchStudioPreviewAct(4));
+
+    $('stMorphChk').addEventListener('change', (e) => { studioState.settings.morphTransition = e.target.checked; });
+    $('stConstellationChk').addEventListener('change', (e) => updateStudioSetting({ constellation: e.target.checked }, { rebuild: false }));
+    $('stConstellationInput').addEventListener('input', (e) => updateStudioSetting({ constellationInitials: e.target.value }, { rebuild: false }));
+    $('stLyricsChk').addEventListener('change', (e) => updateStudioSetting({ lyricSubtitles: e.target.checked }, { rebuild: false }));
+    $('stLyricLinesInput').addEventListener('input', (e) => updateStudioSetting({ lyricLines: e.target.value }, { rebuild: false }));
+    $('stHeartbeatChk').addEventListener('change', (e) => { studioState.settings.heartbeatSync = e.target.checked; });
+    $('stLanternsChk').addEventListener('change', (e) => { studioState.settings.skyLanterns = e.target.checked; });
+    $('stLanternTextsInput').addEventListener('input', (e) => { studioState.settings.lanternTexts = e.target.value; });
+    $('stTimelineChk').addEventListener('change', (e) => {
+      studioState.settings.timelineEnabled = e.target.checked;
+      $('stTimelineFieldsWrap').hidden = !e.target.checked;
+    });
+    const syncTimelineInputs = () => {
+      studioState.settings.timelineCards = [
+        $('stTimeline1Input').value.trim(),
+        $('stTimeline2Input').value.trim(),
+        $('stTimeline3Input').value.trim()
+      ].filter(Boolean);
+    };
+    ['stTimeline1Input', 'stTimeline2Input', 'stTimeline3Input'].forEach((id) => {
+      $(id).addEventListener('input', syncTimelineInputs);
+    });
+    $('stRingBoxChk').addEventListener('change', (e) => { studioState.settings.ringBoxReveal = e.target.checked; });
     $('stPlayStoryBtn').addEventListener('click', () => {
       if (!studioState.imageEl) {
         showToast('Upload or capture a portrait photo first.');
