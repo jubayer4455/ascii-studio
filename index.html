@@ -7,6 +7,16 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="ASCII Studio — Living Colored ASCII Art Portrait Studio with private unlisted shareable links." />
   <meta name="theme-color" content="#000000" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ASCII Studio — A Special Living Portrait For You" />
+  <meta property="og:description" content="Tap to open a private animated portrait, 3D rose bouquet, and music." />
+  <meta property="og:image" content="https://jubayer4455.github.io/ascii-studio/assets/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ASCII Studio — A Special Living Portrait For You" />
+  <meta name="twitter:description" content="Tap to open a private animated portrait, 3D rose bouquet, and music." />
+  <meta name="twitter:image" content="https://jubayer4455.github.io/ascii-studio/assets/og-preview.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" />
@@ -333,6 +343,12 @@
       display: block;
       touch-action: none;
       cursor: crosshair;
+      transition: opacity 0.34s ease;
+    }
+
+    #viewerCanvas.is-fading,
+    #studioCanvas.is-fading {
+      opacity: 0;
     }
 
     .viewer-top-meta {
@@ -419,7 +435,7 @@
     }
 
     #viewerView.has-story-next .typewriter-wrap {
-      bottom: 132px;
+      bottom: 140px;
     }
 
     #viewerView.toolbar-hidden .typewriter-wrap {
@@ -427,7 +443,7 @@
     }
 
     #viewerView.toolbar-hidden.has-story-next .typewriter-wrap {
-      bottom: 76px;
+      bottom: 88px;
     }
 
     .tw-cursor {
@@ -684,6 +700,7 @@
       display: block;
       touch-action: none;
       cursor: crosshair;
+      transition: opacity 0.3s ease;
     }
 
     .studio-empty-overlay {
@@ -1089,13 +1106,34 @@
     }
 
     /* ==================== 3-ACT ROMANTIC STORY & PROPOSAL UI ==================== */
-    .story-next-pill {
+    .story-controls-bar {
       position: fixed;
       left: 50%;
-      bottom: 78px;
+      bottom: 74px;
       transform: translateX(-50%);
       z-index: 6;
-      padding: 10px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: min(360px, 92vw);
+      transition: bottom 0.3s ease;
+    }
+
+    #viewerView.toolbar-hidden .story-controls-bar {
+      bottom: 22px;
+    }
+
+    .story-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .story-next-pill {
+      padding: 9px 20px;
       border-radius: 999px;
       background: rgba(245, 245, 247, 0.94);
       color: #000000;
@@ -1104,16 +1142,40 @@
       font-weight: 600;
       letter-spacing: 0.02em;
       box-shadow: 0 10px 34px rgba(255, 255, 255, 0.18), 0 10px 28px rgba(0, 0, 0, 0.85);
-      transition: bottom 0.3s ease, transform 0.16s ease, background 0.18s ease;
+      transition: transform 0.16s ease, background 0.18s ease;
     }
 
     .story-next-pill:hover:not(:disabled) {
       background: #ffffff;
-      transform: translateX(-50%) translateY(-1px);
+      transform: translateY(-1px);
     }
 
-    #viewerView.toolbar-hidden .story-next-pill {
-      bottom: 24px;
+    .story-pause-pill {
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(14, 14, 20, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #f5f5f7;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .story-progress-track {
+      width: min(260px, 72vw);
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .story-progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff8fab, #ffe5ec, #ffffff);
+      transition: width 0.08s linear;
     }
 
     .proposal-overlay {
@@ -1146,14 +1208,18 @@
     }
 
     .proposal-actions {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
       flex-wrap: wrap;
+      min-height: 42px;
     }
 
     .proposal-no-btn {
+      position: relative;
+      z-index: 2;
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
     }
 
@@ -1173,9 +1239,9 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(0, 0, 0, 0.84);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: radial-gradient(circle at 50% 45%, rgba(255, 115, 155, 0.12), rgba(0, 0, 0, 0.62) 55%, rgba(0, 0, 0, 0.82) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .gift-gate-card {
@@ -1323,7 +1389,15 @@
       <span id="viewerTypewriterText"></span><span class="tw-cursor" id="viewerTypewriterCursor">|</span>
     </div>
 
-    <button type="button" id="viewerStoryNextBtn" class="story-next-pill" hidden>Next: 3D Flowers Bouquet &rarr;</button>
+    <div class="story-controls-bar" id="viewerStoryControls" hidden>
+      <div class="story-controls-row">
+        <button type="button" id="vStoryPauseBtn" class="story-pause-pill" title="Pause or resume auto-transition">Pause</button>
+        <button type="button" id="viewerStoryNextBtn" class="story-next-pill" hidden>Next: 3D Flowers Bouquet &rarr;</button>
+      </div>
+      <div class="story-progress-track" id="viewerStoryProgressTrack" aria-hidden="true" hidden>
+        <div class="story-progress-fill" id="viewerStoryProgressFill"></div>
+      </div>
+    </div>
 
     <div class="proposal-overlay glass-panel" id="viewerProposalOverlay" hidden>
       <div class="proposal-question" id="viewerProposalQuestion"></div>
@@ -1332,13 +1406,16 @@
         <button type="button" class="btn-pill proposal-no-btn" id="viewerProposalNoBtn">Think Again</button>
       </div>
       <div class="proposal-celebration" id="viewerProposalCelebration" hidden></div>
+      <div id="viewerProposalCelActions" hidden style="display:flex;justify-content:center;gap:8px;margin-top:2px;">
+        <button type="button" class="btn-pill" id="viewerReplayStoryBtn" style="font-size:12px;padding:6px 14px;">Replay Story &#8634;</button>
+      </div>
     </div>
 
     <div class="gift-gate-overlay" id="viewerGiftGate" hidden>
       <div class="gift-gate-card glass-panel">
         <div class="gift-gate-heart" aria-hidden="true">&#9825;</div>
         <h2 id="viewerGiftTitle" style="font-family:var(--ui-text);font-size:18px;font-weight:600;">A Special Surprise For You</h2>
-        <p style="font-size:13px;color:var(--text-soft);line-height:1.5;">Tap below to reveal the living portrait and start the background music.</p>
+        <p style="font-family:var(--ui-text);font-size:13.5px;color:var(--text-soft);line-height:1.55;">তোমার জন্য একটা ছোট্ট সারপ্রাইজ — ট্যাপ করে পোর্ট্রেট ও গান শুরু করো।</p>
         <button type="button" class="btn-primary btn-pill" id="viewerGiftOpenBtn" style="padding:10px 26px;font-size:14px;">Open Gift &amp; Play Music &hearts;</button>
       </div>
     </div>
@@ -1509,6 +1586,9 @@
                 <button type="button" class="btn-pill proposal-no-btn" id="studioProposalNoBtn">Not Yet</button>
               </div>
               <div class="proposal-celebration" id="studioProposalCelebration" hidden></div>
+              <div id="studioProposalCelActions" hidden style="display:flex;justify-content:center;gap:8px;margin-top:2px;">
+                <button type="button" class="btn-pill" id="studioReplayStoryBtn" style="font-size:12px;padding:6px 14px;">Replay Story &#8634;</button>
+              </div>
             </div>
           </div>
 
@@ -1749,7 +1829,7 @@
 
             <label class="check-row">
               <input type="checkbox" id="stFlyawaysChk" checked />
-              <span>Sub-pixel Flyaway Hair Wisps &amp; 60px Soft Edge Feather</span>
+              <span>Sub-pixel Flyaway Hair Wisps &amp; Crisp Edge Feather (Face Protected)</span>
             </label>
 
             <label class="check-row">
@@ -1835,6 +1915,14 @@
             </label>
 
             <div id="stStoryFieldsWrap" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="field">
+                <label class="field-label" for="stStoryHoldRange">
+                  <span>Portrait Hold Before Bouquet</span>
+                  <span class="field-val" id="stStoryHoldVal">4.8s</span>
+                </label>
+                <input id="stStoryHoldRange" type="range" min="2" max="12" step="0.5" value="4.8" />
+              </div>
+
               <div class="field-row">
                 <div class="field">
                   <label class="field-label" for="stProposalModeSelect">Proposal Message Mode</label>
@@ -2428,15 +2516,19 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.mediaNode = null;
         this.preset = 'romantic';
         this.customUrl = '';
+        this.audioBaseUrl = '';
         this.playing = false;
         this.stepIdx = 0;
         this.smoothLevel = 0;
         this.fallbackPhase = 0;
       }
 
-      configure(preset, customUrl) {
+      configure(preset, customUrl, audioBaseUrl) {
         const nextPreset = preset || 'romantic';
         const nextUrl = safeHttpUrl(customUrl || '');
+        if (typeof audioBaseUrl === 'string' && audioBaseUrl.trim()) {
+          this.audioBaseUrl = audioBaseUrl.trim().replace(/\/+$/, '') + '/';
+        }
         const changed = nextPreset !== this.preset || nextUrl !== this.customUrl;
         this.preset = nextPreset;
         this.customUrl = nextUrl;
@@ -2480,14 +2572,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
 
         if (this.preset === 'custom' || this.preset === 'romantic' || this.preset === 'romantic2') {
+          const fallbackBase = 'https://jubayer4455.github.io/ascii-studio/assets/';
+          const base = this.audioBaseUrl
+            ? this.audioBaseUrl
+            : (window.location.protocol === 'file:' ? fallbackBase : './assets/');
           const srcUrl = this.preset === 'romantic'
-            ? (window.location.protocol === 'file:'
-              ? 'https://jubayer4455.github.io/ascii-studio/assets/bg-song.mp3'
-              : './assets/bg-song.mp3')
+            ? base + 'bg-song.mp3'
             : this.preset === 'romantic2'
-              ? (window.location.protocol === 'file:'
-                ? 'https://jubayer4455.github.io/ascii-studio/assets/bg-song-2.mp3'
-                : './assets/bg-song-2.mp3')
+              ? base + 'bg-song-2.mp3'
               : this.customUrl;
           if (!srcUrl) return false;
           try {
@@ -2720,6 +2812,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         audioPulse: true,
         landmarks: null,
         storyMode: true,
+        storyHoldSec: 4.8,
         proposalMode: 'auto',
         bouquetTitle: 'A 3D Bouquet of Code & Roses for You',
         proposalQuestion: 'Every character here says I Love You.\nWill you be mine forever?',
@@ -2893,6 +2986,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.offSampleCtx = this.offSample.getContext('2d', { willReadFrequently: true });
         this.bloomCanvas = document.createElement('canvas');
         this.bloomCtx = this.bloomCanvas.getContext('2d');
+        this.bloomSmall = document.createElement('canvas');
+        this.bloomSmallCtx = this.bloomSmall.getContext('2d');
+        this.ambientOnly = Boolean(opts.ambientOnly);
 
         this.initAmbientHearts(26);
         if (!this.manualClock) {
@@ -3135,7 +3231,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const mode = this.opts.charMode || 'classic';
         const ramp = this.getRamp();
         const boosted = Math.max(0, Math.min(1, lum * (this.opts.brightness || 1.15)));
-        const ink = Math.max(0, Math.min(1, Math.pow(boosted, 0.86) * (0.45 + 0.55 * fade)));
+        // Never crush luminance/contrast at cutout edges (face clarity protection)
+        const ink = Math.max(0, Math.min(1, Math.pow(boosted, 0.86) * (0.84 + 0.16 * fade)));
 
         let ch = ' ';
         if (wispChar) {
@@ -3154,7 +3251,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         const theme = this.opts.theme || 'truecolor';
         const solidGlyphMode = mode === 'custom' || mode === 'binary';
-        const floorVal = solidGlyphMode ? 20 : 70;
+        const floorVal = solidGlyphMode ? 40 : 74;
         const val = floorVal + ink * (255 - floorVal);
         let cr = R, cg = G, cb = B;
 
@@ -3165,7 +3262,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           let sg = grey + (G - grey) * sat;
           let sb = grey + (B - grey) * sat;
           const m = Math.max(sr, sg, sb, 1);
-          const tcFloor = solidGlyphMode ? 24 : 88;
+          const tcFloor = solidGlyphMode ? 44 : 88;
           const scale = (tcFloor + ink * (255 - tcFloor)) / m;
           cr = Math.max(0, Math.min(255, sr * scale)) | 0;
           cg = Math.max(0, Math.min(255, sg * scale)) | 0;
@@ -3315,7 +3412,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         // Stack-based edge flood-fill background removal sampled from top-left, top-center, top-right corners + PNG alpha
         const bgMask = new Uint8Array(this.cols * this.rows);
         for (let i = 0; i < this.cols * this.rows; i++) {
-          if (px[i * 4 + 3] < 115) bgMask[i] = 1;
+          if (px[i * 4 + 3] < 70) bgMask[i] = 1;
         }
 
         if (this.opts.removeBg) {
@@ -3332,7 +3429,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ];
 
           const matchesBg = (idx4) => {
-            if (px[idx4 + 3] < 115) return true;
+            if (px[idx4 + 3] < 70) return true;
             const r = px[idx4], g = px[idx4 + 1], b = px[idx4 + 2];
             for (let s = 0; s < seeds.length; s++) {
               const dr = r - seeds[s][0], dg = g - seeds[s][1], db = b - seeds[s][2];
@@ -3410,30 +3507,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const pHi = fgSamples.length > 16 ? fgSamples[Math.floor(fgSamples.length * 0.97)] : 1;
         const pSpan = Math.max(0.22, pHi - pLo);
 
-        // ~60px BFS Soft Edge Feathering
-        const featherCells = this.opts.flyaways ? Math.max(2, Math.round(52 / Math.max(4, this.cellH))) : 1;
-        const distMap = new Float32Array(this.cols * this.rows).fill(featherCells);
-        if (this.opts.flyaways) {
+        // Tight, crisp BFS Edge Feathering ONLY at true removed-background edges (never eats into face!)
+        const hasRemovedBg = this.opts.removeBg || this.hasAlphaCutout(px);
+        const featherCells = (this.opts.flyaways && hasRemovedBg)
+          ? Math.max(1, Math.min(2, Math.round(10 / Math.max(4, this.cellH))))
+          : 0;
+        const distMap = new Float32Array(this.cols * this.rows).fill(featherCells + 1);
+        if (featherCells > 0) {
           const queue = [];
-          for (let r = 0; r < this.rows; r++) {
-            for (let c = 0; c < this.cols; c++) {
-              const i = r * this.cols + c;
-              if (bgMask[i]) {
-                distMap[i] = 0;
-                queue.push(i);
-              } else {
-                const borderDist = Math.min(c + 1, this.cols - c, r + 1);
-                if (borderDist < featherCells) {
-                  distMap[i] = borderDist;
-                  queue.push(i);
-                }
-              }
+          for (let i = 0; i < this.cols * this.rows; i++) {
+            if (bgMask[i]) {
+              distMap[i] = 0;
+              queue.push(i);
             }
           }
           for (let q = 0; q < queue.length; q++) {
             const i = queue[q];
             const d = distMap[i] + 1;
-            if (d >= featherCells) continue;
+            if (d > featherCells) continue;
             const c = i % this.cols, r = (i / this.cols) | 0;
             const neighbors = [
               c > 0 ? i - 1 : -1,
@@ -3451,12 +3542,48 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
         }
 
+        // Auto-estimate foreground head/face bounds when AI landmarks are absent
         const lm = this.opts.landmarks || {};
-        const face = lm.face || { x: 0.5, y: 0.36, w: 0.21, h: 0.27 };
+        let face = lm.face || null;
+        if (!face) {
+          let minR = this.rows, maxR = 0;
+          for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+              if (!bgMask[r * this.cols + c]) {
+                if (r < minR) minR = r;
+                if (r > maxR) maxR = r;
+              }
+            }
+          }
+          if (hasRemovedBg && maxR > minR + 8) {
+            const subjH = maxR - minR;
+            const headTop = minR + subjH * 0.04;
+            const headBot = minR + subjH * 0.44;
+            let hSumX = 0, hCnt = 0, hMinC = this.cols, hMaxC = 0;
+            for (let r = Math.floor(headTop); r <= Math.min(this.rows - 1, Math.ceil(headBot)); r++) {
+              for (let c = 0; c < this.cols; c++) {
+                if (!bgMask[r * this.cols + c]) {
+                  hSumX += c; hCnt++;
+                  if (c < hMinC) hMinC = c;
+                  if (c > hMaxC) hMaxC = c;
+                }
+              }
+            }
+            if (hCnt > 10) {
+              face = {
+                x: (hSumX / hCnt) / this.cols,
+                y: (minR + subjH * 0.25) / this.rows,
+                w: Math.max(0.16, Math.min(0.38, ((hMaxC - hMinC) * 0.42) / this.cols)),
+                h: Math.max(0.18, Math.min(0.36, (subjH * 0.22) / this.rows))
+              };
+            }
+          }
+          if (!face) face = { x: 0.5, y: 0.36, w: 0.22, h: 0.27 };
+        }
         const fcx = face.x * this.cols;
         const fcy = face.y * this.rows;
-        const fw = Math.max(0.1, face.w || 0.21) * this.cols;
-        const fh = Math.max(0.12, face.h || 0.27) * this.rows;
+        const fw = Math.max(0.12, face.w || 0.22) * this.cols;
+        const fh = Math.max(0.14, face.h || 0.27) * this.rows;
         const chinRow = fcy + fh * 0.95;
 
         const allowMicroFace = Boolean(this.opts.hdFace) && this.cols <= 165;
@@ -3470,11 +3597,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             const idx = r * this.cols + c;
             if (bgMask[idx]) continue;
 
-            const fade = this.opts.flyaways
-              ? Math.max(0.18, this.smoothstep(0, featherCells, distMap[idx]))
-              : 1;
-
             const fd = Math.hypot((c - fcx) / fw, (r - fcy) / fh);
+
+            // Protect the entire face, ears, cheeks, forehead, jawline & upper neck from ANY edge fade!
+            const inFaceProtect = fd < 1.25 || (r >= fcy && r < chinRow + fh * 0.75 && Math.abs(c - fcx) < fw * 0.95);
+            const fade = (featherCells > 0 && !inFaceProtect)
+              ? (0.62 + 0.38 * this.smoothstep(0, featherCells + 0.4, distMap[idx]))
+              : 1;
 
             // Protect central torso cone below chin so dark clothing breathes rather than blowing like hair
             const inTorsoCone = r > chinRow && Math.abs(c - fcx) < fw * (1.15 + ((r - chinRow) / this.rows) * 2.1);
@@ -3490,21 +3619,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             if (arr.delay + 1.15 > maxArrivalEnd) maxArrivalEnd = arr.delay + 1.15;
 
             const windSide = this.smoothstep(face.x - 0.08, face.x + 0.28, c / this.cols);
-            const strandActive = this.hash(strand, 4) > 0.72 || (fade < 0.88 && this.hash(strand, 5) > 0.38);
+            const strandActive = this.hash(strand, 4) > 0.72 || (fade < 0.92 && this.hash(strand, 5) > 0.38);
             const sAmp = isHair
               ? (strandActive ? (0.55 + this.hash(strand, 3) * 0.9) * (0.35 + 0.65 * windSide) : 0.1)
               : 0;
 
-            // Live Dual-Density HD Face Focus: emit 2x2 live micro-cells inside face oval!
-            if (allowMicroFace && fd < 0.96) {
-              const subFade = fade * (fd > 0.78 ? 1 : 1);
+            // Live Dual-Density HD Face Focus: emit 2x2 live micro-cells inside face oval at FULL crispness!
+            if (allowMicroFace && fd < 0.98) {
+              const subFade = 1;
               let repCell = null;
               for (let sy = 0; sy < 2; sy++) {
                 for (let sx = 0; sx < 2; sx++) {
                   const sc = c * 2 + sx;
                   const sr = r * 2 + sy;
                   const si = (sr * subCols + sc) * 4;
-                  if (subPx[si + 3] < 115) continue;
+                  if (subPx[si + 3] < 70) continue;
                   const sR = subPx[si], sG = subPx[si + 1], sB = subPx[si + 2];
                   const sBase = (0.299 * sR + 0.587 * sG + 0.114 * sB) / 255;
                   const sLum = Math.max(0, Math.min(1, sBase + (sBase - rawLum[idx]) * (detailBoost * 0.85)));
@@ -3821,7 +3950,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const targetPeek = this.peekActive ? 1 : 0;
         this.peekAlpha += (targetPeek - this.peekAlpha) * (1 - Math.exp(-11 * dt));
 
-        if (!this.cells.length) {
+        if (!this.cells.length || this.ambientOnly) {
           if (this.opts.ambientHearts) {
             this.drawAmbientHearts(t, 0);
           }
@@ -4195,23 +4324,32 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         ctx.restore();
 
-        // Cinema Glow Bloom (1/3 live pass, fast 1/5 bilinear pass during offscreen video export)
+        // Fast 2-stage Bilinear Cinema Glow Bloom (zero ctx.filter -> smooth 60fps on Android/iOS Safari!)
         if (this.opts.cinemaBloom && this.peekAlpha < 0.85) {
-          const div = this.manualClock ? 5 : 3;
-          const bw = Math.max(48, Math.ceil(W / div));
-          const bh = Math.max(48, Math.ceil(H / div));
+          const bw = Math.max(48, Math.ceil(W / 4));
+          const bh = Math.max(48, Math.ceil(H / 4));
           if (this.bloomCanvas.width !== bw || this.bloomCanvas.height !== bh) {
             this.bloomCanvas.width = bw;
             this.bloomCanvas.height = bh;
           }
+          const sw = Math.max(24, Math.ceil(bw / 2));
+          const sh = Math.max(24, Math.ceil(bh / 2));
+          if (this.bloomSmall.width !== sw || this.bloomSmall.height !== sh) {
+            this.bloomSmall.width = sw;
+            this.bloomSmall.height = sh;
+          }
           this.bloomCtx.clearRect(0, 0, bw, bh);
           this.bloomCtx.imageSmoothingEnabled = true;
           this.bloomCtx.drawImage(this.canvas, 0, 0, this.canvas.width, this.canvas.height, 0, 0, bw, bh);
+          this.bloomSmallCtx.clearRect(0, 0, sw, sh);
+          this.bloomSmallCtx.imageSmoothingEnabled = true;
+          this.bloomSmallCtx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, sw, sh);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = (0.36 + audioBoost * 0.22) * (1 - this.peekAlpha);
-          if (!this.manualClock && 'filter' in ctx) ctx.filter = 'blur(5px)';
           ctx.imageSmoothingEnabled = true;
+          ctx.globalAlpha = (0.28 + audioBoost * 0.16) * (1 - this.peekAlpha);
+          ctx.drawImage(this.bloomSmall, 0, 0, sw, sh, 0, 0, W, H);
+          ctx.globalAlpha = (0.12 + audioBoost * 0.08) * (1 - this.peekAlpha);
           ctx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, W, H);
           ctx.restore();
         }
@@ -4308,8 +4446,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.dpr = 1;
         this.bloomCanvas = document.createElement('canvas');
         this.bloomCtx = this.bloomCanvas.getContext('2d');
+        this.bloomSmall = document.createElement('canvas');
+        this.bloomSmallCtx = this.bloomSmall.getContext('2d');
 
         this.points = [];
+        this.rings = [];
+        this.confetti = [];
+        this.petals = Array.from({ length: 26 }, (_, i) => ({
+          x: Math.random(),
+          y: Math.random(),
+          size: 5.5 + Math.random() * 6.5,
+          speedY: 0.045 + Math.random() * 0.06,
+          swayAmp: 16 + Math.random() * 28,
+          swayFreq: 0.8 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          spin: 0.6 + Math.random() * 1.4,
+          color: i % 5 === 0 ? '#ffd97d' : (i % 2 === 0 ? '#ff5d8f' : '#ffb3c6'),
+          alpha: 0.45 + Math.random() * 0.42
+        }));
         this.ambientHeartPool = Array.from({ length: 24 }, () => ({
           x: Math.random(),
           y: Math.random(),
@@ -4341,6 +4495,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           this.mode = mode;
           this.celebrating = false;
           this.burstHearts.length = 0;
+          if (this.rings) this.rings.length = 0;
+          if (this.confetti) this.confetti.length = 0;
           this.startTime = performance.now();
           this.buildGeometry();
         }
@@ -4359,12 +4515,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.celebrateStart = (performance.now() - this.startTime) / 1000;
         const W = this.viewW || 800;
         const H = this.viewH || 600;
+        this.rings.push(
+          { x: W * 0.5, y: H * 0.42, r: 16, maxR: Math.max(W, H) * 0.62, age: 0, life: 1.4, color: '#ffffff' },
+          { x: W * 0.5, y: H * 0.42, r: 6, maxR: Math.max(W, H) * 0.48, age: -0.18, life: 1.5, color: '#ff8fab' }
+        );
         for (let i = 0; i < 48; i++) {
           const ang = Math.random() * Math.PI * 2;
           const spd = 65 + Math.random() * 220;
           this.burstHearts.push({
             x: W * 0.5 + (Math.random() - 0.5) * 40,
-            y: H * 0.45 + (Math.random() - 0.5) * 30,
+            y: H * 0.42 + (Math.random() - 0.5) * 30,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd - 90,
             size: 9 + Math.random() * 15,
@@ -4372,6 +4532,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             vrot: (Math.random() - 0.5) * 2.2,
             age: 0,
             life: 2.2 + Math.random() * 1.8
+          });
+        }
+        const pal = ['#ff5d8f', '#ffb3c6', '#ffd97d', '#ffffff', '#c77dff'];
+        for (let i = 0; i < 52; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 90 + Math.random() * 280;
+          this.confetti.push({
+            x: W * 0.5 + (Math.random() - 0.5) * 30,
+            y: H * 0.42 + (Math.random() - 0.5) * 20,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 120,
+            w: 5 + Math.random() * 6,
+            h: 3 + Math.random() * 4,
+            rot: Math.random() * 6.28,
+            vrot: (Math.random() - 0.5) * 7,
+            color: pal[i % pal.length],
+            age: 0,
+            life: 2.4 + Math.random() * 1.6
           });
         }
       }
@@ -4442,6 +4620,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const wrapAppear = Math.min(1, t / 1.1);
         const waist = proj(0, 42, 0);
         const bottom = proj(0, 148, 0);
+
+        // Soft warm-rose ambient rim glow behind the bouquet
+        ctx.save();
+        const bGlow = ctx.createRadialGradient(cx, cy - 30 * scaleBase, 10, cx, cy - 20 * scaleBase, 185 * scaleBase);
+        bGlow.addColorStop(0, `rgba(255, 110, 155, ${0.22 * wrapAppear + audioBoost * 0.08})`);
+        bGlow.addColorStop(0.55, `rgba(200, 60, 110, ${0.09 * wrapAppear})`);
+        bGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 20 * scaleBase, 185 * scaleBase, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // 1. Stems & 3D leaves emerging as bouquet forms
         if (wrapAppear > 0.05) {
@@ -4952,22 +5142,59 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
         ctx.globalAlpha = 1;
 
-        // Cinema Glow Bloom
+        // Fast 2-stage Bilinear Cinema Glow Bloom (zero ctx.filter -> smooth 60fps on mobile!)
         if (this.cinemaBloom) {
-          const bw = Math.max(64, Math.ceil(W / 3));
-          const bh = Math.max(64, Math.ceil(H / 3));
+          const bw = Math.max(48, Math.ceil(W / 4));
+          const bh = Math.max(48, Math.ceil(H / 4));
           if (this.bloomCanvas.width !== bw || this.bloomCanvas.height !== bh) {
             this.bloomCanvas.width = bw;
             this.bloomCanvas.height = bh;
           }
+          const sw = Math.max(24, Math.ceil(bw / 2));
+          const sh = Math.max(24, Math.ceil(bh / 2));
+          if (this.bloomSmall.width !== sw || this.bloomSmall.height !== sh) {
+            this.bloomSmall.width = sw;
+            this.bloomSmall.height = sh;
+          }
           this.bloomCtx.clearRect(0, 0, bw, bh);
+          this.bloomCtx.imageSmoothingEnabled = true;
           this.bloomCtx.drawImage(this.canvas, 0, 0, this.canvas.width, this.canvas.height, 0, 0, bw, bh);
+          this.bloomSmallCtx.clearRect(0, 0, sw, sh);
+          this.bloomSmallCtx.imageSmoothingEnabled = true;
+          this.bloomSmallCtx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, sw, sh);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.42 + audioBoost * 0.2;
-          if ('filter' in ctx) ctx.filter = 'blur(5px)';
+          ctx.imageSmoothingEnabled = true;
+          ctx.globalAlpha = 0.30 + audioBoost * 0.16;
+          ctx.drawImage(this.bloomSmall, 0, 0, sw, sh, 0, 0, W, H);
+          ctx.globalAlpha = 0.14 + audioBoost * 0.08;
           ctx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, W, H);
           ctx.restore();
+        }
+
+        // Gently Falling Rose Petals in Act 2 Bouquet stage
+        if (this.mode === 'bouquet' && this.petals && this.petals.length) {
+          for (let i = 0; i < this.petals.length; i++) {
+            const pt = this.petals[i];
+            const yn = (pt.y + t * pt.speedY) % 1.18;
+            const py = yn * H - 24;
+            const px = pt.x * W + Math.sin(t * pt.swayFreq + pt.phase) * pt.swayAmp;
+            const rot = t * pt.spin + pt.phase;
+            const flutter = 0.45 + 0.55 * Math.abs(Math.sin(t * 2.1 + pt.phase));
+            const edgeFade = yn < 0.08 ? yn / 0.08 : yn > 1.0 ? Math.max(0, 1 - (yn - 1.0) / 0.17) : 1;
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(rot);
+            ctx.scale(1, flutter);
+            ctx.globalAlpha = pt.alpha * edgeFade * Math.min(1, t / 1.2);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -pt.size);
+            ctx.bezierCurveTo(pt.size * 0.9, -pt.size * 0.5, pt.size * 0.8, pt.size * 0.8, 0, pt.size * 0.65);
+            ctx.bezierCurveTo(-pt.size * 0.8, pt.size * 0.8, -pt.size * 0.9, -pt.size * 0.5, 0, -pt.size);
+            ctx.fill();
+            ctx.restore();
+          }
         }
 
         // Ambient White Outline Falling Hearts (stroke-only!)
@@ -4980,6 +5207,49 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             const rot = Math.sin(t * h.swayFreq * 0.8 + h.phase) * h.rotAmp;
             const fade = yn < 0.08 ? yn / 0.08 : yn > 0.98 ? Math.max(0, 1 - (yn - 0.98) / 0.17) : 1;
             strokeWhiteHeart(ctx, px, py, h.size * (1 + audioBoost * 0.16), h.alpha * fade, rot);
+          }
+        }
+
+        // Celebration Shockwave Rings
+        if (this.rings && this.rings.length > 0) {
+          for (let i = this.rings.length - 1; i >= 0; i--) {
+            const rg = this.rings[i];
+            rg.age += dt;
+            if (rg.age < 0) continue;
+            if (rg.age >= rg.life) { this.rings.splice(i, 1); continue; }
+            const k = rg.age / rg.life;
+            const rad = rg.r + (1 - Math.pow(1 - k, 3)) * rg.maxR;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(rg.x, rg.y, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = rg.color;
+            ctx.globalAlpha = (1 - k) * 0.62;
+            ctx.lineWidth = Math.max(1, 3.2 * (1 - k));
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Celebration Rose & Gold Confetti Petals
+        if (this.confetti && this.confetti.length > 0) {
+          for (let i = this.confetti.length - 1; i >= 0; i--) {
+            const cf = this.confetti[i];
+            cf.age += dt;
+            if (cf.age >= cf.life) { this.confetti.splice(i, 1); continue; }
+            cf.vy += 170 * dt;
+            cf.vx *= Math.pow(0.985, dt * 60);
+            cf.x += cf.vx * dt;
+            cf.y += cf.vy * dt;
+            cf.rot += cf.vrot * dt;
+            const k = 1 - cf.age / cf.life;
+            ctx.save();
+            ctx.translate(cf.x, cf.y);
+            ctx.rotate(cf.rot);
+            ctx.scale(1, Math.cos(cf.age * 9 + i));
+            ctx.globalAlpha = k * 0.9;
+            ctx.fillStyle = cf.color;
+            ctx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+            ctx.restore();
           }
         }
 
@@ -5357,7 +5627,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       const maskImg = mctx.createImageData(W, H);
       for (let i = 0; i < W * H; i++) {
         const p = invert ? (1 - fgFloat[i]) : fgFloat[i];
-        const alpha = p <= 0.32 ? 0 : p >= 0.68 ? 255 : Math.round(((p - 0.32) / 0.36) * 255);
+        // Tighter, crisper mask threshold so cutout never erodes hair/ears/cheeks
+        const alpha = p <= 0.22 ? 0 : p >= 0.56 ? 255 : Math.round(((p - 0.22) / 0.34) * 255);
         if (alpha > 90) kept++;
         const j = i * 4;
         maskImg.data[j] = 255;
@@ -5372,14 +5643,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         throw new Error('Subject mask confidence too low to cut safely');
       }
 
-      // Apply soft feathered mask onto source image and export PNG (preserving alpha!)
+      // Apply clean hairline feathered mask onto source image and export PNG (preserving alpha!)
       const outCan = document.createElement('canvas');
       outCan.width = W;
       outCan.height = H;
       const octx = outCan.getContext('2d');
       octx.drawImage(srcCan, 0, 0);
       octx.globalCompositeOperation = 'destination-in';
-      if ('filter' in octx) octx.filter = 'blur(1.4px)';
+      if ('filter' in octx) octx.filter = 'blur(0.7px)';
       octx.drawImage(maskCan, 0, 0);
       return outCan.toDataURL('image/png');
     }
@@ -5543,7 +5814,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       recRenderer.setImage(imageEl);
 
       const useStoryActs = Boolean(settings && settings.storyMode && durationSec >= 15);
-      const act1Dur = useStoryActs ? Math.min(durationSec - 8, Math.max(6.8, (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1) + 4.0)) : durationSec;
+      const holdSec = Math.max(2, Math.min(12, Number(settings && settings.storyHoldSec) || 4.8));
+      const act1Dur = useStoryActs ? Math.min(durationSec - 8, Math.max(6.8, (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1) + holdSec)) : durationSec;
       const act2Dur = useStoryActs ? 5.8 : 0;
       const recBouquet = useStoryActs ? new ThreeDCodeStageRenderer(recCanvas, {
         mode: 'bouquet',
@@ -5737,14 +6009,48 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       });
     }
 
+    function dodgeProposalNoButton(btn, containerEl, state, prompts) {
+      if (!btn) return;
+      state.count = (state.count || 0) + 1;
+      btn.textContent = prompts[state.count % prompts.length];
+
+      const box = containerEl ? containerEl.getBoundingClientRect() : null;
+      const bRect = btn.getBoundingClientRect();
+      const vw = window.innerWidth || 360;
+      const vh = window.innerHeight || 640;
+
+      // Compute safe bounded horizontal/vertical shift inside card & viewport so it never clips off-screen on 320px phones
+      const maxX = box ? Math.max(12, Math.min(48, Math.floor((box.width - bRect.width) * 0.25))) : 28;
+      const maxY = Math.min(14, Math.floor(vh * 0.02));
+      const curX = state.x || 0;
+      const dirX = curX >= 0 ? -1 : 1;
+      let tx = dirX * (18 + Math.random() * maxX);
+      let ty = (state.count % 2 === 0 ? -1 : 1) * (4 + Math.random() * maxY);
+
+      // Clamp against viewport edges using current un-transformed anchor approximation
+      const baseLeft = bRect.left - curX;
+      const baseRight = bRect.right - curX;
+      if (baseLeft + tx < 14) tx = 14 - baseLeft;
+      if (baseRight + tx > vw - 14) tx = (vw - 14) - baseRight;
+
+      state.x = Math.round(tx);
+      state.y = Math.round(ty);
+      btn.style.transform = `translate(${state.x}px, ${state.y}px)`;
+    }
+
     // =========================================================================
     // 12. STANDALONE SINGLE-FILE HTML EXPORTER (100% FEATURE PARITY)
     // =========================================================================
     function downloadStandaloneHtml(portrait) {
+      const resolvedAudioBase = /^https?:\/\//i.test(window.location.href)
+        ? new URL('./assets/', window.location.href).href
+        : 'https://jubayer4455.github.io/ascii-studio/assets/';
+
       const payload = {
         title: String(portrait.title || 'Untitled Portrait'),
         message: String(portrait.message || ''),
         image_data: safeImageSrc(portrait.image_data || ''),
+        audioBaseUrl: resolvedAudioBase,
         settings: Object.assign(createDefaultPortraitSettings(), portrait.settings || {})
       };
       if (!payload.image_data) {
@@ -5762,6 +6068,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${safeTitle} — ASCII Studio" />
+  <meta property="og:description" content="Tap to open a private animated portrait, 3D rose bouquet, and music." />
+  <meta property="og:image" content="https://jubayer4455.github.io/ascii-studio/assets/og-preview.png" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M16 25.5C15 24 6.5 18.8 6.5 12.2C6.5 8.5 9.8 6.5 13 7.8C14.5 8.4 15.5 9.8 16 10.9C16.5 9.8 17.5 8.4 19 7.8C22.2 6.5 25.5 8.5 25.5 12.2C25.5 18.8 17 24 16 25.5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>${safeTitle} — ASCII Studio</title>
@@ -5769,15 +6079,20 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #000000; color: #f5f5f7; font-family: 'Noto Sans Bengali', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; user-select: none; }
     [hidden] { display: none !important; }
-    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; transition: opacity 0.34s ease; }
+    #c.is-fading { opacity: 0; }
     .meta { position: fixed; top: 18px; left: 20px; z-index: 4; pointer-events: none; text-shadow: 0 2px 12px #000; }
     .meta h1 { font-size: 15px; font-weight: 600; }
     .meta p { font-size: 11px; color: rgba(255,255,255,0.55); font-family: 'Courier New', Consolas, monospace; margin-top: 3px; }
-    .tw { position: fixed; left: 50%; bottom: 130px; transform: translateX(-50%); z-index: 7; width: min(620px, 90vw); text-align: center; padding: 10px 15px; border-radius: 11px; background: rgba(0,0,0,0.64); border: 1px solid rgba(255,255,255,0.12); font: 14.5px/1.6 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', sans-serif; white-space: pre-line; pointer-events: none; }
+    .tw { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); z-index: 7; width: min(620px, 90vw); text-align: center; padding: 10px 15px; border-radius: 11px; background: rgba(0,0,0,0.64); border: 1px solid rgba(255,255,255,0.12); font: 14.5px/1.6 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', sans-serif; white-space: pre-line; pointer-events: none; }
     .cur { animation: b 0.9s steps(2, start) infinite; }
     @keyframes b { to { visibility: hidden; } }
+    .story-bar { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 7px; width: min(360px, 92vw); }
+    .story-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .prog-track { width: min(260px, 72vw); height: 3px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden; }
+    .prog-fill { width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8fab, #ffe5ec, #fff); }
     .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; padding: 8px 10px; border-radius: 13px; background: rgba(14,14,18,0.78); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.14); }
-    button { cursor: pointer; background: rgba(255,255,255,0.06); color: #f5f5f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 7px 12px; font-size: 12px; transition: transform 0.2s ease, background 0.18s ease; }
+    button { cursor: pointer; background: rgba(255,255,255,0.06); color: #f5f5f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 7px 12px; font-size: 12px; transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), background 0.18s ease; }
     button:hover { background: rgba(255,255,255,0.14); }
   </style>
 </head>
@@ -5788,19 +6103,28 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     <p id="subHint">Hold anywhere to peek original &bull; Move or tilt to interact</p>
   </div>
   <div class="tw" id="twWrap" hidden><span id="twTxt"></span><span class="cur">|</span></div>
-  <button type="button" id="bNextAct" hidden style="position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:6;padding:10px 22px;border-radius:999px;background:#f5f5f7;color:#000;border:1px solid #fff;font-weight:600;font-size:13px;">Next: 3D Flowers Bouquet &rarr;</button>
+  <div class="story-bar" id="storyBar" hidden>
+    <div class="story-row">
+      <button type="button" id="bPause" style="border-radius:999px;padding:9px 14px;background:rgba(14,14,20,0.85);">Pause</button>
+      <button type="button" id="bNextAct" style="padding:9px 20px;border-radius:999px;background:#f5f5f7;color:#000;border:1px solid #fff;font-weight:600;font-size:13px;">Next: 3D Flowers Bouquet &rarr;</button>
+    </div>
+    <div class="prog-track" id="progTrack" hidden><div class="prog-fill" id="progFill"></div></div>
+  </div>
   <div id="propBox" hidden style="position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:6;width:min(440px,92vw);padding:18px;border-radius:14px;background:rgba(14,14,18,0.84);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.2);text-align:center;display:flex;flex-direction:column;gap:12px;">
     <div id="propQ" style="font:600 16px/1.5 'Noto Sans Bengali','Hind Siliguri','Nirmala UI',sans-serif;white-space:pre-line;"></div>
-    <div id="propBtns" style="display:flex;justify-content:center;gap:10px;">
+    <div id="propBtns" style="position:relative;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;min-height:42px;">
       <button type="button" id="bYes" style="background:#f5f5f7;color:#000;border-color:#fff;font-weight:600;border-radius:999px;padding:8px 20px;"></button>
-      <button type="button" id="bNo" style="border-radius:999px;padding:8px 18px;"></button>
+      <button type="button" id="bNo" style="position:relative;border-radius:999px;padding:8px 18px;"></button>
     </div>
     <div id="propCel" hidden style="font:14.5px/1.55 'Noto Sans Bengali','Hind Siliguri','Nirmala UI',sans-serif;white-space:pre-line;"></div>
+    <div id="propCelActions" hidden style="display:flex;justify-content:center;">
+      <button type="button" id="bReplayStory" style="border-radius:999px;padding:6px 14px;font-size:12px;">Replay Story &#8634;</button>
+    </div>
   </div>
-  <div id="giftGate" hidden style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(14px);">
-    <div style="width:min(380px,90vw);padding:26px 22px;border-radius:14px;background:rgba(18,18,24,0.9);border:1px solid rgba(255,255,255,0.16);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
+  <div id="giftGate" hidden style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(255,115,155,0.12),rgba(0,0,0,0.62) 55%,rgba(0,0,0,0.82) 100%);backdrop-filter:blur(8px);">
+    <div style="width:min(380px,90vw);padding:26px 22px;border-radius:14px;background:rgba(18,18,24,0.86);border:1px solid rgba(255,255,255,0.16);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
       <h2 style="font-size:18px;">${safeTitle}</h2>
-      <p style="font-size:13px;color:#b6b6c2;line-height:1.5;">Tap below to reveal the living portrait and start the music.</p>
+      <p style="font-size:13.5px;color:#b6b6c2;line-height:1.55;">তোমার জন্য একটা ছোট্ট সারপ্রাইজ — ট্যাপ করে পোর্ট্রেট ও গান শুরু করো।</p>
       <button type="button" id="bOpenGift" style="background:#f5f5f7;color:#000;border-color:#fff;border-radius:999px;padding:10px 24px;font-weight:600;font-size:14px;">Open Gift &amp; Play Music &hearts;</button>
     </div>
   </div>
@@ -5817,6 +6141,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     const DATA = ${safeJson};
     ${safeHttpUrl.toString()}
     ${strokeWhiteHeart.toString()}
+    ${dodgeProposalNoButton.toString()}
     ${StudioAudioEngine.toString()}
     ${createDefaultPortraitSettings.toString()}
     ${AsciiRenderer.toString()}
@@ -5826,14 +6151,20 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     const subHint = document.getElementById('subHint');
     const twWrap = document.getElementById('twWrap');
     const twTxt = document.getElementById('twTxt');
+    const storyBar = document.getElementById('storyBar');
+    const bPause = document.getElementById('bPause');
     const bNextAct = document.getElementById('bNextAct');
+    const progTrack = document.getElementById('progTrack');
+    const progFill = document.getElementById('progFill');
     const bBackAct = document.getElementById('bBackAct');
     const propBox = document.getElementById('propBox');
     const propQ = document.getElementById('propQ');
     const propBtns = document.getElementById('propBtns');
     const propCel = document.getElementById('propCel');
+    const propCelActions = document.getElementById('propCelActions');
     const bYes = document.getElementById('bYes');
     const bNo = document.getElementById('bNo');
+    const bReplayStory = document.getElementById('bReplayStory');
     const giftGate = document.getElementById('giftGate');
     const bOpenGift = document.getElementById('bOpenGift');
     const canvas = document.getElementById('c');
@@ -5854,24 +6185,84 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     }
 
     const audio = new StudioAudioEngine();
-    audio.configure(DATA.settings.audioPreset, DATA.settings.audioUrl);
+    audio.configure(DATA.settings.audioPreset, DATA.settings.audioUrl, DATA.audioBaseUrl);
     const bSound = document.getElementById('bSound');
     if (DATA.settings.audioPreset === 'silent') bSound.hidden = true;
 
+    const holdMs = Math.max(2000, Math.min(12000, (Number(DATA.settings.storyHoldSec) || 4.8) * 1000));
     let act = 1;
-    let storyTimer = 0;
     let activeRenderer = null;
     let imgEl = null;
+    let storyPaused = false;
+    let storyTimerTick = 0;
+    let storyElapsed = 0;
+    let storyDuration = 0;
+    let storyLastNow = 0;
+    let transitioning = false;
 
-    function mountAct(n) {
-      clearTimeout(storyTimer);
+    function stopStoryTimer() {
+      clearInterval(storyTimerTick);
+      storyTimerTick = 0;
+      storyDuration = 0;
+      storyElapsed = 0;
+      progTrack.hidden = true;
+      progFill.style.width = '0%';
+    }
+
+    function startStoryTimer(durMs, nextAct) {
+      stopStoryTimer();
+      if (!DATA.settings.storyMode) return;
+      storyDuration = durMs;
+      storyElapsed = 0;
+      storyLastNow = performance.now();
+      progTrack.hidden = false;
+      storyTimerTick = setInterval(() => {
+        const now = performance.now();
+        const delta = now - storyLastNow;
+        storyLastNow = now;
+        const holding = activeRenderer && activeRenderer.peekActive;
+        if (storyPaused || holding) return;
+        storyElapsed += delta;
+        const pct = Math.min(100, (storyElapsed / storyDuration) * 100);
+        progFill.style.width = pct.toFixed(1) + '%';
+        if (storyElapsed >= storyDuration) {
+          stopStoryTimer();
+          transitionToAct(nextAct);
+        }
+      }, 50);
+    }
+
+    function transitionToAct(n) {
+      if (transitioning) return;
+      stopStoryTimer();
+      transitioning = true;
+      canvas.classList.add('is-fading');
+      setTimeout(() => {
+        mountAct(n);
+        requestAnimationFrame(() => {
+          canvas.classList.remove('is-fading');
+          transitioning = false;
+        });
+      }, 240);
+    }
+
+    function mountAct(n, opts = {}) {
+      stopStoryTimer();
       act = n;
+      storyPaused = false;
+      bPause.textContent = 'Pause';
       if (activeRenderer) { activeRenderer.destroy(); activeRenderer = null; }
       clearInterval(twTimer);
       twWrap.hidden = true;
       propBox.hidden = true;
-      bNextAct.hidden = true;
+      storyBar.hidden = true;
       bBackAct.hidden = (n === 1);
+
+      if (opts.ambientOnly) {
+        activeRenderer = new AsciiRenderer(canvas, Object.assign({}, DATA.settings, { ambientOnly: true }));
+        syncHeartsBtn();
+        return;
+      }
 
       if (n === 1) {
         titleEl.textContent = DATA.title;
@@ -5881,8 +6272,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             startTw();
             if (DATA.settings.storyMode) {
               bNextAct.textContent = 'Next: 3D Flowers Bouquet →';
-              bNextAct.hidden = false;
-              storyTimer = setTimeout(() => { if (act === 1 && DATA.settings.storyMode) mountAct(2); }, 4000);
+              storyBar.hidden = false;
+              startStoryTimer(holdMs, 2);
             }
           }
         }));
@@ -5896,10 +6287,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           cinemaBloom: DATA.settings.cinemaBloom
         });
         bNextAct.textContent = 'Next: Special Question →';
-        bNextAct.hidden = false;
-        if (DATA.settings.storyMode) {
-          storyTimer = setTimeout(() => { if (act === 2 && DATA.settings.storyMode) mountAct(3); }, 6200);
-        }
+        storyBar.hidden = false;
+        if (DATA.settings.storyMode) startStoryTimer(6200, 3);
       } else {
         titleEl.textContent = DATA.title;
         subHint.textContent = 'Drag to spin 3D Ring';
@@ -5914,6 +6303,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         bNo.style.transform = '';
         propBtns.hidden = false;
         propCel.hidden = true;
+        propCelActions.hidden = true;
         propBox.hidden = false;
       }
       syncHeartsBtn();
@@ -5935,6 +6325,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           mountAct(1);
         } else {
           bSound.textContent = 'Play Sound';
+          mountAct(1, { ambientOnly: true });
           giftGate.hidden = false;
         }
       } else {
@@ -5954,24 +6345,28 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     setInterval(() => { if (activeRenderer) activeRenderer.setAudioLevel(audio.getLevel()); }, 50);
 
-    bNextAct.onclick = () => mountAct(act === 1 ? 2 : 3);
-    bBackAct.onclick = () => mountAct(act === 3 ? 2 : 1);
+    bPause.onclick = () => {
+      storyPaused = !storyPaused;
+      storyLastNow = performance.now();
+      bPause.textContent = storyPaused ? 'Resume' : 'Pause';
+    };
+    bNextAct.onclick = () => transitionToAct(act === 1 ? 2 : 3);
+    bBackAct.onclick = () => transitionToAct(act === 3 ? 2 : 1);
+    bReplayStory.onclick = () => transitionToAct(1);
     bYes.onclick = () => {
       if (activeRenderer && activeRenderer.triggerCelebration) activeRenderer.triggerCelebration();
       propBtns.hidden = true;
       propCel.textContent = DATA.settings.proposalCelebrateText || 'I Love You Forever!';
       propCel.hidden = false;
+      propCelActions.hidden = false;
       if (!audio.playing && DATA.settings.audioPreset !== 'silent') audio.play();
     };
-    let noCount = 0;
+    const noState = { count: 0, x: 0, y: 0 };
     const noHints = ['আরেকটু ভাবো ♥', 'Think Again ♥', 'সত্যি না বলবে? 🥺', 'Try Yes ♥'];
-    const dodgeNo = () => {
-      noCount++;
-      bNo.textContent = noHints[noCount % noHints.length];
-      bNo.style.transform = 'translate(' + ((noCount % 2 ? 1 : -1) * 52) + 'px,' + ((noCount % 3 - 1) * 18) + 'px)';
+    bNo.onclick = () => dodgeProposalNoButton(bNo, propBox, noState, noHints);
+    bNo.onpointerenter = (e) => {
+      if (e.pointerType === 'mouse') dodgeProposalNoButton(bNo, propBox, noState, noHints);
     };
-    bNo.onclick = dodgeNo;
-    bNo.onpointerenter = dodgeNo;
 
     document.getElementById('bReplay').onclick = () => mountAct(act);
     bHearts.onclick = () => {
@@ -6018,6 +6413,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let viewer3DRenderer = null;
     let viewerAct = 1;
     let viewerStoryTimer = 0;
+    let viewerStoryPaused = false;
+    let viewerStoryElapsed = 0;
+    let viewerStoryDuration = 0;
+    let viewerStoryLastNow = 0;
+    let viewerTransitioning = false;
     let viewerActiveSettings = null;
     let viewerAudio = new StudioAudioEngine();
     let viewerAudioMonitor = 0;
@@ -6027,6 +6427,40 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let viewerCurrentImage = null;
     let viewerCurrentToken = '';
     const viewerTypewriter = new TypewriterController($('viewerTypewriterWrap'), $('viewerTypewriterText'));
+
+    function stopViewerStoryTimer() {
+      clearInterval(viewerStoryTimer);
+      viewerStoryTimer = 0;
+      viewerStoryElapsed = 0;
+      viewerStoryDuration = 0;
+      $('viewerStoryProgressTrack').hidden = true;
+      $('viewerStoryProgressFill').style.width = '0%';
+    }
+
+    function startViewerStoryTimer(durMs, nextAct) {
+      stopViewerStoryTimer();
+      if (!viewerActiveSettings || !viewerActiveSettings.storyMode) return;
+      viewerStoryDuration = durMs;
+      viewerStoryElapsed = 0;
+      viewerStoryLastNow = performance.now();
+      $('viewerStoryProgressTrack').hidden = false;
+      viewerStoryTimer = setInterval(() => {
+        const now = performance.now();
+        const delta = now - viewerStoryLastNow;
+        viewerStoryLastNow = now;
+        const holding = viewerRenderer && viewerRenderer.peekActive;
+        if (viewerStoryPaused || holding) return;
+        viewerStoryElapsed += delta;
+        const pct = Math.min(100, (viewerStoryElapsed / viewerStoryDuration) * 100);
+        $('viewerStoryProgressFill').style.width = `${pct.toFixed(1)}%`;
+        if (viewerStoryElapsed >= viewerStoryDuration) {
+          stopViewerStoryTimer();
+          if (typeof window.__transitionViewerAct === 'function') {
+            window.__transitionViewerAct(nextAct);
+          }
+        }
+      }, 50);
+    }
 
     function unmountViewerRenderers() {
       if (viewerRenderer) {
@@ -6040,16 +6474,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     }
 
     function unmountViewer() {
-      clearTimeout(viewerStoryTimer);
+      stopViewerStoryTimer();
       unmountViewerRenderers();
       viewerAudio.stop();
       clearInterval(viewerAudioMonitor);
       clearTimeout(viewerFadeTimer);
       viewerTypewriter.clear();
+      viewerStoryPaused = false;
+      viewerTransitioning = false;
+      $('viewerCanvas').classList.remove('is-fading');
       $('viewerGiftGate').hidden = true;
       $('viewerView').classList.remove('has-story-next');
+      $('viewerStoryControls').hidden = true;
       $('viewerStoryNextBtn').hidden = true;
       $('viewerProposalOverlay').hidden = true;
+      $('viewerProposalCelActions').hidden = true;
       $('vPrevActBtn').hidden = true;
       viewerAct = 1;
       viewerActiveSettings = null;
@@ -6228,17 +6667,45 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           : ''
       );
 
-      window.__mountViewerAct = function mountViewerAct(actNum) {
-        clearTimeout(viewerStoryTimer);
+      const viewerHoldMs = Math.max(2000, Math.min(12000, (Number(settings.storyHoldSec) || 4.8) * 1000));
+
+      window.__transitionViewerAct = function transitionViewerAct(actNum) {
+        if (viewerTransitioning) return;
+        stopViewerStoryTimer();
+        viewerTransitioning = true;
+        const can = $('viewerCanvas');
+        can.classList.add('is-fading');
+        setTimeout(() => {
+          if (typeof window.__mountViewerAct === 'function') {
+            window.__mountViewerAct(actNum);
+          }
+          requestAnimationFrame(() => {
+            can.classList.remove('is-fading');
+            viewerTransitioning = false;
+          });
+        }, 240);
+      };
+
+      window.__mountViewerAct = function mountViewerAct(actNum, opts = {}) {
+        stopViewerStoryTimer();
         viewerAct = actNum;
+        viewerStoryPaused = false;
+        $('vStoryPauseBtn').textContent = 'Pause';
         unmountViewerRenderers();
         viewerTypewriter.clear();
         $('viewerView').classList.remove('has-story-next');
+        $('viewerStoryControls').hidden = true;
         $('viewerStoryNextBtn').hidden = true;
         $('viewerProposalOverlay').hidden = true;
+        $('viewerProposalCelActions').hidden = true;
         $('vPrevActBtn').hidden = (actNum === 1);
 
         const canvasEl = $('viewerCanvas');
+        if (opts.ambientOnly) {
+          viewerRenderer = new AsciiRenderer(canvasEl, Object.assign({}, settings, { ambientOnly: true }));
+          syncViewerHeartsBtn();
+          return;
+        }
         if (actNum === 1) {
           $('viewerTitleText').textContent = p.title || 'Untitled Portrait';
           $('viewerHintText').textContent = 'Hold anywhere to peek original • Move or tilt to interact';
@@ -6249,11 +6716,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
                 $('viewerView').classList.add('has-story-next');
                 $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
                 $('viewerStoryNextBtn').hidden = false;
-                viewerStoryTimer = setTimeout(() => {
-                  if (viewerAct === 1 && viewerActiveSettings && viewerActiveSettings.storyMode) {
-                    window.__mountViewerAct(2);
-                  }
-                }, 4800);
+                $('viewerStoryControls').hidden = false;
+                startViewerStoryTimer(viewerHoldMs, 2);
               }
             }
           }));
@@ -6268,12 +6732,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           });
           $('viewerStoryNextBtn').textContent = 'Next: Special Question →';
           $('viewerStoryNextBtn').hidden = false;
+          $('viewerStoryControls').hidden = false;
           if (settings.storyMode) {
-            viewerStoryTimer = setTimeout(() => {
-              if (viewerAct === 2 && viewerActiveSettings && viewerActiveSettings.storyMode) {
-                window.__mountViewerAct(3);
-              }
-            }, 6200);
+            startViewerStoryTimer(6200, 3);
           }
         } else {
           $('viewerTitleText').textContent = p.title || 'Special Question';
@@ -6287,8 +6748,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           $('viewerProposalYesBtn').textContent = settings.proposalYesText || 'Yes, Forever ♥';
           $('viewerProposalNoBtn').textContent = settings.proposalNoText || 'Not Yet';
           $('viewerProposalNoBtn').style.transform = '';
+          viewerNoState.count = 0;
+          viewerNoState.x = 0;
+          viewerNoState.y = 0;
           $('viewerProposalActions').hidden = false;
           $('viewerProposalCelebration').hidden = true;
+          $('viewerProposalCelActions').hidden = true;
           $('viewerProposalOverlay').hidden = false;
         }
         syncViewerHeartsBtn();
@@ -6300,7 +6765,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('vSoundBtn').hidden = false;
         $('vSoundBtn').textContent = 'Play Sound';
         $('tapSoundBtn').hidden = false;
-        // Try immediate autoplay; if blocked by browser policy, show Gift Gate so audio + reveal start in sync on 1 tap
+        // Try immediate autoplay; if blocked, keep ambient hearts alive behind Gift Gate so audio + reveal sync on 1 tap
         viewerAudio.play().then((started) => {
           if (started) {
             $('vSoundBtn').textContent = 'Mute';
@@ -6309,9 +6774,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           } else {
             $('viewerGiftTitle').textContent = p.title || 'A Special Surprise For You';
             $('viewerGiftGate').hidden = false;
-            window.__mountViewerAct(1);
-            clearTimeout(viewerStoryTimer);
-            if (viewerRenderer) viewerRenderer.paused = true;
+            window.__mountViewerAct(1, { ambientOnly: true });
           }
         });
       } else {
@@ -6329,15 +6792,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       scheduleViewerToolbarFade();
     }
 
+    $('vStoryPauseBtn').addEventListener('click', () => {
+      viewerStoryPaused = !viewerStoryPaused;
+      viewerStoryLastNow = performance.now();
+      $('vStoryPauseBtn').textContent = viewerStoryPaused ? 'Resume' : 'Pause';
+    });
+
     $('viewerStoryNextBtn').addEventListener('click', () => {
-      if (typeof window.__mountViewerAct === 'function') {
-        window.__mountViewerAct(viewerAct === 1 ? 2 : 3);
+      if (typeof window.__transitionViewerAct === 'function') {
+        window.__transitionViewerAct(viewerAct === 1 ? 2 : 3);
       }
     });
 
     $('vPrevActBtn').addEventListener('click', () => {
-      if (typeof window.__mountViewerAct === 'function') {
-        window.__mountViewerAct(viewerAct === 3 ? 2 : 1);
+      if (typeof window.__transitionViewerAct === 'function') {
+        window.__transitionViewerAct(viewerAct === 3 ? 2 : 1);
+      }
+    });
+
+    $('viewerReplayStoryBtn').addEventListener('click', () => {
+      if (typeof window.__transitionViewerAct === 'function') {
+        window.__transitionViewerAct(1);
       }
     });
 
@@ -6346,6 +6821,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('viewerProposalActions').hidden = true;
       $('viewerProposalCelebration').textContent = (viewerActiveSettings && viewerActiveSettings.proposalCelebrateText) || 'I Love You Forever!';
       $('viewerProposalCelebration').hidden = false;
+      $('viewerProposalCelActions').hidden = false;
       if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
         const ok = await viewerAudio.play();
         if (ok) {
@@ -6369,18 +6845,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
     });
 
-    let viewerNoDodgeCount = 0;
+    const viewerNoState = { count: 0, x: 0, y: 0 };
     const viewerNoPrompts = ['আরেকটু ভাবো ♥', 'Think Again ♥', 'সত্যি না বলবে? 🥺', 'Try Yes ♥'];
-    function handleViewerNoDodge() {
-      viewerNoDodgeCount++;
-      const btn = $('viewerProposalNoBtn');
-      btn.textContent = viewerNoPrompts[viewerNoDodgeCount % viewerNoPrompts.length];
-      const dx = (viewerNoDodgeCount % 2 ? 1 : -1) * 52;
-      const dy = ((viewerNoDodgeCount % 3) - 1) * 18;
-      btn.style.transform = `translate(${dx}px, ${dy}px)`;
-    }
-    $('viewerProposalNoBtn').addEventListener('click', handleViewerNoDodge);
-    $('viewerProposalNoBtn').addEventListener('pointerenter', handleViewerNoDodge);
+    $('viewerProposalNoBtn').addEventListener('click', () => {
+      dodgeProposalNoButton($('viewerProposalNoBtn'), $('viewerProposalOverlay'), viewerNoState, viewerNoPrompts);
+    });
+    $('viewerProposalNoBtn').addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') {
+        dodgeProposalNoButton($('viewerProposalNoBtn'), $('viewerProposalOverlay'), viewerNoState, viewerNoPrompts);
+      }
+    });
 
     // Viewer event bindings
     $('viewerPasscodeForm').addEventListener('submit', async (e) => {
@@ -6427,6 +6901,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     $('vReplayBtn').addEventListener('click', () => {
       if (viewerAct === 1 && viewerRenderer) {
+        stopViewerStoryTimer();
+        viewerStoryPaused = false;
+        $('vStoryPauseBtn').textContent = 'Pause';
         viewerTypewriter.clear();
         viewerRenderer.replay();
       } else if (typeof window.__mountViewerAct === 'function') {
@@ -6562,11 +7039,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             studioTypewriter.start($('stMessageInput').value || '');
             clearTimeout(studioStoryTimer);
             if (studioAutoStoryPlaying && studioState.settings.storyMode && studioPreviewAct === 1) {
+              const holdMs = Math.max(2000, Math.min(12000, (Number(studioState.settings.storyHoldSec) || 4.8) * 1000));
               studioStoryTimer = setTimeout(() => {
                 if (studioAutoStoryPlaying && studioPreviewAct === 1 && studioState.settings.storyMode) {
                   switchStudioPreviewAct(2, { autoChain: true });
                 }
-              }, 4000);
+              }, holdMs);
             }
           }
         }));
@@ -6600,43 +7078,52 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stAct3Btn').classList.toggle('is-active', actNum === 3);
       $('studioProposalPreview').hidden = actNum !== 3;
 
-      if (actNum === 1) {
-        destroyStudio3DRenderer();
-        $('studioEmptyOverlay').hidden = Boolean(studioState.imageEl || studioState.videoEl);
-        if (studioState.imageEl) {
-          ensureStudioRenderer().setImage(studioState.imageEl);
-          $('studioModeBadge').textContent = 'Act 1: Portrait Preview';
+      const sCan = $('studioCanvas');
+      sCan.classList.add('is-fading');
+      setTimeout(() => {
+        if (actNum === 1) {
+          destroyStudio3DRenderer();
+          $('studioEmptyOverlay').hidden = Boolean(studioState.imageEl || studioState.videoEl);
+          if (studioState.imageEl) {
+            ensureStudioRenderer().setImage(studioState.imageEl);
+            $('studioModeBadge').textContent = 'Act 1: Portrait Preview';
+          }
+        } else {
+          if (studioRenderer) {
+            studioRenderer.destroy();
+            studioRenderer = null;
+          }
+          studioTypewriter.clear();
+          $('studioEmptyOverlay').hidden = true;
+          $('studioModeBadge').textContent = actNum === 2 ? 'Act 2: Butterfly & 3D Bouquet' : 'Act 3: 3D Ring & Proposal';
+          studio3DRenderer = new ThreeDCodeStageRenderer(sCan, {
+            mode: actNum === 2 ? 'bouquet' : 'proposal',
+            ambientHearts: studioState.settings.ambientHearts,
+            cinemaBloom: studioState.settings.cinemaBloom
+          });
+          if (actNum === 2 && studioAutoStoryPlaying && studioState.settings.storyMode) {
+            studioStoryTimer = setTimeout(() => {
+              if (studioAutoStoryPlaying && studioPreviewAct === 2 && studioState.settings.storyMode) {
+                switchStudioPreviewAct(3, { autoChain: true });
+              }
+            }, 6200);
+          }
+          if (actNum === 3) {
+            studioAutoStoryPlaying = false;
+            $('studioProposalQuestion').textContent = studioState.settings.proposalQuestion || 'Will you be mine forever?';
+            $('studioProposalYesBtn').textContent = studioState.settings.proposalYesText || 'Yes, Forever ♥';
+            $('studioProposalNoBtn').textContent = studioState.settings.proposalNoText || 'Not Yet';
+            $('studioProposalNoBtn').style.transform = '';
+            studioNoState.count = 0;
+            studioNoState.x = 0;
+            studioNoState.y = 0;
+            $('studioProposalActions').hidden = false;
+            $('studioProposalCelebration').hidden = true;
+            $('studioProposalCelActions').hidden = true;
+          }
         }
-      } else {
-        if (studioRenderer) {
-          studioRenderer.destroy();
-          studioRenderer = null;
-        }
-        studioTypewriter.clear();
-        $('studioEmptyOverlay').hidden = true;
-        $('studioModeBadge').textContent = actNum === 2 ? 'Act 2: Butterfly & 3D Bouquet' : 'Act 3: 3D Ring & Proposal';
-        studio3DRenderer = new ThreeDCodeStageRenderer($('studioCanvas'), {
-          mode: actNum === 2 ? 'bouquet' : 'proposal',
-          ambientHearts: studioState.settings.ambientHearts,
-          cinemaBloom: studioState.settings.cinemaBloom
-        });
-        if (actNum === 2 && studioAutoStoryPlaying && studioState.settings.storyMode) {
-          studioStoryTimer = setTimeout(() => {
-            if (studioAutoStoryPlaying && studioPreviewAct === 2 && studioState.settings.storyMode) {
-              switchStudioPreviewAct(3, { autoChain: true });
-            }
-          }, 6200);
-        }
-        if (actNum === 3) {
-          studioAutoStoryPlaying = false;
-          $('studioProposalQuestion').textContent = studioState.settings.proposalQuestion || 'Will you be mine forever?';
-          $('studioProposalYesBtn').textContent = studioState.settings.proposalYesText || 'Yes, Forever ♥';
-          $('studioProposalNoBtn').textContent = studioState.settings.proposalNoText || 'Not Yet';
-          $('studioProposalNoBtn').style.transform = '';
-          $('studioProposalActions').hidden = false;
-          $('studioProposalCelebration').hidden = true;
-        }
-      }
+        requestAnimationFrame(() => sCan.classList.remove('is-fading'));
+      }, 160);
     }
 
     function syncSidebarControlsFromState() {
@@ -6678,6 +7165,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stStoryModeChk').checked = Boolean(s.storyMode ?? true);
       $('stStoryFieldsWrap').hidden = !(s.storyMode ?? true);
       $('studioActBar').hidden = !(s.storyMode ?? true);
+      const holdSec = Number(s.storyHoldSec ?? 4.8);
+      $('stStoryHoldRange').value = String(holdSec);
+      $('stStoryHoldVal').textContent = `${holdSec.toFixed(1)}s`;
       $('stProposalModeSelect').value = s.proposalMode || 'auto';
       $('stBouquetTitleInput').value = s.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
       $('stProposalQuestionInput').value = s.proposalQuestion || 'Every character here says I Love You.\nWill you be mine forever?';
@@ -7173,6 +7663,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       showToast('Portrait characters set to "I Love You "');
     });
 
+    $('stStoryHoldRange').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      studioState.settings.storyHoldSec = v;
+      $('stStoryHoldVal').textContent = `${v.toFixed(1)}s`;
+    });
+
     $('stStoryModeChk').addEventListener('change', (e) => {
       const on = e.target.checked;
       studioState.settings.storyMode = on;
@@ -7315,17 +7811,22 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('studioProposalActions').hidden = true;
       $('studioProposalCelebration').textContent = studioState.settings.proposalCelebrateText || 'I Love You Forever!';
       $('studioProposalCelebration').hidden = false;
+      $('studioProposalCelActions').hidden = false;
     });
-    let studioNoDodgeCount = 0;
+    $('studioReplayStoryBtn').addEventListener('click', () => {
+      if (studioState.imageEl) switchStudioPreviewAct(1, { autoChain: true });
+      else switchStudioPreviewAct(1);
+    });
+    const studioNoState = { count: 0, x: 0, y: 0 };
     const studioNoPrompts = ['আরেকটু ভাবো ♥', 'Think Again ♥', 'সত্যি না বলবে? 🥺', 'Try Yes ♥'];
-    function handleStudioNoDodge() {
-      studioNoDodgeCount++;
-      const btn = $('studioProposalNoBtn');
-      btn.textContent = studioNoPrompts[studioNoDodgeCount % studioNoPrompts.length];
-      btn.style.transform = `translate(${(studioNoDodgeCount % 2 ? 1 : -1) * 44}px, ${((studioNoDodgeCount % 3) - 1) * 14}px)`;
-    }
-    $('studioProposalNoBtn').addEventListener('click', handleStudioNoDodge);
-    $('studioProposalNoBtn').addEventListener('pointerenter', handleStudioNoDodge);
+    $('studioProposalNoBtn').addEventListener('click', () => {
+      dodgeProposalNoButton($('studioProposalNoBtn'), $('studioProposalPreview'), studioNoState, studioNoPrompts);
+    });
+    $('studioProposalNoBtn').addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') {
+        dodgeProposalNoButton($('studioProposalNoBtn'), $('studioProposalPreview'), studioNoState, studioNoPrompts);
+      }
+    });
 
     $('stMessageInput').addEventListener('input', () => {
       $('stMessageInput').dataset.manualEdited = '1';
@@ -7547,6 +8048,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stSlugInput').value = p.id;
       $('stSlugInput').readOnly = true;
       $('stMessageInput').value = p.message || '';
+      delete $('stMessageInput').dataset.manualEdited;
 
       if (p.expires_at) {
         $('stExpiryKeepOpt').hidden = false;
