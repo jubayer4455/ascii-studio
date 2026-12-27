@@ -246,13 +246,24 @@ on conflict (id) do update
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists "portrait_videos_owner_select" on storage.objects;
 drop policy if exists "portrait_videos_owner_insert" on storage.objects;
 drop policy if exists "portrait_videos_owner_update" on storage.objects;
 drop policy if exists "portrait_videos_owner_delete" on storage.objects;
 
--- Only authenticated owners can upload/update/delete inside their own <uid>/ folder.
+-- Only authenticated owners can select/upload/update/delete inside their own <uid>/ folder
+-- (SELECT is required by Supabase Storage upsert: true).
 -- No anon SELECT policy is created, preventing bucket directory listing while public
 -- unguessable link URLs stream directly with HTTP Range support.
+create policy "portrait_videos_owner_select"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'portrait-videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
 create policy "portrait_videos_owner_insert"
   on storage.objects
   for insert
