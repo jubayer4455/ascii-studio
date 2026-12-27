@@ -1903,6 +1903,7 @@
                 <label class="field-label" for="stCharModeSelect">Text / Pattern Mode</label>
                 <select id="stCharModeSelect">
                   <option value="loveletter" selected>Love Letter (50+ Languages)</option>
+                  <option value="braille">Ultra-HD Braille Dots (⣿⣷⣯)</option>
                   <option value="custom">Custom Name / Phrase</option>
                   <option value="classic">Classic ASCII</option>
                   <option value="binary">Binary (01)</option>
@@ -1925,6 +1926,8 @@
                   <label class="field-label" for="stRevealSelect">Intro Effect</label>
                   <select id="stRevealSelect">
                     <option value="letter_zoom" selected>Zoom-Out (18&times; &rarr; B&amp;W)</option>
+                    <option value="anamorphic">Anamorphic 3D Fly-Through</option>
+                    <option value="infinite_dive">Seamless Infinite Dive</option>
                     <option value="hearts">Falling Hearts</option>
                     <option value="iloveyou">I Love You Zoom</option>
                     <option value="bloom">Center Bloom</option>
@@ -3428,6 +3431,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.SCRAMBLE = '!<>-_/[]{}=+*^?#%@$&01';
         this.RAMPS = {
           classic: ' .,:;irsXA253hMHGS#9B&@',
+          braille: ' ⠁⠃⠇⠏⠟⠿⣿',
           binary: ' 01',
           hearts: ' .♡♥',
           dots: ' ·•●',
@@ -3740,7 +3744,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
 
         const theme = this.opts.theme || 'truecolor';
-        const solidGlyphMode = mode === 'custom' || mode === 'binary';
+        const solidGlyphMode = mode === 'custom' || mode === 'binary' || mode === 'braille';
         const floorVal = solidGlyphMode ? 40 : 74;
         const val = floorVal + ink * (255 - floorVal);
         let cr = R, cg = G, cb = B;
@@ -4076,7 +4080,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const fh = Math.max(0.14, face.h || 0.27) * this.rows;
         const chinRow = fcy + fh * 0.95;
 
-        const allowMicroFace = Boolean(this.opts.hdFace) && this.cols <= 165;
+        const isBraille = (this.opts.charMode || 'classic') === 'braille';
+        let braillePx = null;
+        let bCols = 0, bRows = 0;
+        if (isBraille) {
+          if (!this.offBraille) this.offBraille = document.createElement('canvas');
+          bCols = this.cols * 2;
+          bRows = this.rows * 4;
+          if (this.offBraille.width !== bCols || this.offBraille.height !== bRows) {
+            this.offBraille.width = bCols;
+            this.offBraille.height = bRows;
+          }
+          const bctx = this.offBraille.getContext('2d', { willReadFrequently: true });
+          bctx.clearRect(0, 0, bCols, bRows);
+          bctx.imageSmoothingQuality = 'high';
+          bctx.drawImage(src, 0, 0, bCols, bRows);
+          braillePx = bctx.getImageData(0, 0, bCols, bRows).data;
+        }
+        const allowMicroFace = !isBraille && Boolean(this.opts.hdFace) && this.cols <= 165;
+        const bayer2x4 = [0.16, 0.58, 0.36, 0.78, 0.68, 0.26, 0.88, 0.48];
+        const brailleBits = [0x01, 0x02, 0x04, 0x40, 0x08, 0x10, 0x20, 0x80];
+        const brightMul = Math.max(0.65, Math.min(2.0, Number(this.opts.brightness) || 1.15));
 
         this.cells = [];
         this.grid = Array.from({ length: this.rows }, () => new Array(this.cols).fill(null));
@@ -4149,6 +4173,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
                     ax: arr.ax,
                     ay: arr.ay,
                     delay: arr.delay,
+                    anaZ: Math.max(-420, Math.min(460, (this.hash(sr, sc, 19) - 0.5) * 520 + (sNorm - 0.5) * 200)),
                     depth: 0.55 + sNorm * 0.45
                   };
                   this.cells.push(microCell);
@@ -4160,7 +4185,23 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             }
 
             const j = idx * 4;
-            const mapped = this.mapCharAndColor(px[j], px[j + 1], px[j + 2], normLum, fade, c, r, null);
+            let mapped = this.mapCharAndColor(px[j], px[j + 1], px[j + 2], normLum, fade, c, r, null);
+            if (isBraille && braillePx) {
+              let bits = 0;
+              for (let bx = 0; bx < 2; bx++) {
+                for (let by = 0; by < 4; by++) {
+                  const bi = ((r * 4 + by) * bCols + (c * 2 + bx)) * 4;
+                  if (braillePx[bi + 3] < 65) continue;
+                  const bBase = (0.299 * braillePx[bi] + 0.587 * braillePx[bi + 1] + 0.114 * braillePx[bi + 2]) / 255;
+                  const bEnh = Math.max(0, Math.min(1, bBase + (bBase - rawLum[idx]) * (detailBoost * 0.75)));
+                  const bNorm = Math.max(0, Math.min(1, (bEnh - pLo * 0.6) / pSpan));
+                  const bInk = Math.pow(Math.min(1, bNorm * brightMul), 0.84) * (0.84 + 0.16 * fade);
+                  const bOrder = bx * 4 + by;
+                  if (bInk > bayer2x4[bOrder] * 0.88) bits |= brailleBits[bOrder];
+                }
+              }
+              mapped = { ch: bits ? String.fromCharCode(0x2800 + bits) : ' ', color: mapped.color };
+            }
             if (mapped.ch === ' ') continue;
 
             const cell = {
@@ -4182,6 +4223,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               ax: arr.ax,
               ay: arr.ay,
               delay: arr.delay,
+              anaZ: Math.max(-460, Math.min(500, (seed - 0.5) * 680 + (normLum - 0.5) * 260)),
               depth: 0.15 + normLum * 0.35 + isHair * 0.25
             };
             this.cells.push(cell);
@@ -4377,6 +4419,29 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.offSampleCtx.restore();
         const px = this.offSampleCtx.getImageData(0, 0, cols, rows).data;
 
+        const isBrailleVid = (this.opts.charMode || 'classic') === 'braille';
+        let vidBraillePx = null;
+        const vbCols = cols * 2, vbRows = rows * 4;
+        if (isBrailleVid) {
+          if (!this.offBraille) this.offBraille = document.createElement('canvas');
+          if (this.offBraille.width !== vbCols || this.offBraille.height !== vbRows) {
+            this.offBraille.width = vbCols;
+            this.offBraille.height = vbRows;
+          }
+          const vbCtx = this.offBraille.getContext('2d', { willReadFrequently: true });
+          vbCtx.save();
+          if (this.mirrorVideo) {
+            vbCtx.translate(vbCols, 0);
+            vbCtx.scale(-1, 1);
+          }
+          vbCtx.drawImage(vid, 0, 0, vbCols, vbRows);
+          vbCtx.restore();
+          vidBraillePx = vbCtx.getImageData(0, 0, vbCols, vbRows).data;
+        }
+        const vbBayer = [0.16, 0.58, 0.36, 0.78, 0.68, 0.26, 0.88, 0.48];
+        const vbBits = [0x01, 0x02, 0x04, 0x40, 0x08, 0x10, 0x20, 0x80];
+        const vbBright = Math.max(0.65, Math.min(2.0, Number(this.opts.brightness) || 1.15));
+
         const list = [];
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
@@ -4384,13 +4449,26 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             if (px[j + 3] < 100) continue;
             const lum = (0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2]) / 255;
             if (lum < 0.035) continue;
-            const mapped = this.mapCharAndColor(px[j], px[j + 1], px[j + 2], lum, 1, c, r, null);
+            let mapped = this.mapCharAndColor(px[j], px[j + 1], px[j + 2], lum, 1, c, r, null);
+            if (isBrailleVid && vidBraillePx) {
+              let bits = 0;
+              for (let bx = 0; bx < 2; bx++) {
+                for (let by = 0; by < 4; by++) {
+                  const bi = ((r * 4 + by) * vbCols + (c * 2 + bx)) * 4;
+                  if (vidBraillePx[bi + 3] < 80) continue;
+                  const bl = ((0.299 * vidBraillePx[bi] + 0.587 * vidBraillePx[bi + 1] + 0.114 * vidBraillePx[bi + 2]) / 255) * vbBright;
+                  const bOrder = bx * 4 + by;
+                  if (Math.min(1, bl) > vbBayer[bOrder] * 0.88) bits |= vbBits[bOrder];
+                }
+              }
+              mapped = { ch: bits ? String.fromCharCode(0x2800 + bits) : ' ', color: mapped.color };
+            }
             if (mapped.ch === ' ') continue;
             list.push({
               c, r, gridC: c, gridR: r, micro: false,
               ch: mapped.ch, color: mapped.color, lum, fade: 1,
               body: r / rows, hair: 0, sAmp: 0, sPhase: 0, sSpeed: 1,
-              seed: 0.5, ax: 0, ay: 0, delay: 0, depth: 0.3
+              seed: 0.5, ax: 0, ay: 0, delay: 0, anaZ: 0, depth: 0.3
             });
           }
         }
@@ -4448,11 +4526,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
 
         // Camera pull-back intro (1x zoom-out to reveal portrait; continuous loop disabled by default)
+        const isAnamorphic = this.opts.reveal === 'anamorphic' && !this.isLiveVideo && !this.calibMode;
+        const isInfiniteDive = this.opts.reveal === 'infinite_dive' && !this.isLiveVideo && !this.calibMode;
         const isDeepZoom = this.opts.reveal === 'iloveyou' && !this.isLiveVideo && !this.calibMode;
-        const useCine = (Boolean(this.opts.cinematicIntro) || isDeepZoom) && !this.isLiveVideo && !this.calibMode;
-        const use3dZoom = Boolean(this.opts.living3dZoom) && !this.isLiveVideo && !this.calibMode;
-        const introDur = isDeepZoom ? Math.max(3.8, this.revealDuration + 1.8) : (this.revealDuration + 1.1);
-        const completeAt = useCine ? Math.max(this.revealDuration, introDur) : this.revealDuration;
+        const useCine = (Boolean(this.opts.cinematicIntro) || isDeepZoom) && !this.isLiveVideo && !this.calibMode && !isAnamorphic && !isInfiniteDive;
+        const use3dZoom = Boolean(this.opts.living3dZoom) && !this.isLiveVideo && !this.calibMode && !isAnamorphic && !isInfiniteDive;
+        const introDur = isInfiniteDive ? 4.6 : (isAnamorphic ? 4.2 : (isDeepZoom ? Math.max(3.8, this.revealDuration + 1.8) : (this.revealDuration + 1.1)));
+        const completeAt = (isAnamorphic || isInfiniteDive) ? introDur : (useCine ? Math.max(this.revealDuration, introDur) : this.revealDuration);
 
         if (!this.revealDoneFired && !this.isLiveVideo && t >= completeAt) {
           this.revealDoneFired = true;
@@ -4460,6 +4540,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
 
         const audioBoost = this.audioLevel || 0;
+        if (isInfiniteDive && t < introDur * 0.92 && typeof drawInfiniteDivePortal === 'function') {
+          drawInfiniteDivePortal(ctx, W, H, t, introDur, W * 0.5, H * 0.5, audioBoost);
+        }
+
         const lm = this.opts.landmarks || {};
         const face = lm.face || { x: 0.5, y: 0.36, w: 0.21, h: 0.27 };
         const intro = useCine ? this.easeOutCubic(t / introDur) : 1;
@@ -4468,8 +4552,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const cyclePhase = Math.max(0, t - introDur);
         const zoomWave = use3dZoom ? (0.5 - 0.5 * Math.cos(cyclePhase * 0.62)) * this.smoothstep(introDur, introDur + 1.6, t) : 0;
         const fy = this.offsetY + (eyeAnchorY + (face.y - eyeAnchorY) * intro * (1 - zoomWave * 0.55)) * this.rows * this.cellH;
+        const diveProg = isInfiniteDive ? this.smoothstep(introDur * 0.56, introDur, t) : 1;
+        const diveScale = isInfiniteDive ? (0.07 + 0.93 * Math.pow(diveProg, 2.2)) : 1;
         const startBoost = isDeepZoom ? 4.4 : 0.58;
-        const baseZoom = useCine ? (1 + (1 - intro) * startBoost) : 1;
+        const baseZoom = isInfiniteDive ? diveScale : (useCine ? (1 + (1 - intro) * startBoost) : 1);
         const cycleZoom = use3dZoom ? (1 + zoomWave * 1.25) : 1;
         const zoom = baseZoom * cycleZoom;
 
@@ -4480,6 +4566,20 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ? Math.max(-1, Math.min(1, (this.pointer.sy - H * 0.5) / (H * 0.5))) * this.pointer.presence
           : (this.tilt.active ? this.tilt.y : 0);
 
+        // Anamorphic 3D Camera Fly-Through: sweeps through floating Z-depth cloud and locks into one sweet-spot angle!
+        let anaYaw = 0, anaPitch = 0, anaDist = 920, anaCosY = 1, anaSinY = 0, anaCosP = 1, anaSinP = 0;
+        const anaCx = W * 0.5, anaCy = H * 0.5;
+        if (isAnamorphic) {
+          const ap = Math.max(0, Math.min(1, t / introDur));
+          const ae = 1 - Math.pow(1 - ap, 3.2);
+          const settleFade = this.smoothstep(introDur - 0.5, introDur + 0.7, t);
+          anaYaw = (1 - ae) * 1.18 + normPtrX * 0.44 * settleFade;
+          anaPitch = (1 - ae) * -0.36 + normPtrY * 0.24 * settleFade;
+          anaDist = 920 + (1 - ae) * 640;
+          anaCosY = Math.cos(anaYaw); anaSinY = Math.sin(anaYaw);
+          anaCosP = Math.cos(anaPitch); anaSinP = Math.sin(anaPitch);
+        }
+
         const orbitX = (useCine || use3dZoom) ? Math.sin(t * 0.34) * 0.42 : 0;
         const orbitY = (useCine || use3dZoom) ? Math.cos(t * 0.26) * 0.28 : 0;
         const camTiltX = normPtrX + orbitX * (1 - this.pointer.presence * 0.6);
@@ -4488,9 +4588,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const driftY = (useCine || use3dZoom) ? camTiltY * 5 : 0;
 
         ctx.save();
-        ctx.translate(fx + driftX, fy + driftY);
-        ctx.scale(zoom, zoom);
-        ctx.translate(-fx, -fy);
+        if (isInfiniteDive) {
+          ctx.translate(W * 0.5, H * 0.5);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-W * 0.5, -H * 0.5);
+        } else {
+          ctx.translate(fx + driftX, fy + driftY);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-fx, -fy);
+        }
 
         const toWorld = (sx, sy) => [(sx - fx - driftX) / zoom + fx, (sy - fy - driftY) / zoom + fy];
         const [mx, my] = toWorld(this.pointer.sx, this.pointer.sy);
@@ -4555,15 +4661,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const glowQueue = [];
         const revealHeartGuides = [];
 
-        if (asciiAlphaScale > 0.02) {
+        if (asciiAlphaScale > 0.02 && (!isInfiniteDive || diveProg > 0.02)) {
+          const diveAlphaMul = isInfiniteDive ? Math.min(1, Math.pow(diveProg, 0.72)) : 1;
           for (let i = 0; i < this.cells.length; i++) {
             const cell = this.cells[i];
-            const p = this.isLiveVideo || this.calibMode ? 2 : (t - cell.delay) / 1.08;
+            const p = (this.isLiveVideo || this.calibMode || isAnamorphic || isInfiniteDive) ? 2 : (t - cell.delay) / 1.08;
             if (p <= 0) continue;
 
             let ch = cell.ch;
             let color = cell.color;
-            let alpha = cell.fade * asciiAlphaScale;
+            let alpha = cell.fade * asciiAlphaScale * diveAlphaMul;
             let x = this.offsetX + cell.c * this.cellW;
             let y = this.offsetY + cell.r * this.cellH;
             let glow = audioBoost * 0.22;
@@ -4688,6 +4795,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             // Subtle white twinkle sparkles
             if (p >= 1 && this.hash(cell.gridC, cell.gridR, Math.floor(t * (3.8 + audioBoost * 4))) > (0.9965 - audioBoost * 0.004)) {
               glow = Math.max(glow, 0.72);
+            }
+
+            // Apply exact ray-aligned Anamorphic 3D perspective projection!
+            if (isAnamorphic) {
+              const az = cell.anaZ || 0;
+              const s0 = (920 - az) / 920;
+              const wx = (x - anaCx) * s0;
+              const wy = (y - anaCy) * s0;
+              const rx = wx * anaCosY + az * anaSinY;
+              const rz1 = -wx * anaSinY + az * anaCosY;
+              const ry = wy * anaCosP - rz1 * anaSinP;
+              const rz = wy * anaSinP + rz1 * anaCosP;
+              const denom = anaDist - rz;
+              if (denom < 65) continue;
+              const pScale = 920 / denom;
+              x = anaCx + rx * pScale;
+              y = anaCy + ry * pScale;
+              if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
+              const angMisalign = Math.min(1, (Math.abs(anaYaw) + Math.abs(anaPitch)) / 0.85);
+              alpha *= Math.min(1.0, 0.55 + pScale * 0.45) * (1 - angMisalign * 0.16);
+              if (pScale > 1.3 && angMisalign > 0.15) glow = Math.max(glow, angMisalign * 0.45);
             }
 
             const targetFont = cell.micro ? microFont : coarseFont;
@@ -5063,6 +5191,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       _computeRevealDuration() {
+        if (this.opts.reveal === 'infinite_dive') return 4.6;
+        if (this.opts.reveal === 'anamorphic') return 4.2;
         return this.opts.reveal === 'letter_zoom' ? 4.2 : 2.6;
       }
 
@@ -6033,6 +6163,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const introDur = this.revealDuration;
         const p = this._clamp(elapsed / introDur, 0, 1);
         const isLetterZoom = this.opts.reveal === 'letter_zoom';
+        const isInfiniteDive = this.opts.reveal === 'infinite_dive' && !this.isLiveVideo && !this.calibMode;
+        const isAnamorphic = this.opts.reveal === 'anamorphic' && !this.isLiveVideo && !this.calibMode;
 
         if (!this.revealDoneFired && elapsed >= introDur) {
           this.revealDoneFired = true;
@@ -6041,11 +6173,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
         }
 
+        if (isInfiniteDive && elapsed < introDur * 0.92 && typeof drawInfiniteDivePortal === 'function') {
+          drawInfiniteDivePortal(ctx, W, H, elapsed, introDur, W * 0.5, H * 0.5, this.audioLevel || 0);
+        }
+
         // Logarithmic zoom-out from 18x centered on golden "I love you" -> 1.0x crisp B&W portrait
         const ease = 1 - Math.pow(1 - p, 3.15);
-        const introZoom = this.calibMode ? 1 : (isLetterZoom
-          ? Math.exp(Math.log(18) * (1 - ease))
-          : 1 + (1 - ease) * 1.4);
+        const diveProg = isInfiniteDive ? this._smoothstep(0.56, 1.0, p) : 1;
+        const introZoom = this.calibMode ? 1 : (isInfiniteDive
+          ? (0.07 + 0.93 * Math.pow(diveProg, 2.2))
+          : (isAnamorphic ? 1 : (isLetterZoom
+            ? Math.exp(Math.log(18) * (1 - ease))
+            : 1 + (1 - ease) * 1.4)));
         const breathe = this.calibMode ? 1 : (this.opts.living3dZoom
           ? 1 + 0.085 * Math.sin(elapsed * 0.72)
           : 1 + 0.008 * Math.sin(elapsed * 0.55) + this.audioLevel * 0.015);
@@ -6059,10 +6198,59 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const shiftY = (-normPY * 10 + (this.tilt.active ? this.tilt.y * 12 : 0)) * parFactor;
 
         const fit = this._computeFitRect(activeZoom);
-        const drawX = (this.calibMode ? fit.baseX : fit.x) + shiftX;
-        const drawY = (this.calibMode ? fit.baseY : fit.y) + shiftY;
-        const drawW = this.calibMode ? fit.baseW : fit.w;
-        const drawH = this.calibMode ? fit.baseH : fit.h;
+        const drawX = (this.calibMode || isInfiniteDive ? fit.baseX : fit.x) + (isInfiniteDive ? 0 : shiftX);
+        const drawY = (this.calibMode || isInfiniteDive ? fit.baseY : fit.y) + (isInfiniteDive ? 0 : shiftY);
+        const drawW = (this.calibMode || isInfiniteDive) ? fit.baseW : fit.w;
+        const drawH = (this.calibMode || isInfiniteDive) ? fit.baseH : fit.h;
+
+        // Anamorphic 3D Camera Fly-Through for Love Letter word-tiles!
+        if (isAnamorphic) {
+          const ae = 1 - Math.pow(1 - p, 3.2);
+          const settle = this._smoothstep(introDur - 0.45, introDur + 0.7, elapsed);
+          const yaw = (1 - ae) * 1.12 + normPX * 0.85 * settle + (this.tilt.active ? this.tilt.x * 0.35 * settle : 0);
+          const pitch = (1 - ae) * -0.34 + normPY * 0.48 * settle + (this.tilt.active ? this.tilt.y * 0.2 * settle : 0);
+          const misalign = Math.abs(yaw) + Math.abs(pitch);
+          if (misalign > 0.014) {
+            const cols = 12, rows = 16;
+            const tw = this.bwCanvas.width / cols, th = this.bwCanvas.height / rows;
+            const dw = fit.baseW / cols, dh = fit.baseH / rows;
+            const cx = W * 0.5, cy = H * 0.5;
+            const dist = 920 + (1 - ae) * 580;
+            const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+            const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+            const cLayer = misalign > 0.22 ? this.colorCanvas : this.bwCanvas;
+            for (let rr = 0; rr < rows; rr++) {
+              for (let cc = 0; cc < cols; cc++) {
+                const az = ((this._hash(rr * 31 + cc, 7) - 0.5) * 660);
+                const sx = fit.baseX + (cc + 0.5) * dw;
+                const sy = fit.baseY + (rr + 0.5) * dh;
+                const s0 = (920 - az) / 920;
+                const wx = (sx - cx) * s0, wy = (sy - cy) * s0;
+                const rx = wx * cosY + az * sinY;
+                const rz1 = -wx * sinY + az * cosY;
+                const ry = wy * cosP - rz1 * sinP;
+                const rz = wy * sinP + rz1 * cosP;
+                const denom = dist - rz;
+                if (denom < 90) continue;
+                const ps = 920 / denom;
+                ctx.save();
+                ctx.globalAlpha = this._clamp(0.42 + ps * 0.52, 0.15, 0.96);
+                ctx.drawImage(cLayer, cc * tw, rr * th, tw, th, cx + rx * ps - dw * ps * 0.5, cy + ry * ps - dh * ps * 0.5, dw * ps + 1, dh * ps + 1);
+                ctx.restore();
+              }
+            }
+            if (this.opts.ambientHearts) this._drawAmbientHearts(elapsed);
+            return;
+          }
+        }
+
+        if (isInfiniteDive) {
+          ctx.save();
+          ctx.translate(W * 0.5, H * 0.5);
+          ctx.scale(activeZoom, activeZoom);
+          ctx.translate(-W * 0.5, -H * 0.5);
+          ctx.globalAlpha = Math.min(1, Math.pow(diveProg, 0.72));
+        }
 
         // Cross-fade colorful opening words -> silky studio B&W portrait
         const colorMix = isLetterZoom
@@ -6102,6 +6290,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.save();
           ctx.globalAlpha = 1 - this.peekMix;
           this._drawEyeBlinks(ctx, drawX, drawY, drawW, drawH, blink, colorMix > 0.35);
+          ctx.restore();
+        }
+
+        if (isInfiniteDive) {
           ctx.restore();
         }
 
@@ -6479,6 +6671,149 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
         if (this._onOrientation) window.removeEventListener('deviceorientation', this._onOrientation);
       }
+    }
+
+    function drawInfiniteDivePortal(ctx, W, H, t, dur, cx, cy, audioBoost) {
+      const p = Math.max(0, Math.min(1, t / Math.max(0.5, dur)));
+      const maxR = Math.hypot(W, H) * 0.64;
+      const ss = (a, b, v) => {
+        const x = Math.max(0, Math.min(1, (v - a) / (b - a)));
+        return x * x * (3 - 2 * x);
+      };
+
+      ctx.save();
+      // Layer 1: Cosmic nebula glow & hyperspace starfield streaks (0.00 -> 0.56)
+      const starA = (1 - ss(0.48, 0.78, p));
+      if (starA > 0.01) {
+        const ng = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.8);
+        ng.addColorStop(0, `rgba(255, 224, 178, ${(starA * (0.28 + audioBoost * 0.08)).toFixed(3)})`);
+        ng.addColorStop(0.28, `rgba(116, 68, 165, ${(starA * 0.22).toFixed(3)})`);
+        ng.addColorStop(0.65, `rgba(18, 22, 48, ${(starA * 0.16).toFixed(3)})`);
+        ng.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ng;
+        ctx.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < 120; i++) {
+          const h1 = Math.abs(Math.sin(i * 127.1 + 31.7) * 43758.5453) % 1;
+          const h2 = Math.abs(Math.sin(i * 269.5 + 11.3) * 19283.2341) % 1;
+          const ang = h1 * Math.PI * 2 + p * 0.28;
+          const speed = 0.65 + h2 * 1.45;
+          const z = (h2 * 1.0 + p * speed * 3.8) % 1;
+          const rad = Math.pow(z, 2.35) * maxR;
+          const prevRad = Math.pow(Math.max(0, z - 0.075), 2.35) * maxR;
+          const x1 = cx + Math.cos(ang) * prevRad, y1 = cy + Math.sin(ang) * prevRad;
+          const x2 = cx + Math.cos(ang) * rad, y2 = cy + Math.sin(ang) * rad;
+          ctx.strokeStyle = i % 5 === 0 ? '#ffe5a8' : (i % 7 === 0 ? '#ffb3cb' : '#e6f0ff');
+          ctx.globalAlpha = starA * Math.min(1, z * 1.4) * 0.85;
+          ctx.lineWidth = 0.7 + z * 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
+
+      // Layer 2: Rotating Luminous Light Tunnel & Code Glyphs (0.14 -> 0.74)
+      const tunA = ss(0.10, 0.26, p) * (1 - ss(0.58, 0.84, p));
+      if (tunA > 0.01) {
+        const glyphs = ['0', '1', 'I', '♥', 'U', '✦'];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let k = 0; k < 10; k++) {
+          const z = (k / 10 + p * 3.1) % 1;
+          const rr = Math.pow(z, 2.4) * maxR * 1.1;
+          if (rr < 6) continue;
+          ctx.globalAlpha = tunA * Math.sin(z * Math.PI) * 0.56;
+          ctx.strokeStyle = k % 2 === 0 ? '#ffe29f' : '#ff99b8';
+          ctx.lineWidth = 0.8 + z * 2.2;
+          ctx.beginPath();
+          const sides = 12;
+          const rot = p * 1.4 + k * 0.35;
+          for (let s = 0; s <= sides; s++) {
+            const a = rot + (s / sides) * Math.PI * 2;
+            const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          if (rr > 34) {
+            ctx.fillStyle = '#fff5e0';
+            ctx.font = `700 ${Math.round(8 + z * 16)}px 'Courier New', monospace`;
+            for (let g = 0; g < 6; g++) {
+              const ga = rot + (g / 6) * Math.PI * 2;
+              ctx.globalAlpha = tunA * Math.sin(z * Math.PI) * 0.65;
+              ctx.fillText(glyphs[(k + g) % glyphs.length], cx + Math.cos(ga) * rr, cy + Math.sin(ga) * rr);
+            }
+          }
+        }
+      }
+
+      // Layer 3: Glowing Fibonacci Rose-Lotus Aperture (0.34 -> 0.86)
+      const roseA = ss(0.32, 0.46, p) * (1 - ss(0.72, 0.90, p));
+      if (roseA > 0.01) {
+        const rp = (p - 0.32) / 0.58;
+        const baseScale = 0.25 + Math.pow(Math.max(0, rp), 2.15) * (maxR / 62);
+        for (let i = 0; i < 16; i++) {
+          const ang = i * 2.39996 + rp * 1.8;
+          const pr = (16 + i * 3.8) * baseScale;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.globalAlpha = roseA * (0.28 + 0.42 * (1 - i / 16));
+          ctx.strokeStyle = i % 3 === 0 ? '#ffe5ad' : '#ff7aa2';
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(185, 32, 74, 0.14)' : 'rgba(255, 196, 128, 0.08)';
+          ctx.lineWidth = Math.max(0.8, 1.8 * (1 - i / 20));
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(pr * 0.65, -pr * 0.45, pr, 0);
+          ctx.quadraticCurveTo(pr * 0.65, pr * 0.45, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Layer 4: Golden-Obsidian Iris & Pupil Dive Portal (0.50 -> 0.96)
+      const irisA = ss(0.48, 0.60, p) * (1 - ss(0.80, 0.95, p));
+      if (irisA > 0.01) {
+        const ip = Math.max(0, (p - 0.48) / 0.48);
+        const pupilR = Math.pow(ip, 2.65) * maxR * 1.45;
+        const irisR = Math.max(pupilR * 2.15, 22);
+        ctx.save();
+        ctx.globalAlpha = irisA;
+        const ig = ctx.createRadialGradient(cx, cy, pupilR * 0.92, cx, cy, irisR);
+        ig.addColorStop(0, 'rgba(0,0,0,0)');
+        ig.addColorStop(0.18, 'rgba(255, 210, 145, 0.55)');
+        ig.addColorStop(0.55, 'rgba(148, 86, 54, 0.42)');
+        ig.addColorStop(0.9, 'rgba(42, 26, 22, 0.68)');
+        ig.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 226, 168, 0.55)';
+        ctx.lineWidth = 1;
+        for (let f = 0; f < 44; f++) {
+          const fa = (f / 44) * Math.PI * 2 + ip * 0.45;
+          ctx.globalAlpha = irisA * (0.2 + 0.35 * ((f * 7) % 5) / 5);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(fa) * pupilR * 1.02, cy + Math.sin(fa) * pupilR * 1.02);
+          ctx.lineTo(cx + Math.cos(fa) * irisR * 0.92, cy + Math.sin(fa) * irisR * 0.92);
+          ctx.stroke();
+        }
+
+        // Crisp limbal ring + specular catchlight
+        ctx.globalAlpha = irisA * 0.72;
+        ctx.strokeStyle = '#ffe2aa';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pupilR * 1.02, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     function isLoveLetterMode(opts) {
@@ -9004,9 +9339,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       const useName = Boolean(useStoryActs && settings.nameRevealEnabled !== false && String(settings.heroName || '').trim() && durationSec >= 22);
       const useTimeline = Boolean(useStoryActs && settings.timelineEnabled !== false);
       const holdSec = Math.max(2, Math.min(12, Number(settings && settings.storyHoldSec) || 4.8));
-      const introSec = isLoveLetterMode(settings)
-        ? (settings.reveal === 'letter_zoom' ? 4.2 : 2.6)
-        : (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1);
+      const introSec = settings.reveal === 'infinite_dive'
+        ? 4.6
+        : (settings.reveal === 'anamorphic'
+          ? 4.4
+          : (isLoveLetterMode(settings)
+            ? (settings.reveal === 'letter_zoom' ? 4.2 : 2.6)
+            : (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1)));
       const nameDur = useName ? 3.8 : 0;
       const act2Dur = useStoryActs ? (useTimeline ? 4.6 : 5.6) : 0;
       const act3Dur = useTimeline ? 3.6 : 0;
@@ -9410,6 +9749,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     ${createDefaultPortraitSettings.toString()}
     ${AsciiRenderer.toString()}
     ${LoveLetterRenderer.toString()}
+    ${drawInfiniteDivePortal.toString()}
     ${isLoveLetterMode.toString()}
     ${createPortraitRenderer.toString()}
     ${ThreeDCodeStageRenderer.toString()}
@@ -11384,7 +11724,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     $('stCharModeSelect').addEventListener('change', (e) => {
       const mode = e.target.value;
       $('stCustomTextWrap').hidden = mode !== 'custom';
-      updateStudioSetting({ charMode: mode }, { rebuild: true });
+      const patch = { charMode: mode };
+      if (mode !== 'loveletter' && studioState.settings.reveal === 'letter_zoom') {
+        patch.reveal = 'anamorphic';
+        $('stRevealSelect').value = 'anamorphic';
+      }
+      updateStudioSetting(patch, { rebuild: true, replay: mode !== 'loveletter' && studioState.settings.reveal === 'letter_zoom' });
     });
     $('stCustomTextInput').addEventListener('input', (e) => updateStudioSetting({ customText: e.target.value }, { rebuild: true }));
     $('stAmbientHeartsChk').addEventListener('change', (e) => updateStudioSetting({ ambientHearts: e.target.checked }, { rebuild: false }));
