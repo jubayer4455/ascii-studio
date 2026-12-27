@@ -1716,8 +1716,9 @@
               <div class="field">
                 <label class="field-label" for="stRevealSelect">Reveal Preset</label>
                 <select id="stRevealSelect">
+                  <option value="letter_zoom" selected>Love Letter Zoom-Out (18&times; &rarr; B&amp;W)</option>
                   <option value="hearts">Falling Hearts (Outline)</option>
-                  <option value="iloveyou" selected>I Love You Zoom-Out</option>
+                  <option value="iloveyou">I Love You Zoom-Out (ASCII)</option>
                   <option value="bloom">Center Bloom</option>
                   <option value="scatter">Radial Scatter</option>
                   <option value="scanline">Scanline Sweep</option>
@@ -1728,7 +1729,8 @@
               <div class="field">
                 <label class="field-label" for="stThemeSelect">Color Theme</label>
                 <select id="stThemeSelect">
-                  <option value="truecolor" selected>Truecolor RGB</option>
+                  <option value="bw_cinema" selected>Studio B&amp;W (Love Letter)</option>
+                  <option value="truecolor">Truecolor RGB</option>
                   <option value="rose">Rose Romantic</option>
                   <option value="gold">Luxury Gold</option>
                   <option value="cyberpunk">Cyberpunk Neon</option>
@@ -1741,8 +1743,9 @@
             <div class="field">
               <label class="field-label" for="stCharModeSelect">Character Mode</label>
               <select id="stCharModeSelect">
+                <option value="loveletter" selected>Love Letter (50+ Languages &bull; B&amp;W)</option>
+                <option value="custom">Custom Phrase / Name (Full Words)</option>
                 <option value="classic">Classic ASCII</option>
-                <option value="custom" selected>Custom Name / Text</option>
                 <option value="binary">Binary (01)</option>
                 <option value="hearts">Heart Symbols (.♡♥)</option>
                 <option value="dots">Halftone Dots (·•●)</option>
@@ -1750,12 +1753,12 @@
               </select>
             </div>
 
-            <div class="field" id="stCustomTextWrap">
+            <div class="field" id="stCustomTextWrap" hidden>
               <label class="field-label" for="stCustomTextInput">
                 <span>Custom Name / Word (up to 40 chars)</span>
-                <button type="button" class="quick-chip-btn" id="stFillILoveYouBtn">Fill "I Love You "</button>
+                <button type="button" class="quick-chip-btn" id="stFillILoveYouBtn">Fill "I love you"</button>
               </label>
-              <input id="stCustomTextInput" type="text" maxlength="40" value="I Love You " placeholder="Type name or I Love You ..." />
+              <input id="stCustomTextInput" type="text" maxlength="40" value="I love you" placeholder="Type name or I love you..." />
             </div>
 
             <label class="check-row">
@@ -2805,17 +2808,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     // =========================================================================
     function createDefaultPortraitSettings() {
       return {
-        reveal: 'iloveyou',
+        reveal: 'letter_zoom',
         ambientHearts: true,
         touchHearts: true,
-        charMode: 'custom',
-        customText: 'I Love You ',
-        theme: 'truecolor',
+        charMode: 'loveletter',
+        customText: 'I love you',
+        theme: 'bw_cinema',
         cols: 135,
         brightness: 1.15,
         detailBoost: 1.15,
         removeBg: false,
-        autoRemoveBg: true,
+        autoRemoveBg: false,
         bgTol: 44,
         hdFace: true,
         livingEyes: true,
@@ -4434,6 +4437,1168 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     }
 
     // =========================================================================
+    // 5A. LOVE LETTER TYPOGRAPHIC PORTRAIT RENDERER (52 LANGUAGES • B&W CINEMA)
+    //     Dense readable word-mask + per-pixel studio S-curve grading +
+    //     18x->1x color-to-B&W zoom-out + cursor color magnifying lens + pill
+    // =========================================================================
+    const LOVE_PHRASES = [
+      ['ENGLISH', 'I love you'],
+      ['BENGALI', 'তোমাকে ভালোবাসি'],
+      ['HINDI', 'मैं तुमसे प्यार करता हूँ'],
+      ['FRENCH', "Je t'aime"],
+      ['SPANISH', 'Te amo'],
+      ['ITALIAN', 'Ti amo'],
+      ['PORTUGUESE', 'Eu te amo'],
+      ['GERMAN', 'Ich liebe dich'],
+      ['DUTCH', 'Ik hou van jou'],
+      ['KOREAN', '사랑해'],
+      ['JAPANESE', '愛してる'],
+      ['CHINESE', '我爱你'],
+      ['ARABIC', 'أحبك'],
+      ['URDU', 'میں تم سے محبت کرتا ہوں'],
+      ['PERSIAN', 'دوستت دارم'],
+      ['TURKISH', 'Seni seviyorum'],
+      ['RUSSIAN', 'Я тебя люблю'],
+      ['UKRAINIAN', 'Я тебе кохаю'],
+      ['POLISH', 'Kocham cię'],
+      ['SWEDISH', 'Jag älskar dig'],
+      ['NORWEGIAN', 'Jeg elsker deg'],
+      ['DANISH', 'Jeg elsker dig'],
+      ['FINNISH', 'Rakastan sinua'],
+      ['GREEK', 'Σ’ αγαπώ'],
+      ['HEBREW', 'אני אוהב אותך'],
+      ['TAMIL', 'நான் உன்னை காதலிக்கிறேன்'],
+      ['TELUGU', 'నేను నిన్ను ప్రేమిస్తున్నాను'],
+      ['KANNADA', 'ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ'],
+      ['MALAYALAM', 'ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു'],
+      ['GUJARATI', 'હું તને પ્રેમ કરું છું'],
+      ['MARATHI', 'मी तुझ्यावर प्रेम करतो'],
+      ['PUNJABI', 'ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ'],
+      ['ODIA', 'ମୁଁ ତୁମକୁ ଭଲ ପାଏ'],
+      ['NEPALI', 'म तिमीलाई माया गर्छु'],
+      ['SINHALA', 'මම ඔයාට ආදරෙයි'],
+      ['THAI', 'ฉันรักเธอ'],
+      ['VIETNAMESE', 'Anh yêu em'],
+      ['INDONESIAN', 'Aku cinta kamu'],
+      ['MALAY', 'Saya cintakan awak'],
+      ['TAGALOG', 'Mahal kita'],
+      ['SWAHILI', 'Nakupenda'],
+      ['CZECH', 'Miluji tě'],
+      ['HUNGARIAN', 'Szeretlek'],
+      ['ROMANIAN', 'Te iubesc'],
+      ['CROATIAN', 'Volim te'],
+      ['IRISH', 'Is breá liom thú'],
+      ['WELSH', "Rwy'n dy garu di"],
+      ['HAWAIIAN', 'Aloha au iā ʻoe'],
+      ['GEORGIAN', 'მიყვარხარ'],
+      ['ARMENIAN', 'Ես քեզ սիրում եմ'],
+      ['ICELANDIC', 'Ég elska þig'],
+      ['KHMER', 'ខ្ញុំស្រលាញ់អ្នក']
+    ];
+
+    class LoveLetterRenderer {
+      constructor(canvas, opts = {}) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.opts = Object.assign(createDefaultPortraitSettings(), opts);
+        this.manualClock = Boolean(opts.manualClock);
+        this.fixedWidth = opts.fixedWidth || 0;
+        this.fixedHeight = opts.fixedHeight || 0;
+        this.ambientOnly = Boolean(opts.ambientOnly);
+
+        this.viewW = 640;
+        this.viewH = 480;
+        this.dpr = 1;
+        this.destroyed = false;
+        this.paused = false;
+        this.rafId = 0;
+
+        this.sourceImage = null;
+        this.sourceVideo = null;
+        this.isLiveVideo = false;
+        this.mirrorVideo = false;
+        this.lastVideoBake = 0;
+
+        this.texW = 0;
+        this.texH = 0;
+        this.maskCanvas = null;
+        this.bwCanvas = null;
+        this.colorCanvas = null;
+        this.ghostCanvas = null;
+        this.gradeCanvas = null;
+        this.bloomCanvas = document.createElement('canvas');
+        this.bloomCtx = this.bloomCanvas.getContext('2d');
+        this.bloomSmall = document.createElement('canvas');
+        this.bloomSmallCtx = this.bloomSmall.getContext('2d');
+
+        this.rowWords = [];
+        this.rowH = 9;
+        this.wordCount = 0;
+        this.anchorX = 0.5;
+        this.anchorY = 0.5;
+
+        this.startTime = performance.now();
+        this.prevNow = this.startTime;
+        this.revealDoneFired = false;
+        this.revealDuration = this._computeRevealDuration();
+        this.audioLevel = 0;
+
+        // Pointer, lens spotlight, zoom & parallax state
+        this.ptr = { x: 0, y: 0, targetX: 0, targetY: 0, inside: false, active: false, down: false, downX: 0, downY: 0 };
+        this.spotAlpha = 0;
+        this.userZoom = 1;
+        this.targetUserZoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+        this.tilt = { x: 0, y: 0, tx: 0, ty: 0, active: false };
+        this.peekActive = false;
+        this.peekMix = 0;
+        this.holdTimer = 0;
+        this.calibMode = false;
+        this.onCalibPoint = null;
+        this.showLandmarksOverlay = false;
+
+        this.ambientHeartPool = this._makeAmbientHearts(26);
+        this.trailHearts = [];
+        this.lastHeartSpawn = 0;
+        this.ripples = [];
+        this._resizeTimer = 0;
+
+        this.resize();
+        this._bindEvents();
+        if (!this.manualClock) {
+          this.rafId = requestAnimationFrame((now) => this._tick(now));
+        }
+      }
+
+      _clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+      _smoothstep(e0, e1, x) {
+        const t = this._clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      _computeRevealDuration() {
+        return this.opts.reveal === 'letter_zoom' ? 4.2 : 2.6;
+      }
+
+      _makeAmbientHearts(count) {
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          arr.push({
+            x: Math.random(),
+            y: Math.random() * 1.15,
+            size: 8 + Math.random() * 18,
+            speedY: 0.018 + Math.random() * 0.028,
+            swayAmp: 8 + Math.random() * 20,
+            swayFreq: 0.45 + Math.random() * 0.55,
+            phase: Math.random() * Math.PI * 2,
+            rotAmp: 0.14 + Math.random() * 0.22,
+            alpha: 0.08 + Math.random() * 0.2
+          });
+        }
+        return arr;
+      }
+
+      _bindEvents() {
+        if (this.manualClock) return;
+        this._onResize = () => {
+          clearTimeout(this._resizeTimer);
+          this._resizeTimer = setTimeout(() => this.resize(), 110);
+        };
+        window.addEventListener('resize', this._onResize);
+
+        const toLocal = (ev) => {
+          const r = this.canvas.getBoundingClientRect();
+          return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+        };
+
+        this._onPointerMove = (ev) => {
+          const p = toLocal(ev);
+          const dx = p.x - this.ptr.x;
+          const dy = p.y - this.ptr.y;
+          this.ptr.targetX = p.x;
+          this.ptr.targetY = p.y;
+          if (!this.ptr.inside) {
+            this.ptr.x = p.x;
+            this.ptr.y = p.y;
+          }
+          this.ptr.inside = true;
+          this.ptr.active = true;
+          if (this.ptr.down && Math.hypot(p.x - this.ptr.downX, p.y - this.ptr.downY) > 12) {
+            clearTimeout(this.holdTimer);
+          }
+          if (this.ptr.down && this.userZoom > 1.05 && !this.calibMode) {
+            this.panX += dx;
+            this.panY += dy;
+          }
+          if (this.opts.touchHearts && Math.hypot(dx, dy) > 8) {
+            this._spawnTrailHeart(p.x, p.y, false);
+          }
+        };
+
+        this._onPointerDown = (ev) => {
+          if (ev.button === 2) return;
+          const p = toLocal(ev);
+          this.ptr.x = p.x;
+          this.ptr.y = p.y;
+          this.ptr.targetX = p.x;
+          this.ptr.targetY = p.y;
+          this.ptr.inside = true;
+          this.ptr.active = true;
+          this.ptr.down = true;
+          this.ptr.downX = p.x;
+          this.ptr.downY = p.y;
+
+          if (this.calibMode && typeof this.onCalibPoint === 'function' && this.texW && this.texH) {
+            const fit = this._computeFitRect(1);
+            const nx = this._clamp((p.x - fit.x) / fit.w, 0.01, 0.99);
+            const ny = this._clamp((p.y - fit.y) / fit.h, 0.01, 0.99);
+            this.onCalibPoint(nx, ny);
+            return;
+          }
+
+          this.ripples.push({ x: p.x, y: p.y, age: 0, life: 1.05 });
+          if (this.opts.touchHearts) {
+            for (let i = 0; i < 3; i++) {
+              this._spawnTrailHeart(p.x + (Math.random() - 0.5) * 18, p.y + (Math.random() - 0.5) * 14, true);
+            }
+          }
+          clearTimeout(this.holdTimer);
+          if (this.sourceImage && !this.ambientOnly) {
+            this.holdTimer = setTimeout(() => {
+              this.peekActive = true;
+            }, 280);
+          }
+        };
+
+        this._onPointerUp = () => {
+          clearTimeout(this.holdTimer);
+          this.ptr.down = false;
+          this.peekActive = false;
+        };
+
+        this._onPointerLeave = () => {
+          this.ptr.inside = false;
+        };
+
+        this._onWheel = (ev) => {
+          if (this.ambientOnly || !this.texW) return;
+          ev.preventDefault();
+          const factor = ev.deltaY < 0 ? 1.18 : 0.85;
+          this.targetUserZoom = this._clamp(this.targetUserZoom * factor, 1, 14);
+          if (this.targetUserZoom <= 1.02) {
+            this.targetUserZoom = 1;
+            this.panX = 0;
+            this.panY = 0;
+          }
+        };
+
+        this._onDblClick = () => {
+          this.targetUserZoom = 1;
+          this.panX = 0;
+          this.panY = 0;
+        };
+
+        this._onContextMenu = (ev) => {
+          if (this.sourceImage) ev.preventDefault();
+        };
+
+        this._onOrientation = (ev) => {
+          if (ev.gamma == null || ev.beta == null) return;
+          this.tilt.tx = this._clamp(ev.gamma / 28, -1, 1);
+          this.tilt.ty = this._clamp((ev.beta - 35) / 28, -1, 1);
+          this.tilt.active = true;
+        };
+
+        this.canvas.addEventListener('pointermove', this._onPointerMove);
+        this.canvas.addEventListener('pointerdown', this._onPointerDown);
+        this.canvas.addEventListener('pointerleave', this._onPointerLeave);
+        this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
+        this.canvas.addEventListener('dblclick', this._onDblClick);
+        this.canvas.addEventListener('contextmenu', this._onContextMenu);
+        window.addEventListener('pointerup', this._onPointerUp);
+        window.addEventListener('pointercancel', this._onPointerUp);
+        window.addEventListener('deviceorientation', this._onOrientation);
+      }
+
+      _spawnTrailHeart(x, y, burst) {
+        const now = performance.now();
+        if (!burst && now - this.lastHeartSpawn < 48) return;
+        this.lastHeartSpawn = now;
+        if (this.trailHearts.length > 34) this.trailHearts.shift();
+        this.trailHearts.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * (burst ? 42 : 20),
+          vy: -(20 + Math.random() * (burst ? 34 : 22)),
+          size: (burst ? 10 : 7) + Math.random() * 8,
+          rot: (Math.random() - 0.5) * 0.5,
+          vrot: (Math.random() - 0.5) * 1.1,
+          age: 0,
+          life: 1.0 + Math.random() * 0.7
+        });
+      }
+
+      resize() {
+        if (this.fixedWidth && this.fixedHeight) {
+          this.dpr = 1;
+          this.viewW = this.fixedWidth;
+          this.viewH = this.fixedHeight;
+          this.canvas.width = this.fixedWidth;
+          this.canvas.height = this.fixedHeight;
+        } else {
+          const rect = this.canvas.parentElement
+            ? this.canvas.parentElement.getBoundingClientRect()
+            : { width: window.innerWidth, height: window.innerHeight };
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.viewW = Math.max(200, Math.round(rect.width || window.innerWidth));
+          this.viewH = Math.max(200, Math.round(rect.height || window.innerHeight));
+          this.canvas.width = Math.round(this.viewW * this.dpr);
+          this.canvas.height = Math.round(this.viewH * this.dpr);
+        }
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.bloomCanvas.width = Math.max(64, Math.floor(this.viewW / 4));
+        this.bloomCanvas.height = Math.max(64, Math.floor(this.viewH / 4));
+        this.bloomSmall.width = Math.max(32, Math.floor(this.viewW / 8));
+        this.bloomSmall.height = Math.max(32, Math.floor(this.viewH / 8));
+      }
+
+      setImage(img) {
+        this.isLiveVideo = false;
+        this.sourceVideo = null;
+        this.sourceImage = img;
+        this.revealDuration = this._computeRevealDuration();
+        this._buildTextures(img, false);
+        this.replay();
+      }
+
+      setVideo(videoEl, mirror = false) {
+        this.sourceImage = null;
+        this.sourceVideo = videoEl;
+        this.isLiveVideo = true;
+        this.mirrorVideo = Boolean(mirror);
+        this.lastVideoBake = 0;
+        this.revealDuration = this._computeRevealDuration();
+        if (videoEl && videoEl.videoWidth) {
+          this._buildTextures(videoEl, this.mirrorVideo);
+        }
+        this.replay();
+      }
+
+      clearSource() {
+        this.sourceImage = null;
+        this.sourceVideo = null;
+        this.isLiveVideo = false;
+        this.maskCanvas = null;
+        this.bwCanvas = null;
+        this.colorCanvas = null;
+        this.ghostCanvas = null;
+        this.rowWords = [];
+        this.texW = 0;
+        this.texH = 0;
+        this.wordCount = 0;
+      }
+
+      rebuildCells() {
+        if (this.sourceImage && !this.isLiveVideo) {
+          this._buildTextures(this.sourceImage, false);
+        }
+      }
+
+      updateSettings(partial, rebuild = true) {
+        Object.assign(this.opts, partial || {});
+        this.revealDuration = this._computeRevealDuration();
+        if (rebuild && this.sourceImage && !this.isLiveVideo) {
+          this._buildTextures(this.sourceImage, false);
+        }
+      }
+
+      setAmbientHearts(on) { this.opts.ambientHearts = Boolean(on); }
+      setAudioLevel(level) { this.audioLevel = this.opts.audioPulse ? (level || 0) : 0; }
+
+      replay() {
+        this.startTime = performance.now();
+        this.prevNow = this.startTime;
+        this.revealDoneFired = false;
+        this.userZoom = 1;
+        this.targetUserZoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+        this.ripples.length = 0;
+      }
+
+      _getThemeRgbBoost(luma) {
+        const th = this.opts.theme || 'bw_cinema';
+        if (th === 'rose') {
+          return [Math.min(255, luma * 1.18 + 18 * luma / 255), luma * 0.72, luma * 0.85];
+        }
+        if (th === 'gold') {
+          return [Math.min(255, luma * 1.15), luma * 0.94, luma * 0.56];
+        }
+        if (th === 'cyberpunk') {
+          return [luma * 0.42 + (1 - luma / 255) * 40, Math.min(255, luma * 1.05), Math.min(255, luma * 1.2 + 25 * luma / 255)];
+        }
+        if (th === 'amber') {
+          return [Math.min(255, luma * 1.15), luma * 0.76, luma * 0.34];
+        }
+        // Studio crisp silver B&W cinema (default for bw_cinema, silver, truecolor base)
+        return [luma, Math.min(255, luma * 0.995), Math.min(255, luma * 1.01)];
+      }
+
+      _buildWordMask(tw, th, forceRebuild) {
+        const density = this._clamp(Number(this.opts.cols) || 135, 55, 185);
+        // Scale row height proportionally to texture height so portraits always look silky & dense (3,000+ words)
+        const baseUnit = Math.max(0.75, th / 1280);
+        const targetRowH = this._clamp((14.2 - ((density - 55) / 130) * 7.4) * baseUnit, 6.2, 15.8);
+        const mode = this.opts.charMode === 'custom' ? 'custom' : 'loveletter';
+        const customPhrase = String(this.opts.customText || '').replace(/\s+/g, ' ').trim() || 'I love you';
+        const key = `${tw}x${th}|${targetRowH.toFixed(2)}|${mode}|${customPhrase}|${this.anchorX.toFixed(2)}|${this.anchorY.toFixed(2)}`;
+        if (!forceRebuild && this._maskKey === key && this.maskCanvas) return;
+        this._maskKey = key;
+
+        const mCan = document.createElement('canvas');
+        mCan.width = tw;
+        mCan.height = th;
+        const mctx = mCan.getContext('2d');
+        mctx.clearRect(0, 0, tw, th);
+
+        const rowH = targetRowH;
+        const fontSize = rowH * 1.14;
+        const fontFamily = `Georgia, 'Times New Roman', 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', 'Malgun Gothic', 'Yu Gothic', serif`;
+        mctx.textBaseline = 'middle';
+        mctx.textAlign = 'left';
+        mctx.fillStyle = '#ffffff';
+
+        const rows = Math.ceil(th / rowH) + 1;
+        const anchorRow = Math.max(2, Math.min(rows - 3, Math.round((this.anchorY * th) / rowH)));
+        const anchorPxX = this.anchorX * tw;
+        const heroText = mode === 'custom' ? customPhrase : 'I love you';
+        const heroLang = mode === 'custom' ? 'YOUR MESSAGE' : 'ENGLISH';
+
+        this.rowH = rowH;
+        this.rowWords = [];
+        let totalWords = 0;
+
+        // Seeded pseudo-random so word layout stays stable across slider adjustments
+        let seed = 133791;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+
+        const gap = Math.max(1.8, fontSize * 0.24);
+        const pool = LOVE_PHRASES;
+
+        for (let r = 0; r < rows; r++) {
+          const cy = r * rowH + rowH * 0.52;
+          const rowArr = [];
+          let x = -rand() * 34;
+
+          const isHeroRow = r === anchorRow;
+          let heroBox = null;
+          if (isHeroRow) {
+            mctx.font = `700 ${(fontSize * 1.18).toFixed(2)}px ${fontFamily}`;
+            const hw = mctx.measureText(heroText).width;
+            const hx = Math.max(12, Math.min(tw - hw - 12, anchorPxX - hw * 0.5));
+            heroBox = { x: hx, w: hw, text: heroText, lang: heroLang };
+            this.anchorX = (hx + hw * 0.5) / tw;
+            this.anchorY = cy / th;
+            mctx.fillText(heroText, hx, cy);
+            rowArr.push({ x: hx, y: cy, w: hw, h: rowH, lang: heroLang, text: heroText, hero: true });
+            totalWords++;
+          }
+
+          let idx = Math.floor(rand() * pool.length);
+          let guard = 0;
+          while (x < tw + 24 && guard++ < 260) {
+            let lang, text;
+            if (mode === 'custom') {
+              lang = 'YOUR MESSAGE';
+              text = customPhrase;
+            } else {
+              const pair = pool[idx % pool.length];
+              lang = pair[0];
+              text = pair[1];
+              idx += 1 + Math.floor(rand() * 4);
+            }
+            const weight = (r + guard) % 3 === 0 ? 700 : 500;
+            const scale = 0.94 + rand() * 0.14;
+            mctx.font = `${weight} ${(fontSize * scale).toFixed(2)}px ${fontFamily}`;
+            const w = mctx.measureText(text).width;
+
+            if (heroBox && x + w > heroBox.x - gap && x < heroBox.x + heroBox.w + gap) {
+              x = heroBox.x + heroBox.w + gap;
+              continue;
+            }
+            if (heroBox && x < heroBox.x && x + w > heroBox.x - gap) {
+              x = heroBox.x + heroBox.w + gap;
+              continue;
+            }
+
+            mctx.fillText(text, x, cy);
+            rowArr.push({ x, y: cy, w, h: rowH, lang, text, hero: false });
+            x += w + gap;
+            totalWords++;
+          }
+
+          rowArr.sort((a, b) => a.x - b.x);
+          this.rowWords.push(rowArr);
+        }
+
+        this.maskCanvas = mCan;
+        this.wordCount = totalWords;
+
+        // Pre-bake subtle ghost word layer so deep shadows whisper faintly of typography inside a soft oval
+        const gCan = document.createElement('canvas');
+        gCan.width = tw;
+        gCan.height = th;
+        const gctx = gCan.getContext('2d');
+        gctx.drawImage(mCan, 0, 0);
+        gctx.globalCompositeOperation = 'destination-in';
+        const grd = gctx.createRadialGradient(tw * 0.5, th * 0.48, Math.min(tw, th) * 0.12, tw * 0.5, th * 0.5, Math.max(tw, th) * 0.62);
+        grd.addColorStop(0, 'rgba(255,255,255,0.068)');
+        grd.addColorStop(0.6, 'rgba(255,255,255,0.042)');
+        grd.addColorStop(1, 'rgba(255,255,255,0)');
+        gctx.fillStyle = grd;
+        gctx.fillRect(0, 0, tw, th);
+        gctx.globalCompositeOperation = 'source-over';
+        this.ghostCanvas = gCan;
+      }
+
+      _buildTextures(src, mirror) {
+        const sw = src.videoWidth || src.naturalWidth || src.width || 640;
+        const sh = src.videoHeight || src.naturalHeight || src.height || 800;
+        if (!sw || !sh) return;
+
+        const maxSide = this.isLiveVideo ? 720 : 1280;
+        const rawScale = maxSide / Math.max(sw, sh);
+        const scale = this.isLiveVideo ? Math.min(1, rawScale) : this._clamp(rawScale, 0.45, 2.5);
+        const tw = Math.max(240, Math.round(sw * scale));
+        const th = Math.max(240, Math.round(sh * scale));
+
+        this.texW = tw;
+        this.texH = th;
+
+        // Lock center hero word near face/eyes if AI landmarks exist, else portrait center
+        const lm = this.opts.landmarks;
+        if (lm && lm.face) {
+          this.anchorX = this._clamp(lm.face.x, 0.25, 0.75);
+          this.anchorY = this._clamp(lm.face.y - lm.face.h * 0.08, 0.28, 0.68);
+        } else {
+          this.anchorX = 0.5;
+          this.anchorY = 0.5;
+        }
+
+        this._buildWordMask(tw, th, false);
+
+        if (!this.gradeCanvas) this.gradeCanvas = document.createElement('canvas');
+        if (this.gradeCanvas.width !== tw || this.gradeCanvas.height !== th) {
+          this.gradeCanvas.width = tw;
+          this.gradeCanvas.height = th;
+        }
+        const gctx = this.gradeCanvas.getContext('2d', { willReadFrequently: true });
+        gctx.clearRect(0, 0, tw, th);
+        gctx.fillStyle = '#000000';
+        gctx.fillRect(0, 0, tw, th);
+        gctx.save();
+        if (mirror) {
+          gctx.translate(tw, 0);
+          gctx.scale(-1, 1);
+        }
+        gctx.drawImage(src, 0, 0, tw, th);
+        gctx.restore();
+
+        const imgData = gctx.getImageData(0, 0, tw, th);
+        const d = imgData.data;
+        const bwData = gctx.createImageData(tw, th);
+        const bd = bwData.data;
+        const colData = gctx.createImageData(tw, th);
+        const cd = colData.data;
+
+        const bright = this._clamp(Number(this.opts.brightness) || 1.15, 0.65, 2.0);
+        const contrast = this._clamp(Number(this.opts.detailBoost) || 1.15, 0.6, 2.2);
+        const isTrueColor = (this.opts.theme || 'bw_cinema') === 'truecolor';
+        const doEdgeBg = Boolean(this.opts.removeBg);
+        const bgTol = this._clamp(Number(this.opts.bgTol) || 44, 12, 110);
+
+        // Optional simple border average sample for edge flood toggle
+        let bgR = 0, bgG = 0, bgB = 0;
+        if (doEdgeBg) {
+          let cnt = 0;
+          for (let x = 0; x < tw; x += 8) {
+            const p0 = x * 4;
+            bgR += d[p0]; bgG += d[p0 + 1]; bgB += d[p0 + 2]; cnt++;
+          }
+          bgR /= cnt || 1; bgG /= cnt || 1; bgB /= cnt || 1;
+        }
+
+        // Precompute scalar theme multipliers + gamma LUTs (zero per-pixel Array allocs or Math.pow!)
+        const thMode = this.opts.theme || 'bw_cinema';
+        let tMulR = 1, tMulG = 0.995, tMulB = 1.01, tAddR = 0, tAddG = 0, tAddB = 0;
+        let tCyber = false;
+        if (thMode === 'rose') { tMulR = 1.18; tAddR = 18 / 255; tMulG = 0.72; tMulB = 0.85; }
+        else if (thMode === 'gold') { tMulR = 1.15; tMulG = 0.94; tMulB = 0.56; }
+        else if (thMode === 'cyberpunk') { tCyber = true; }
+        else if (thMode === 'amber') { tMulR = 1.15; tMulG = 0.76; tMulB = 0.34; }
+
+        const sWeight = 0.62 * (contrast * 0.72 < 0.35 ? 0.35 : contrast * 0.72 > 1 ? 1 : contrast * 0.72);
+        const invSWeight = 1 - sWeight;
+        const lumaLut = new Float32Array(256);
+        const colBoostLut = new Float32Array(256);
+        for (let k = 0; k < 256; k++) {
+          let lk = (k / 255) * bright;
+          if (lk > 1) lk = 1;
+          lk = Math.pow(lk, 1.08);
+          const sc = lk * lk * (3 - 2 * lk);
+          lumaLut[k] = lk * invSWeight + sc * sWeight;
+          const fb = k / 255;
+          const cbv = Math.pow(fb > 0.14 ? fb : 0.14, 0.72) * 1.12;
+          colBoostLut[k] = cbv < 0.22 ? 0.22 : cbv > 1.08 ? 1.08 : cbv;
+        }
+
+        const sinAx = new Float32Array(tw), cosAx = new Float32Array(tw);
+        const sinBx = new Float32Array(tw), cosBx = new Float32Array(tw);
+        for (let x = 0; x < tw; x++) {
+          const nx = x / tw;
+          sinAx[x] = Math.sin(nx * 5.2); cosAx[x] = Math.cos(nx * 5.2);
+          sinBx[x] = Math.sin(nx * 3.4); cosBx[x] = Math.cos(nx * 3.4);
+        }
+        const ax = this.anchorX, ay = this.anchorY;
+        const tolLow = bgTol * 0.55, tolSpan = Math.max(1e-4, bgTol * 0.8);
+        const vigSpan = 0.56;
+        const studioSpan = 0.905;
+
+        for (let y = 0; y < th; y++) {
+          const ny = y / th;
+          const vy = (ny - 0.46) * 1.82;
+          const vy2 = vy * vy;
+          const dyH = (ny - ay) * 2.1;
+          const dyH2 = dyH * dyH;
+          const sinAy = Math.sin(ny * 3.8), cosAy = Math.cos(ny * 3.8);
+          const sinBy = Math.sin(ny * 4.6), cosBy = Math.cos(ny * 4.6);
+          const rowOff = y * tw;
+
+          for (let x = 0; x < tw; x++) {
+            const nx = x / tw;
+            const i = (rowOff + x) * 4;
+            const a = d[i + 3] * (1 / 255);
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+
+            // Soft vignette fades extreme noisy corners smoothly into pure #000000
+            const vx = (nx - 0.5) * 1.9;
+            let vt = (Math.sqrt(vx * vx + vy2) - 0.68) / vigSpan;
+            vt = vt <= 0 ? 0 : vt >= 1 ? 1 : vt;
+            const vig = 1 - vt * vt * (3 - 2 * vt) * 0.62;
+
+            let maskA = a;
+            if (doEdgeBg) {
+              const dr = r - bgR, dg = g - bgG, db = b - bgB;
+              let bt = (Math.sqrt(dr * dr + dg * dg + db * db) - tolLow) / tolSpan;
+              bt = bt <= 0 ? 0 : bt >= 1 ? 1 : bt;
+              maskA *= bt * bt * (3 - 2 * bt);
+            }
+
+            const lIdx = (0.299 * r + 0.587 * g + 0.114 * b) | 0;
+            let finalL = lumaLut[lIdx] * maskA * vig * 1.08;
+            if (finalL > 1) finalL = 1;
+            else if (finalL < 0) finalL = 0;
+
+            // Smooth black floor so shadows look velvet-clean on #000000
+            let st = (finalL - 0.055) / studioSpan;
+            st = st <= 0 ? 0 : st >= 1 ? 1 : st;
+            const studioL = st * st * (3 - 2 * st) * 255;
+
+            if (isTrueColor) {
+              const denom = 0.299 * r + 0.587 * g + 0.114 * b;
+              const mul = (studioL / (denom > 1 ? denom : 1)) * 1.04;
+              const vr = r * mul, vg = g * mul, vb = b * mul;
+              bd[i] = vr > 255 ? 255 : vr;
+              bd[i + 1] = vg > 255 ? 255 : vg;
+              bd[i + 2] = vb > 255 ? 255 : vb;
+            } else if (tCyber) {
+              const vr = studioL * 0.42 + (1 - studioL * (1 / 255)) * 40;
+              const vg = studioL * 1.05;
+              const vb = studioL * 1.2 + 25 * studioL * (1 / 255);
+              bd[i] = vr > 255 ? 255 : vr;
+              bd[i + 1] = vg > 255 ? 255 : vg;
+              bd[i + 2] = vb > 255 ? 255 : vb;
+            } else {
+              const vr = studioL * (tMulR + tAddR);
+              const vg = studioL * (tMulG + tAddG);
+              const vb = studioL * (tMulB + tAddB);
+              bd[i] = vr > 255 ? 255 : vr;
+              bd[i + 1] = vg > 255 ? 255 : vg;
+              bd[i + 2] = vb > 255 ? 255 : vb;
+            }
+            bd[i + 3] = 255;
+
+            // Dreamy rose / warm gold / pastel lavender palette for zoom-out & magnifying lens!
+            const wave = (sinAx[x] * cosAy + cosAx[x] * sinAy) * 0.5 + 0.5;
+            const wave2 = (cosBx[x] * cosBy + sinBx[x] * sinBy) * 0.5 + 0.5;
+            const dxH = (nx - ax) * 1.4;
+            const heroDist = Math.sqrt(dxH * dxH + dyH2);
+            const goldBias = heroDist < 1 / 1.85 ? 1 - heroDist * 1.85 : 0;
+            const pr = 228 + goldBias * 27 - wave2 * 22;
+            const pg = 136 + wave * 68 + goldBias * 58;
+            const pb = 212 - wave * 52 - goldBias * 68;
+            const colorBoost = colBoostLut[(finalL * 255) | 0];
+            const cr = isTrueColor ? Math.max(pr * 0.55 + r * 0.45, r) : pr;
+            const cg = isTrueColor ? Math.max(pg * 0.55 + g * 0.45, g) : pg;
+            const cb = isTrueColor ? Math.max(pb * 0.55 + b * 0.45, b) : pb;
+            const ocr = cr * colorBoost, ocg = cg * colorBoost, ocb = cb * colorBoost;
+            cd[i] = ocr > 255 ? 255 : ocr;
+            cd[i + 1] = ocg > 255 ? 255 : ocg;
+            cd[i + 2] = ocb > 255 ? 255 : ocb;
+            cd[i + 3] = 255;
+          }
+        }
+
+        // Composite studio B&W strictly inside typography strokes
+        if (!this.bwCanvas) this.bwCanvas = document.createElement('canvas');
+        this.bwCanvas.width = tw;
+        this.bwCanvas.height = th;
+        const bwCtx = this.bwCanvas.getContext('2d');
+        bwCtx.clearRect(0, 0, tw, th);
+        bwCtx.drawImage(this.maskCanvas, 0, 0);
+        bwCtx.globalCompositeOperation = 'source-in';
+        gctx.putImageData(bwData, 0, 0);
+        bwCtx.drawImage(this.gradeCanvas, 0, 0);
+        bwCtx.globalCompositeOperation = 'source-over';
+
+        // Composite vibrant color lens layer strictly inside typography strokes
+        if (!this.colorCanvas) this.colorCanvas = document.createElement('canvas');
+        this.colorCanvas.width = tw;
+        this.colorCanvas.height = th;
+        const cCtx = this.colorCanvas.getContext('2d');
+        cCtx.clearRect(0, 0, tw, th);
+        cCtx.drawImage(this.maskCanvas, 0, 0);
+        cCtx.globalCompositeOperation = 'source-in';
+        gctx.putImageData(colData, 0, 0);
+        cCtx.drawImage(this.gradeCanvas, 0, 0);
+        cCtx.globalCompositeOperation = 'source-over';
+      }
+
+      _computeFitRect(zoom) {
+        const W = this.viewW;
+        const H = this.viewH;
+        const tw = this.texW || W;
+        const th = this.texH || H;
+        // Generous portrait fill preserving full head & shoulders cleanly
+        const fitScale = Math.min((W * 0.96) / tw, (H * 0.92) / th);
+        const bw = tw * fitScale;
+        const bh = th * fitScale;
+        const drawW = bw * zoom;
+        const drawH = bh * zoom;
+        const ax = this.anchorX;
+        const ay = this.anchorY;
+        const baseX = (W - bw) * 0.5;
+        const baseY = (H - bh) * 0.5;
+        // Keep zoom centered around hero anchor phrase during intro zoom-out, and smoothly relax to frame center at 1.0x
+        const anchorPull = this._smoothstep(1.0, 2.2, zoom);
+        const targetScreenX = W * 0.5;
+        const targetScreenY = H * 0.5;
+        const xCentered = (W - drawW) * 0.5;
+        const yCentered = (H - drawH) * 0.5;
+        const xAnchor = targetScreenX - ax * drawW;
+        const yAnchor = targetScreenY - ay * drawH;
+        return {
+          x: xCentered + (xAnchor - xCentered) * anchorPull + this.panX,
+          y: yCentered + (yAnchor - yCentered) * anchorPull + this.panY,
+          w: drawW,
+          h: drawH,
+          baseX,
+          baseY,
+          baseW: bw,
+          baseH: bh
+        };
+      }
+
+      _findWordAtTex(tx, ty) {
+        if (!this.rowWords.length || !this.rowH) return null;
+        const rIdx = Math.floor(ty / this.rowH);
+        if (rIdx < 0 || rIdx >= this.rowWords.length) return null;
+        const row = this.rowWords[rIdx];
+        for (let i = 0; i < row.length; i++) {
+          const item = row[i];
+          if (tx >= item.x - 4 && tx <= item.x + item.w + 4) return item;
+        }
+        // Fallback nearest word in row
+        let best = null, bestDist = 9999;
+        for (let i = 0; i < row.length; i++) {
+          const item = row[i];
+          const cx = item.x + item.w * 0.5;
+          const d = Math.abs(tx - cx);
+          if (d < bestDist) { bestDist = d; best = item; }
+        }
+        return best;
+      }
+
+      _roundRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      _drawBloom() {
+        if (!this.opts.cinemaBloom || this.viewW < 64) return;
+        const bw = this.bloomCanvas.width;
+        const bh = this.bloomCanvas.height;
+        const sw = this.bloomSmall.width;
+        const sh = this.bloomSmall.height;
+        this.bloomCtx.clearRect(0, 0, bw, bh);
+        this.bloomCtx.drawImage(this.canvas, 0, 0, bw, bh);
+        this.bloomSmallCtx.clearRect(0, 0, sw, sh);
+        this.bloomSmallCtx.drawImage(this.bloomCanvas, 0, 0, sw, sh);
+
+        this.ctx.save();
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.ctx.globalCompositeOperation = 'lighter';
+        this.ctx.globalAlpha = 0.24 + this.audioLevel * 0.14;
+        this.ctx.drawImage(this.bloomCanvas, 0, 0, this.viewW, this.viewH);
+        this.ctx.globalAlpha = 0.16 + this.audioLevel * 0.1;
+        this.ctx.drawImage(this.bloomSmall, 0, 0, this.viewW, this.viewH);
+        this.ctx.restore();
+      }
+
+      _drawAmbientHearts(t) {
+        const W = this.viewW;
+        const H = this.viewH;
+        const tiltShift = this.tilt.active ? this.tilt.x * 24 : 0;
+        for (let i = 0; i < this.ambientHeartPool.length; i++) {
+          const h = this.ambientHeartPool[i];
+          const yNorm = (h.y + t * h.speedY) % 1.16;
+          const py = yNorm * H - 30;
+          const px = h.x * W + Math.sin(t * h.swayFreq + h.phase) * h.swayAmp + tiltShift;
+          const rot = Math.sin(t * h.swayFreq * 0.8 + h.phase) * h.rotAmp;
+          const fade = this._smoothstep(0, 0.08, yNorm) * (1 - this._smoothstep(0.98, 1.15, yNorm));
+          strokeWhiteHeart(this.ctx, px, py, h.size * (1 + this.audioLevel * 0.15), h.alpha * fade, rot);
+        }
+      }
+
+      manualStep(elapsedSec, dt) {
+        this._renderFrame(elapsedSec, dt);
+      }
+
+      _tick(now) {
+        if (this.destroyed) return;
+        const dt = this._clamp((now - this.prevNow) / 1000, 0.004, 0.08);
+        this.prevNow = now;
+        if (!this.paused) {
+          const elapsed = (now - this.startTime) / 1000;
+          if (this.isLiveVideo && this.sourceVideo && this.sourceVideo.videoWidth && now - this.lastVideoBake > 140) {
+            this.lastVideoBake = now;
+            this._buildTextures(this.sourceVideo, this.mirrorVideo);
+          }
+          this._renderFrame(elapsed, dt);
+        }
+        this.rafId = requestAnimationFrame((t) => this._tick(t));
+      }
+
+      _renderFrame(elapsed, dt) {
+        const ctx = this.ctx;
+        const W = this.viewW;
+        const H = this.viewH;
+
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Smooth pointer, zoom & tilt
+        const lerpP = Math.min(1, dt * 12);
+        this.ptr.x += (this.ptr.targetX - this.ptr.x) * lerpP;
+        this.ptr.y += (this.ptr.targetY - this.ptr.y) * lerpP;
+        this.tilt.x += (this.tilt.tx - this.tilt.x) * Math.min(1, dt * 6);
+        this.tilt.y += (this.tilt.ty - this.tilt.y) * Math.min(1, dt * 6);
+        this.userZoom += (this.targetUserZoom - this.userZoom) * Math.min(1, dt * 8);
+        this.peekMix += ((this.peekActive ? 1 : 0) - this.peekMix) * Math.min(1, dt * 10);
+
+        if (this.ambientOnly || !this.bwCanvas || !this.colorCanvas) {
+          if (this.opts.ambientHearts) this._drawAmbientHearts(elapsed);
+          return;
+        }
+
+        const introDur = this.revealDuration;
+        const p = this._clamp(elapsed / introDur, 0, 1);
+        const isLetterZoom = this.opts.reveal === 'letter_zoom';
+
+        if (!this.revealDoneFired && elapsed >= introDur) {
+          this.revealDoneFired = true;
+          if (typeof this.opts.onRevealComplete === 'function') {
+            this.opts.onRevealComplete();
+          }
+        }
+
+        // Logarithmic zoom-out from 18x centered on golden "I love you" -> 1.0x crisp B&W portrait
+        const ease = 1 - Math.pow(1 - p, 3.15);
+        const introZoom = isLetterZoom
+          ? Math.exp(Math.log(18) * (1 - ease))
+          : 1 + (1 - ease) * 1.4;
+        const breathe = this.opts.living3dZoom
+          ? 1 + 0.085 * Math.sin(elapsed * 0.72)
+          : 1 + 0.008 * Math.sin(elapsed * 0.55) + this.audioLevel * 0.015;
+        const activeZoom = introZoom * this.userZoom * breathe;
+
+        // Subtle interactive parallax offset following cursor or mobile tilt
+        const normPX = this.ptr.active ? (this.ptr.x / W - 0.5) : 0;
+        const normPY = this.ptr.active ? (this.ptr.y / H - 0.5) : 0;
+        const parFactor = this._smoothstep(0.65, 1.0, p) * (this.opts.livingMotion ? 1 : 0.25);
+        const shiftX = (-normPX * 14 + (this.tilt.active ? this.tilt.x * 18 : 0)) * parFactor;
+        const shiftY = (-normPY * 10 + (this.tilt.active ? this.tilt.y * 12 : 0)) * parFactor;
+
+        const fit = this._computeFitRect(activeZoom);
+        const drawX = fit.x + shiftX;
+        const drawY = fit.y + shiftY;
+        const drawW = fit.w;
+        const drawH = fit.h;
+
+        // Cross-fade colorful opening words -> silky studio B&W portrait
+        const colorMix = isLetterZoom
+          ? 1 - this._smoothstep(0.46, 0.94, p)
+          : (1 - this._smoothstep(0.2, 0.85, p)) * 0.65;
+
+        // Base whisper ghost words (very faint inside shadows)
+        if (this.ghostCanvas) {
+          ctx.save();
+          ctx.globalAlpha = 0.85 * (1 - this.peekMix);
+          ctx.drawImage(this.ghostCanvas, drawX, drawY, drawW, drawH);
+          ctx.restore();
+        }
+
+        // Main studio B&W typographic portrait
+        const bwAlpha = (1 - colorMix * 0.82) * (1 - this.peekMix);
+        if (bwAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = bwAlpha;
+          ctx.drawImage(this.bwCanvas, drawX, drawY, drawW, drawH);
+          ctx.restore();
+        }
+
+        // Colorful rose/gold/lavender typographic layer during opening zoom-out
+        if (colorMix > 0.01 && this.peekMix < 0.99) {
+          ctx.save();
+          ctx.globalAlpha = colorMix * (1 - this.peekMix);
+          ctx.drawImage(this.colorCanvas, drawX, drawY, drawW, drawH);
+          ctx.restore();
+        }
+
+        // Soft golden hero glow behind center "I love you" during close-up zoom
+        if (isLetterZoom && p < 0.55) {
+          const glowA = (1 - this._smoothstep(0.18, 0.55, p)) * 0.28;
+          const gx = drawX + this.anchorX * drawW;
+          const gy = drawY + this.anchorY * drawH;
+          const gr = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.min(W, H) * 0.42);
+          gr.addColorStop(0, `rgba(255, 224, 156, ${glowA.toFixed(3)})`);
+          gr.addColorStop(0.45, `rgba(255, 130, 178, ${(glowA * 0.45).toFixed(3)})`);
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = gr;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Hold-to-Peek original photo blend
+        if (this.peekMix > 0.01 && (this.sourceImage || this.sourceVideo)) {
+          const src = this.sourceImage || this.sourceVideo;
+          ctx.save();
+          ctx.globalAlpha = this.peekMix;
+          if (this.isLiveVideo && this.mirrorVideo) {
+            ctx.translate(drawX + drawW, drawY);
+            ctx.scale(-1, 1);
+            ctx.drawImage(src, 0, 0, drawW, drawH);
+          } else {
+            ctx.drawImage(src, drawX, drawY, drawW, drawH);
+          }
+          ctx.restore();
+        }
+
+        // Subtle poetic opening captions (only when cinematicIntro is on, fades cleanly after reveal)
+        if (this.opts.cinematicIntro && isLetterZoom && elapsed < 4.7 && this.peekMix < 0.2) {
+          let cap = '';
+          let ca = 0;
+          if (elapsed > 0.55 && elapsed < 2.45) {
+            cap = 'every word, a different language...';
+            ca = this._smoothstep(0.55, 1.05, elapsed) * (1 - this._smoothstep(2.05, 2.45, elapsed));
+          } else if (elapsed >= 2.45 && elapsed < 4.55) {
+            cap = '...till the letter became you.';
+            ca = this._smoothstep(2.45, 2.9, elapsed) * (1 - this._smoothstep(3.95, 4.55, elapsed));
+          }
+          if (cap && ca > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = ca * 0.92;
+            ctx.font = `italic 500 ${Math.round(this._clamp(W * 0.032, 16, 26))}px Georgia, 'Times New Roman', serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0,0,0,0.92)';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = '#f8f2f5';
+            ctx.fillText(cap, W * 0.5, Math.max(82, H * 0.14));
+            ctx.restore();
+          }
+        }
+
+        // Fast 2-stage zero-ctx.filter bloom halo
+        this._drawBloom();
+
+        // Interactive Cursor Magnifying Color Spotlight Lens + Frosted Language Pill Tooltip!
+        const lensAllowed = !this.manualClock && this.ptr.inside && p > 0.86 && this.peekMix < 0.12 && !this.calibMode;
+        this.spotAlpha += ((lensAllowed ? 1 : 0) - this.spotAlpha) * Math.min(1, dt * 10);
+        if (this.spotAlpha > 0.02) {
+          const sx = this.ptr.x;
+          const sy = this.ptr.y;
+          const tx = ((sx - drawX) / drawW) * this.texW;
+          const ty = ((sy - drawY) / drawH) * this.texH;
+          if (tx >= -20 && tx <= this.texW + 20 && ty >= -20 && ty <= this.texH + 20) {
+            const radius = this._clamp(Math.min(W, H) * 0.19, 88, 168);
+            const mag = this.userZoom > 2.2 ? 1.38 : 2.35;
+
+            ctx.save();
+            ctx.globalAlpha = this.spotAlpha;
+            // Circular clip lens
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+            ctx.clip();
+
+            // Pure black interior + soft rose/gold warm glow backing
+            ctx.fillStyle = '#050205';
+            ctx.fillRect(sx - radius, sy - radius, radius * 2, radius * 2);
+            const lg = ctx.createRadialGradient(sx, sy, radius * 0.08, sx, sy, radius);
+            lg.addColorStop(0, 'rgba(255, 130, 175, 0.22)');
+            lg.addColorStop(0.55, 'rgba(215, 130, 255, 0.12)');
+            lg.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
+            ctx.fillStyle = lg;
+            ctx.fillRect(sx - radius, sy - radius, radius * 2, radius * 2);
+
+            // Draw magnified colorful readable words anchored directly under the cursor!
+            const mw = drawW * mag;
+            const mh = drawH * mag;
+            const mx = sx - (tx / this.texW) * mw;
+            const my = sy - (ty / this.texH) * mh;
+            ctx.drawImage(this.colorCanvas, mx, my, mw, mh);
+
+            // Soft vignette rim inside lens edge so it feels optical & seamless
+            const rimV = ctx.createRadialGradient(sx, sy, radius * 0.58, sx, sy, radius);
+            rimV.addColorStop(0, 'rgba(0,0,0,0)');
+            rimV.addColorStop(1, 'rgba(0,0,0,0.88)');
+            ctx.fillStyle = rimV;
+            ctx.fillRect(sx - radius, sy - radius, radius * 2, radius * 2);
+            ctx.restore();
+
+            // Delicate outer optical ring
+            ctx.save();
+            ctx.globalAlpha = this.spotAlpha * 0.42;
+            ctx.strokeStyle = 'rgba(255, 224, 236, 0.55)';
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Frosted language tooltip pill (e.g. "FRENCH · Je t'aime")
+            const hit = this._findWordAtTex(tx, ty);
+            if (hit) {
+              const label = `${hit.lang}  ·  ${hit.text}`;
+              ctx.save();
+              ctx.globalAlpha = this.spotAlpha;
+              ctx.font = `600 12px 'Noto Sans Bengali', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
+              const tw = ctx.measureText(label).width;
+              const pw = tw + 22;
+              const ph = 28;
+              let px = sx + 22;
+              let py = sy + 20;
+              if (px + pw > W - 14) px = sx - pw - 22;
+              if (px < 14) px = 14;
+              if (py + ph > H - 72) py = sy - ph - 18;
+              if (py < 18) py = 18;
+
+              this._roundRectPath(ctx, px, py, pw, ph, 14);
+              ctx.fillStyle = 'rgba(14, 12, 18, 0.84)';
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(255, 198, 220, 0.34)';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+              ctx.fillStyle = '#fff5f8';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(label, px + 11, py + ph * 0.5 + 0.5);
+              ctx.restore();
+            }
+          }
+        }
+
+        // Click ripples
+        for (let i = this.ripples.length - 1; i >= 0; i--) {
+          const rp = this.ripples[i];
+          rp.age += dt;
+          if (rp.age >= rp.life) { this.ripples.splice(i, 1); continue; }
+          const rpP = rp.age / rp.life;
+          ctx.save();
+          ctx.globalAlpha = (1 - rpP) * 0.45;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, 12 + rpP * 110, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // White outline ambient hearts & fingertip heart trail
+        if (this.opts.ambientHearts) this._drawAmbientHearts(elapsed);
+        for (let i = this.trailHearts.length - 1; i >= 0; i--) {
+          const h = this.trailHearts[i];
+          h.age += dt;
+          if (h.age >= h.life) { this.trailHearts.splice(i, 1); continue; }
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+          h.rot += h.vrot * dt;
+          const a = (1 - h.age / h.life) * 0.85;
+          strokeWhiteHeart(ctx, h.x, h.y, h.size, a, h.rot);
+        }
+      }
+
+      exportPngDataUrl() {
+        return this.canvas.toDataURL('image/png');
+      }
+
+      destroy() {
+        this.destroyed = true;
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        clearTimeout(this._resizeTimer);
+        clearTimeout(this.holdTimer);
+        if (this._onResize) window.removeEventListener('resize', this._onResize);
+        if (this._onPointerMove) this.canvas.removeEventListener('pointermove', this._onPointerMove);
+        if (this._onPointerDown) this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+        if (this._onPointerLeave) this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
+        if (this._onWheel) this.canvas.removeEventListener('wheel', this._onWheel);
+        if (this._onDblClick) this.canvas.removeEventListener('dblclick', this._onDblClick);
+        if (this._onContextMenu) this.canvas.removeEventListener('contextmenu', this._onContextMenu);
+        if (this._onPointerUp) {
+          window.removeEventListener('pointerup', this._onPointerUp);
+          window.removeEventListener('pointercancel', this._onPointerUp);
+        }
+        if (this._onOrientation) window.removeEventListener('deviceorientation', this._onOrientation);
+      }
+    }
+
+    function isLoveLetterMode(opts) {
+      if (!opts) return false;
+      return opts.charMode === 'loveletter' || opts.reveal === 'letter_zoom';
+    }
+
+    function createPortraitRenderer(canvas, opts = {}) {
+      if (isLoveLetterMode(opts)) {
+        return new LoveLetterRenderer(canvas, opts);
+      }
+      return new AsciiRenderer(canvas, opts);
+    }
+
+    // =========================================================================
     // 5B. 3D CODE FLOWERS BOUQUET & 3D PROPOSAL RING RENDERER (PURE #000000)
     // =========================================================================
     class ThreeDCodeStageRenderer {
@@ -5824,7 +6989,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       recCanvas.width = dims.w;
       recCanvas.height = dims.h;
 
-      const recRenderer = new AsciiRenderer(recCanvas, Object.assign({}, settings, {
+      const recRenderer = createPortraitRenderer(recCanvas, Object.assign({}, settings, {
         fixedWidth: dims.w,
         fixedHeight: dims.h,
         manualClock: true
@@ -5833,7 +6998,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       const useStoryActs = Boolean(settings && settings.storyMode && durationSec >= 15);
       const holdSec = Math.max(2, Math.min(12, Number(settings && settings.storyHoldSec) || 4.8));
-      const act1Dur = useStoryActs ? Math.min(durationSec - 8, Math.max(6.8, (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1) + holdSec)) : durationSec;
+      const introSec = isLoveLetterMode(settings)
+        ? (settings.reveal === 'letter_zoom' ? 4.2 : 2.6)
+        : (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1);
+      const act1Dur = useStoryActs ? Math.min(durationSec - 8, Math.max(6.8, introSec + holdSec)) : durationSec;
       const act2Dur = useStoryActs ? 5.8 : 0;
       const recBouquet = useStoryActs ? new ThreeDCodeStageRenderer(recCanvas, {
         mode: 'bouquet',
@@ -5985,7 +7153,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (!useStoryActs || elapsed < act1Dur) {
             recRenderer.setAudioLevel(aLvl);
             recRenderer.manualStep(elapsed, dt);
-            const completeAt = Math.max(recRenderer.revealDuration, settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1);
+            const completeAt = isLoveLetterMode(settings)
+              ? recRenderer.revealDuration
+              : Math.max(recRenderer.revealDuration, settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1);
             if (cleanMsg && elapsed > completeAt) {
               const msgElapsed = elapsed - completeAt;
               const chars = Math.min(cleanMsg.length, Math.floor(msgElapsed * 24));
@@ -6157,12 +7327,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
   (() => {
     'use strict';
     const DATA = ${safeJson};
+    const LOVE_PHRASES = ${JSON.stringify(LOVE_PHRASES)};
     ${safeHttpUrl.toString()}
     ${strokeWhiteHeart.toString()}
     ${dodgeProposalNoButton.toString()}
     ${StudioAudioEngine.toString()}
     ${createDefaultPortraitSettings.toString()}
     ${AsciiRenderer.toString()}
+    ${LoveLetterRenderer.toString()}
+    ${isLoveLetterMode.toString()}
+    ${createPortraitRenderer.toString()}
     ${ThreeDCodeStageRenderer.toString()}
 
     const titleEl = document.getElementById('t');
@@ -6277,15 +7451,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       bBackAct.hidden = (n === 1);
 
       if (opts.ambientOnly) {
-        activeRenderer = new AsciiRenderer(canvas, Object.assign({}, DATA.settings, { ambientOnly: true }));
+        activeRenderer = createPortraitRenderer(canvas, Object.assign({}, DATA.settings, { ambientOnly: true }));
         syncHeartsBtn();
         return;
       }
 
       if (n === 1) {
         titleEl.textContent = DATA.title;
-        subHint.textContent = 'Hold anywhere to peek original • Move or tilt to interact';
-        activeRenderer = new AsciiRenderer(canvas, Object.assign({}, DATA.settings, {
+        subHint.textContent = isLoveLetterMode(DATA.settings)
+          ? 'Hover or drag to magnify colorful words • Scroll to zoom • Hold to peek original'
+          : 'Hold anywhere to peek original • Move or tilt to interact';
+        activeRenderer = createPortraitRenderer(canvas, Object.assign({}, DATA.settings, {
           onRevealComplete: () => {
             startTw();
             if (DATA.settings.storyMode) {
@@ -6747,14 +7923,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         const canvasEl = $('viewerCanvas');
         if (opts.ambientOnly) {
-          viewerRenderer = new AsciiRenderer(canvasEl, Object.assign({}, settings, { ambientOnly: true }));
+          viewerRenderer = createPortraitRenderer(canvasEl, Object.assign({}, settings, { ambientOnly: true }));
           syncViewerHeartsBtn();
           return;
         }
         if (actNum === 1) {
           $('viewerTitleText').textContent = p.title || 'Untitled Portrait';
-          $('viewerHintText').textContent = 'Hold anywhere to peek original • Move or tilt to interact';
-          viewerRenderer = new AsciiRenderer(canvasEl, Object.assign({}, settings, {
+          $('viewerHintText').textContent = isLoveLetterMode(settings)
+            ? 'Hover or drag to magnify colorful words • Scroll to zoom • Hold to peek original'
+            : 'Hold anywhere to peek original • Move or tilt to interact';
+          viewerRenderer = createPortraitRenderer(canvasEl, Object.assign({}, settings, {
             onRevealComplete: () => {
               viewerTypewriter.start(viewerFallbackMsg);
               if (settings.storyMode) {
@@ -7097,8 +8275,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let studioAutoStoryPlaying = false;
 
     function ensureStudioRenderer() {
+      const wantLL = isLoveLetterMode(studioState.settings);
+      if (studioRenderer) {
+        const isLL = studioRenderer instanceof LoveLetterRenderer;
+        if (isLL !== wantLL) {
+          studioRenderer.destroy();
+          studioRenderer = null;
+        }
+      }
       if (!studioRenderer) {
-        studioRenderer = new AsciiRenderer($('studioCanvas'), Object.assign({}, studioState.settings, {
+        studioRenderer = createPortraitRenderer($('studioCanvas'), Object.assign({}, studioState.settings, {
           onRevealComplete: () => {
             studioTypewriter.start($('stMessageInput').value || '');
             clearTimeout(studioStoryTimer);
@@ -7192,9 +8378,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     function syncSidebarControlsFromState() {
       const s = studioState.settings;
-      $('stRevealSelect').value = s.reveal || 'iloveyou';
-      $('stThemeSelect').value = s.theme || 'truecolor';
-      $('stCharModeSelect').value = s.charMode || 'custom';
+      $('stRevealSelect').value = s.reveal || 'letter_zoom';
+      $('stThemeSelect').value = s.theme || 'bw_cinema';
+      $('stCharModeSelect').value = s.charMode || 'loveletter';
       $('stCustomTextInput').value = s.customText || '';
       $('stCustomTextWrap').hidden = s.charMode !== 'custom';
       $('stAmbientHeartsChk').checked = Boolean(s.ambientHearts);
@@ -7215,7 +8401,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stCinematicChk').checked = Boolean(s.cinematicIntro);
       $('stLiving3dZoomChk').checked = Boolean(s.living3dZoom ?? false);
       $('stCinemaBloomChk').checked = Boolean(s.cinemaBloom);
-      $('stAutoBgCutoutChk').checked = Boolean(s.autoRemoveBg ?? true);
+      $('stAutoBgCutoutChk').checked = Boolean(s.autoRemoveBg ?? false);
       $('stEdgeBgChk').checked = Boolean(s.removeBg);
       $('stBgTolRange').value = String(s.bgTol || 44);
       $('stBgTolVal').textContent = String(s.bgTol || 44);
@@ -7327,8 +8513,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         });
       }
 
-      // Auto-remove background on fresh photo upload / capture (avoid double replay)
-      if (!keepPng && !preserveOriginal && (studioState.settings.autoRemoveBg ?? true)) {
+      // Auto-remove background on fresh photo upload / capture (only for grid ASCII; Love Letter melts darks cleanly into #000000)
+      if (!keepPng && !preserveOriginal && (studioState.settings.autoRemoveBg ?? false) && !isLoveLetterMode(studioState.settings)) {
         const expectedDataUrl = compressed.dataUrl;
         $('stAiStatusNote').textContent = 'Auto-removing background with AI...';
         runAiBackgroundCutout(finalImg).then(async (pngDataUrl) => {
@@ -7600,7 +8786,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     // Studio Controls Bindings
     function updateStudioSetting(partial, { rebuild = true, replay = false } = {}) {
+      const prevLL = isLoveLetterMode(studioState.settings);
       Object.assign(studioState.settings, partial);
+      const nextLL = isLoveLetterMode(studioState.settings);
+      if (studioRenderer && prevLL !== nextLL && studioPreviewAct === 1) {
+        studioRenderer.destroy();
+        studioRenderer = null;
+        const r = ensureStudioRenderer();
+        if (studioState.videoEl) r.setVideo(studioState.videoEl, studioState.cameraFacing === 'user');
+        else if (studioState.imageEl) r.setImage(studioState.imageEl);
+        if (replay) {
+          studioTypewriter.clear();
+          r.replay();
+        }
+        return;
+      }
       if (studioRenderer) {
         studioRenderer.updateSettings(partial, rebuild);
         if (replay) {
@@ -7722,9 +8922,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     $('stAudioPulseChk').addEventListener('change', (e) => updateStudioSetting({ audioPulse: e.target.checked }, { rebuild: false }));
 
     $('stFillILoveYouBtn').addEventListener('click', () => {
-      $('stCustomTextInput').value = 'I Love You ';
-      updateStudioSetting({ charMode: 'custom', customText: 'I Love You ' }, { rebuild: true });
-      showToast('Portrait characters set to "I Love You "');
+      $('stCustomTextInput').value = 'I love you';
+      updateStudioSetting({ charMode: 'custom', customText: 'I love you' }, { rebuild: true });
+      showToast('Portrait text set to "I love you"');
     });
 
     $('stStoryHoldRange').addEventListener('input', (e) => {
@@ -7742,23 +8942,26 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('stApplyRomanticBtn').addEventListener('click', () => {
-      studioState.settings.reveal = 'iloveyou';
-      studioState.settings.charMode = 'custom';
-      studioState.settings.customText = 'I Love You ';
+      studioState.settings.reveal = 'letter_zoom';
+      studioState.settings.charMode = 'loveletter';
+      studioState.settings.theme = 'bw_cinema';
+      studioState.settings.customText = 'I love you';
+      studioState.settings.autoRemoveBg = false;
       studioState.settings.storyMode = true;
       studioState.settings.living3dZoom = false;
       studioState.settings.ambientHearts = true;
-      studioState.settings.cols = Math.max(125, studioState.settings.cols || 125);
+      studioState.settings.cols = Math.max(135, studioState.settings.cols || 135);
       syncSidebarControlsFromState();
       studioAutoStoryPlaying = true;
       if (studioPreviewAct !== 1) {
         switchStudioPreviewAct(1, { autoChain: true });
-      } else if (studioRenderer) {
-        studioRenderer.updateSettings(studioState.settings, true);
+      } else {
+        if (studioRenderer) { studioRenderer.destroy(); studioRenderer = null; }
+        const r = ensureStudioRenderer();
         studioTypewriter.clear();
-        studioRenderer.replay();
+        if (studioState.imageEl) r.setImage(studioState.imageEl);
       }
-      showToast('Playing "I Love You" Zoom-Out + Butterfly Bouquet + Proposal');
+      showToast('Playing Love Letter Zoom-Out (52 Languages) + Bouquet + Proposal');
     });
 
     // Populate Quick-Pick Proposal Presets dropdown (Bengali + English)
@@ -8139,6 +9342,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('stRestoreBgBtn').disabled = true;
         $('studioEmptyOverlay').hidden = true;
         $('studioModeBadge').textContent = `Editing ${p.id}`;
+        if (studioRenderer) {
+          studioRenderer.destroy();
+          studioRenderer = null;
+        }
         const r = ensureStudioRenderer();
         r.updateSettings(studioState.settings, false);
         r.setImage(img);
