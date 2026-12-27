@@ -2560,17 +2560,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       async play() {
         this.stop();
+        const mySeq = (this._playSeq = (this._playSeq || 0) + 1);
         if (this.preset === 'silent') return false;
-        if (!this.ensureContext()) return false;
 
-        try {
-          if (this.ctx.state === 'suspended') {
-            await this.ctx.resume();
-          }
-        } catch (_) {
-          return false;
-        }
-
+        // HTML5 MP3/URL presets: try direct playback first so a suspended AudioContext NEVER hangs or mutes audio!
         if (this.preset === 'custom' || this.preset === 'romantic' || this.preset === 'romantic2') {
           const fallbackBase = 'https://jubayer4455.github.io/ascii-studio/assets/';
           const base = this.audioBaseUrl
@@ -2582,37 +2575,61 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               ? base + 'bg-song-2.mp3'
               : this.customUrl;
           if (!srcUrl) return false;
-          try {
+
+          const tryPlayHtml = async (useCors) => {
             const audio = new Audio();
-            audio.crossOrigin = 'anonymous';
+            if (useCors) audio.crossOrigin = 'anonymous';
             audio.src = srcUrl;
             audio.loop = true;
-            audio.volume = 0.78;
-            try {
-              this.mediaNode = this.ctx.createMediaElementSource(audio);
-              this.mediaNode.connect(this.master);
-            } catch (_) {
-              this.mediaNode = null;
+            audio.preload = 'auto';
+            audio.volume = 0.8;
+            let attachedNode = null;
+            if (useCors && this.ensureContext() && this.ctx && this.ctx.state === 'running') {
+              try {
+                attachedNode = this.ctx.createMediaElementSource(audio);
+                attachedNode.connect(this.master);
+              } catch (_) {
+                attachedNode = null;
+              }
             }
-            await audio.play();
-            this.htmlAudio = audio;
-            this.playing = true;
-            return true;
-          } catch (_) {
-            // Retry without crossOrigin so non-CORS MP3 hosts still play smoothly
+            const playPromise = audio.play();
+            const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('play_timeout')), 1800));
             try {
-              const fallbackAudio = new Audio(srcUrl);
-              fallbackAudio.loop = true;
-              fallbackAudio.volume = 0.78;
-              await fallbackAudio.play();
-              this.htmlAudio = fallbackAudio;
-              this.mediaNode = null;
+              await Promise.race([playPromise, timeoutPromise]);
+              if (this._playSeq !== mySeq) {
+                try { audio.pause(); audio.src = ''; } catch (_) {}
+                return false;
+              }
+              this.htmlAudio = audio;
+              this.mediaNode = attachedNode;
               this.playing = true;
               return true;
-            } catch (_e2) {
+            } catch (_) {
+              try { audio.pause(); audio.src = ''; } catch (_e) {}
               return false;
             }
+          };
+
+          const okCors = await tryPlayHtml(true);
+          if (okCors) return true;
+          if (this._playSeq !== mySeq) return false;
+          return await tryPlayHtml(false);
+        }
+
+        if (!this.ensureContext()) return false;
+        // Never hang indefinitely on AudioContext.resume() when autoplay is blocked
+        if (this.ctx.state === 'suspended') {
+          try {
+            await Promise.race([
+              this.ctx.resume(),
+              new Promise((resolve) => setTimeout(resolve, 350))
+            ]);
+          } catch (_) {
+            return false;
           }
+        }
+        if (this._playSeq !== mySeq || this.ctx.state !== 'running') {
+          return false;
         }
 
         this.playing = true;
@@ -2746,6 +2763,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       stop() {
+        this._playSeq = (this._playSeq || 0) + 1;
         if (this.timer) {
           clearInterval(this.timer);
           this.timer = null;
@@ -6316,20 +6334,38 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     };
 
     const img = new Image();
-    img.onload = async () => {
-      imgEl = img;
-      if (DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
-        const started = await audio.play();
-        if (started) {
-          bSound.textContent = 'Mute';
-          mountAct(1);
-        } else {
-          bSound.textContent = 'Play Sound';
-          mountAct(1, { ambientOnly: true });
-          giftGate.hidden = false;
+    let unlockCleanup = null;
+    const clearUnlock = () => {
+      if (unlockCleanup) { unlockCleanup(); unlockCleanup = null; }
+    };
+    const armAudioUnlock = () => {
+      clearUnlock();
+      const events = ['pointerdown', 'touchstart', 'click', 'keydown'];
+      const handler = async (e) => {
+        if (e && e.target && e.target.closest && e.target.closest('#bSound')) return;
+        clearUnlock();
+        if (!audio.playing && DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
+          const ok = await audio.play();
+          bSound.textContent = ok ? 'Mute' : 'Play Sound';
         }
-      } else {
-        mountAct(1);
+      };
+      events.forEach((ev) => window.addEventListener(ev, handler, { passive: true }));
+      unlockCleanup = () => events.forEach((ev) => window.removeEventListener(ev, handler));
+    };
+    img.onload = () => {
+      imgEl = img;
+      // ALWAYS mount portrait immediately so recipient sees the surprise with zero black screen!
+      mountAct(1);
+      if (DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
+        audio.play().then((started) => {
+          if (started) {
+            clearUnlock();
+            bSound.textContent = 'Mute';
+          } else {
+            bSound.textContent = 'Play Sound';
+            armAudioUnlock();
+          }
+        });
       }
     };
     img.src = DATA.image_data;
@@ -6473,7 +6509,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
     }
 
+    let viewerAudioUnlockCleanup = null;
+    function clearViewerAudioUnlock() {
+      if (viewerAudioUnlockCleanup) {
+        viewerAudioUnlockCleanup();
+        viewerAudioUnlockCleanup = null;
+      }
+    }
+
     function unmountViewer() {
+      clearViewerAudioUnlock();
       stopViewerStoryTimer();
       unmountViewerRenderers();
       viewerAudio.stop();
@@ -6760,27 +6805,46 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         scheduleViewerToolbarFade();
       };
 
+      // ALWAYS show the living portrait IMMEDIATELY — never block behind a black screen or gate!
+      window.__mountViewerAct(1);
+
       viewerAudio.configure(settings.audioPreset, settings.audioUrl);
       if (settings.audioPreset && settings.audioPreset !== 'silent') {
         $('vSoundBtn').hidden = false;
         $('vSoundBtn').textContent = 'Play Sound';
-        $('tapSoundBtn').hidden = false;
-        // Try immediate autoplay; if blocked, keep ambient hearts alive behind Gift Gate so audio + reveal sync on 1 tap
-        viewerAudio.play().then((started) => {
-          if (started) {
-            $('vSoundBtn').textContent = 'Mute';
-            $('tapSoundBtn').hidden = true;
-            window.__mountViewerAct(1);
-          } else {
-            $('viewerGiftTitle').textContent = p.title || 'A Special Surprise For You';
-            $('viewerGiftGate').hidden = false;
-            window.__mountViewerAct(1, { ambientOnly: true });
-          }
-        });
+        $('tapSoundBtn').hidden = true;
+        clearViewerAudioUnlock();
+        const tryAutoAudio = () => {
+          viewerAudio.play().then((started) => {
+            if (!viewerActiveSettings) return;
+            if (started) {
+              clearViewerAudioUnlock();
+              $('vSoundBtn').textContent = 'Mute';
+              $('tapSoundBtn').hidden = true;
+            } else {
+              $('vSoundBtn').textContent = 'Play Sound';
+              $('tapSoundBtn').hidden = false;
+              const events = ['pointerdown', 'touchstart', 'click', 'keydown'];
+              const unlockNow = async (e) => {
+                if (e && e.target && e.target.closest && e.target.closest('#tapSoundBtn, #vSoundBtn')) return;
+                clearViewerAudioUnlock();
+                if (!viewerAudio.playing && viewerActiveSettings && viewerActiveSettings.audioPreset !== 'silent') {
+                  const ok = await viewerAudio.play();
+                  if (ok) {
+                    $('vSoundBtn').textContent = 'Mute';
+                    $('tapSoundBtn').hidden = true;
+                  }
+                }
+              };
+              events.forEach((ev) => window.addEventListener(ev, unlockNow, { passive: true }));
+              viewerAudioUnlockCleanup = () => events.forEach((ev) => window.removeEventListener(ev, unlockNow));
+            }
+          });
+        };
+        tryAutoAudio();
       } else {
         $('vSoundBtn').hidden = true;
         $('tapSoundBtn').hidden = true;
-        window.__mountViewerAct(1);
       }
 
       viewerAudioMonitor = setInterval(() => {
