@@ -719,25 +719,25 @@
     /* Studio Layout */
     .studio-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 390px;
-      gap: 16px;
-      padding: 16px;
+      grid-template-columns: minmax(0, 1fr) 376px;
+      gap: 18px;
+      padding: 14px 16px 20px;
       align-items: start;
-      max-width: 1640px;
+      max-width: 1580px;
       width: 100%;
       margin: 0 auto;
     }
 
     .studio-stage-col {
       position: sticky;
-      top: 66px;
+      top: 64px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
     .studio-toolbar {
-      padding: 10px 12px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -750,6 +750,11 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
+    }
+
+    .toolbar-group button {
+      padding: 7px 12px;
+      font-size: 12.5px;
     }
 
     .toolbar-group select {
@@ -847,18 +852,137 @@
       z-index: 4;
     }
 
-    /* Sidebar Controls */
+    /* Sidebar Controls — Clean Tabbed Inspector */
     .studio-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 64px;
+      max-height: calc(100vh - 80px);
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+
+    .studio-sidebar::-webkit-scrollbar {
+      width: 5px;
+    }
+    .studio-sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    .inspector-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(12, 12, 16, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+    }
+
+    .inspector-tab {
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-soft);
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .inspector-tab:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .inspector-tab.is-active {
+      background: #f5f5f7;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    .inspector-pane {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .ctrl-card {
-      padding: 15px;
+    .inspector-pane[hidden] {
+      display: none !important;
+    }
+
+    .adv-drawer {
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.02);
+      overflow: hidden;
+    }
+
+    .adv-drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .adv-drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .adv-drawer > summary::after {
+      content: '+';
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .adv-drawer[open] > summary {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+
+    .adv-drawer[open] > summary::after {
+      content: '−';
+    }
+
+    .adv-drawer-body {
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
+    }
+
+    .sub-sep {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .ctrl-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
     }
 
     .ctrl-card-head {
@@ -1392,13 +1516,24 @@
     @media (max-width: 1024px) {
       .studio-grid {
         grid-template-columns: 1fr;
+        padding: 12px;
       }
-      .studio-stage-col {
+      .studio-stage-col,
+      .studio-sidebar {
         position: static;
+        max-height: none;
+        overflow-y: visible;
+        padding-right: 0;
       }
       .studio-canvas-frame {
-        height: 58vh;
-        min-height: 360px;
+        height: 54vh;
+        min-height: 340px;
+      }
+      .viewer-toolbar {
+        max-width: 96vw;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
       }
     }
 
@@ -1616,24 +1751,11 @@
         <div class="studio-stage-col">
           <div class="studio-toolbar glass-panel">
             <div class="toolbar-group">
-              <button type="button" id="stReplayBtn" title="Replay reveal (R)">Replay (R)</button>
+              <button type="button" id="stReplayBtn" title="Replay reveal (R)">Replay</button>
               <button type="button" id="stAudioTestBtn">Test Audio</button>
               <button type="button" id="stPngBtn">PNG</button>
             </div>
             <div class="toolbar-group">
-              <select id="stVideoAspect" aria-label="Video export aspect ratio">
-                <option value="9:16">9:16 (720x1280)</option>
-                <option value="1:1">1:1 (720x720)</option>
-                <option value="16:9">16:9 (1280x720)</option>
-              </select>
-              <select id="stVideoDuration" aria-label="Video export duration">
-                <option value="6">6s</option>
-                <option value="9" selected>9s</option>
-                <option value="12">12s</option>
-                <option value="18">18s (Fast 4-Act)</option>
-                <option value="24">24s (Full 4-Act)</option>
-                <option value="28">28s (Full + Name)</option>
-              </select>
               <button type="button" id="stExportVideoBtn">Export Video</button>
               <button type="button" class="btn-primary" id="stSaveShareBtn">Save &amp; Share Link</button>
             </div>
@@ -1681,469 +1803,493 @@
           </div>
         </div>
 
-        <!-- RIGHT SIDEBAR -->
+        <!-- RIGHT SIDEBAR: CLEAN 4-TAB INSPECTOR -->
         <aside class="studio-sidebar">
-          <!-- Input Source -->
-          <div class="ctrl-card glass-panel">
-            <div class="ctrl-card-head">
-              <span class="ctrl-card-title">1. Input Source</span>
-              <button type="button" id="stNewPortraitBtn" style="padding:5px 10px;font-size:11.5px;">New Portrait</button>
-            </div>
+          <nav class="inspector-tabs" aria-label="Studio settings tabs">
+            <button type="button" class="inspector-tab is-active" data-insp="create">Create</button>
+            <button type="button" class="inspector-tab" data-insp="style">Style</button>
+            <button type="button" class="inspector-tab" data-insp="story">Story</button>
+            <button type="button" class="inspector-tab" data-insp="share">Share</button>
+          </nav>
 
-            <div class="seg-tabs">
-              <button type="button" class="is-active" id="srcTabPhoto">Photo</button>
-              <button type="button" id="srcTabVideo">Video Clip</button>
-              <button type="button" id="srcTabCamera">Live Camera</button>
-            </div>
-
-            <!-- Photo Mode -->
-            <div id="srcPanePhoto">
-              <div class="dropzone" id="photoDropzone">
-                <div class="dropzone-title">Click or Drop Photo Here</div>
-                <div class="dropzone-sub">JPEG auto-compressed (920px) &bull; PNG cutout alpha preserved</div>
+          <!-- TAB 1: CREATE (Simple, uncluttered essentials) -->
+          <div class="inspector-pane" id="inspPaneCreate">
+            <div class="ctrl-card glass-panel">
+              <div class="ctrl-card-head">
+                <span class="ctrl-card-title">Photo / Video / Camera</span>
+                <button type="button" id="stNewPortraitBtn" style="padding:5px 10px;font-size:11.5px;">+ New</button>
               </div>
-              <input id="photoFileInput" type="file" accept="image/*" hidden />
-            </div>
 
-            <!-- Video Clip Mode -->
-            <div id="srcPaneVideo" hidden style="display:flex;flex-direction:column;gap:8px;">
-              <div class="dropzone" id="videoDropzone">
-                <div class="dropzone-title">Choose Video Clip (MP4 / WebM / MOV)</div>
-                <div class="dropzone-sub">Plays &amp; saves directly as a moving ASCII video — no photo conversion needed</div>
+              <div class="seg-tabs">
+                <button type="button" class="is-active" id="srcTabPhoto">Photo</button>
+                <button type="button" id="srcTabVideo">Video Clip</button>
+                <button type="button" id="srcTabCamera">Camera</button>
               </div>
-              <input id="videoFileInput" type="file" accept="video/*" hidden />
-              <div style="display:flex;gap:6px;">
-                <button type="button" id="toggleVideoPlayBtn" disabled style="flex:1;">Pause Video</button>
-                <button type="button" id="captureVideoFrameBtn" disabled style="flex:1;">Use Frame as Photo</button>
+
+              <div id="srcPanePhoto">
+                <div class="dropzone" id="photoDropzone">
+                  <div class="dropzone-title">Click or Drop Photo</div>
+                  <div class="dropzone-sub">JPG, PNG, or WebP</div>
+                </div>
+                <input id="photoFileInput" type="file" accept="image/*" hidden />
+              </div>
+
+              <div id="srcPaneVideo" hidden style="display:flex;flex-direction:column;gap:8px;">
+                <div class="dropzone" id="videoDropzone">
+                  <div class="dropzone-title">Click to Choose Video</div>
+                  <div class="dropzone-sub">MP4 / WebM / MOV — stays moving directly</div>
+                </div>
+                <input id="videoFileInput" type="file" accept="video/*" hidden />
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="toggleVideoPlayBtn" disabled style="flex:1;">Pause Video</button>
+                  <button type="button" id="captureVideoFrameBtn" disabled style="flex:1;">Use Frame</button>
+                </div>
+              </div>
+
+              <div id="srcPaneCamera" hidden style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="startCameraBtn" style="flex:1;">Start Camera</button>
+                  <button type="button" id="flipCameraBtn" disabled>Flip</button>
+                </div>
+                <button type="button" class="btn-primary" id="captureCameraBtn" disabled>Capture Snapshot</button>
               </div>
             </div>
 
-            <!-- Live Camera Mode -->
-            <div id="srcPaneCamera" hidden style="display:flex;flex-direction:column;gap:8px;">
-              <div style="display:flex;gap:6px;">
-                <button type="button" id="startCameraBtn" style="flex:1;">Start Camera</button>
-                <button type="button" id="flipCameraBtn" disabled>Flip Camera</button>
+            <div class="ctrl-card glass-panel">
+              <div class="ctrl-card-head">
+                <span class="ctrl-card-title">Quick Setup</span>
+                <span class="field-val" id="editingStateTag">New Link</span>
               </div>
-              <button type="button" class="btn-primary" id="captureCameraBtn" disabled>Capture Snapshot to Publish</button>
-            </div>
-          </div>
 
-          <!-- Link, Privacy & Typewriter -->
-          <div class="ctrl-card glass-panel">
-            <div class="ctrl-card-head">
-              <span class="ctrl-card-title">2. Unlisted Link &amp; Privacy</span>
-              <span class="field-val" id="editingStateTag">New Link</span>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="stTitleInput">Portrait Title</label>
-              <input id="stTitleInput" type="text" maxlength="100" placeholder="For Someone Special" />
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="stSlugInput">
-                <span>Custom Slug (Case-Preserved)</span>
-                <span class="field-val">Blank = 22-char CSPRNG</span>
-              </label>
-              <input id="stSlugInput" type="text" maxlength="64" spellcheck="false" style="font-family:var(--mono);" placeholder="Leave blank for 128-bit secret token" />
-            </div>
-
-            <div class="field-row">
               <div class="field">
-                <label class="field-label" for="stExpirySelect">Link Expiry</label>
-                <select id="stExpirySelect">
-                  <option value="keep" id="stExpiryKeepOpt" hidden>Keep current</option>
-                  <option value="never" selected>Never</option>
-                  <option value="24h">24 Hours</option>
-                  <option value="7d">7 Days</option>
-                  <option value="30d">30 Days</option>
+                <label class="field-label" for="stTitleInput">Title</label>
+                <input id="stTitleInput" type="text" maxlength="100" placeholder="For Someone Special" />
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stAudioSelect">Background Song</label>
+                <select id="stAudioSelect">
+                  <option value="silent">Silent</option>
+                  <option value="romantic" selected>Song 1 — Hijr-e-Mohabbat</option>
+                  <option value="romantic2">Song 2 — Bagan Vichon Gulaab</option>
+                  <option value="musicbox">Dreamy Music Box</option>
+                  <option value="piano">Soft Piano Pad</option>
+                  <option value="chimes">Decode Chimes</option>
+                  <option value="custom">Custom Audio URL</option>
                 </select>
               </div>
+
+              <div class="field" id="stAudioUrlWrap" hidden>
+                <label class="field-label" for="stAudioUrlInput">Audio URL (MP3 / OGG / WAV)</label>
+                <input id="stAudioUrlInput" type="url" placeholder="https://example.com/song.mp3" />
+              </div>
+
               <div class="field">
-                <label class="field-label" for="stMaxViewsSelect">View Limit</label>
-                <select id="stMaxViewsSelect">
-                  <option value="" selected>Unlimited</option>
-                  <option value="1">1 View</option>
-                  <option value="3">3 Views</option>
-                  <option value="5">5 Views</option>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <label class="field-label" for="stMessageInput" style="margin:0;">Message (Shown Below)</label>
+                  <button type="button" class="quick-chip-btn" id="stShuffleMsgBtn">Shuffle</button>
+                </div>
+                <textarea id="stMessageInput" maxlength="280" style="min-height:74px;" placeholder="Write a sweet message (EN / বাংলা)..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: STYLE (Visual look + collapsible Advanced) -->
+          <div class="inspector-pane" id="inspPaneStyle" hidden>
+            <div class="ctrl-card glass-panel">
+              <span class="ctrl-card-title">Look &amp; Style</span>
+
+              <div class="field">
+                <label class="field-label" for="stCharModeSelect">Text / Pattern Mode</label>
+                <select id="stCharModeSelect">
+                  <option value="loveletter" selected>Love Letter (50+ Languages)</option>
+                  <option value="custom">Custom Name / Phrase</option>
+                  <option value="classic">Classic ASCII</option>
+                  <option value="binary">Binary (01)</option>
+                  <option value="hearts">Heart Symbols (.♡♥)</option>
+                  <option value="dots">Halftone Dots (·•●)</option>
+                  <option value="blocks">Shade Blocks (░▒▓█)</option>
                 </select>
               </div>
-            </div>
 
-            <div class="field">
-              <label class="field-label" for="stPasscodeInput">
-                <span>Optional Passcode Lock</span>
-                <span class="field-val" id="stPasscodeState">None</span>
-              </label>
-              <input id="stPasscodeInput" type="password" autocomplete="new-password" placeholder="Optional viewer passcode (SHA-256)" />
-              <label class="check-row" id="stRemovePasscodeWrap" hidden>
-                <input type="checkbox" id="stRemovePasscodeChk" />
-                <span>Remove existing passcode lock on save</span>
-              </label>
-            </div>
-
-            <div class="field">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-                <label class="field-label" for="stMessageInput" style="margin:0;">Typewriter Message (After Reveal)</label>
-                <button type="button" class="quick-chip-btn" id="stShuffleMsgBtn" title="Pick a random English or Bengali romantic message">Auto Shuffle</button>
-              </div>
-              <textarea id="stMessageInput" maxlength="280" placeholder="Auto-filled or type your own message (EN / বাংলা)..."></textarea>
-            </div>
-          </div>
-
-          <!-- Visual, Reveal & White Outline Hearts -->
-          <div class="ctrl-card glass-panel">
-            <span class="ctrl-card-title">3. Reveal, Characters &amp; Hearts</span>
-
-            <div class="field-row">
-              <div class="field">
-                <label class="field-label" for="stRevealSelect">Reveal Preset</label>
-                <select id="stRevealSelect">
-                  <option value="letter_zoom" selected>Love Letter Zoom-Out (18&times; &rarr; B&amp;W)</option>
-                  <option value="hearts">Falling Hearts (Outline)</option>
-                  <option value="iloveyou">I Love You Zoom-Out (ASCII)</option>
-                  <option value="bloom">Center Bloom</option>
-                  <option value="scatter">Radial Scatter</option>
-                  <option value="scanline">Scanline Sweep</option>
-                  <option value="glitch">Glitch Decode</option>
-                  <option value="vortex">Spiral Vortex</option>
-                </select>
-              </div>
-              <div class="field">
-                <label class="field-label" for="stThemeSelect">Color Theme</label>
-                <select id="stThemeSelect">
-                  <option value="bw_cinema" selected>Studio B&amp;W (Love Letter)</option>
-                  <option value="truecolor">Truecolor RGB</option>
-                  <option value="rose">Rose Romantic</option>
-                  <option value="gold">Luxury Gold</option>
-                  <option value="cyberpunk">Cyberpunk Neon</option>
-                  <option value="amber">Retro Amber</option>
-                  <option value="silver">Mono Silver</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="stCharModeSelect">Character Mode</label>
-              <select id="stCharModeSelect">
-                <option value="loveletter" selected>Love Letter (50+ Languages &bull; B&amp;W)</option>
-                <option value="custom">Custom Phrase / Name (Full Words)</option>
-                <option value="classic">Classic ASCII</option>
-                <option value="binary">Binary (01)</option>
-                <option value="hearts">Heart Symbols (.♡♥)</option>
-                <option value="dots">Halftone Dots (·•●)</option>
-                <option value="blocks">Shade Blocks (░▒▓█)</option>
-              </select>
-            </div>
-
-            <div class="field" id="stCustomTextWrap" hidden>
-              <label class="field-label" for="stCustomTextInput">
-                <span>Custom Name / Word (up to 40 chars)</span>
-                <button type="button" class="quick-chip-btn" id="stFillILoveYouBtn">Fill "I love you"</button>
-              </label>
-              <input id="stCustomTextInput" type="text" maxlength="40" value="I love you" placeholder="Type name or I love you..." />
-            </div>
-
-            <label class="check-row">
-              <input type="checkbox" id="stAmbientHeartsChk" checked />
-              <span>Ambient Falling Hearts Overlay (White Outline)</span>
-            </label>
-
-            <label class="check-row">
-              <input type="checkbox" id="stTouchHeartsChk" checked />
-              <span>Fingertip / Cursor White Outline Heart Trail</span>
-            </label>
-
-            <div class="field">
-              <label class="field-label" for="stDensityRange">
-                <span>Character Density (Cols)</span>
-                <span class="field-val" id="stDensityVal">135</span>
-              </label>
-              <input id="stDensityRange" type="range" min="55" max="185" step="1" value="135" />
-            </div>
-
-            <div class="field-row">
-              <div class="field">
-                <label class="field-label" for="stBrightnessRange">
-                  <span>Brightness</span>
-                  <span class="field-val" id="stBrightnessVal">1.15</span>
+              <div class="field" id="stCustomTextWrap" hidden>
+                <label class="field-label" for="stCustomTextInput">
+                  <span>Custom Phrase</span>
+                  <button type="button" class="quick-chip-btn" id="stFillILoveYouBtn">I love you</button>
                 </label>
-                <input id="stBrightnessRange" type="range" min="0.7" max="1.9" step="0.05" value="1.15" />
-              </div>
-              <div class="field">
-                <label class="field-label" for="stDetailRange">
-                  <span>Local Detail</span>
-                  <span class="field-val" id="stDetailVal">1.15</span>
-                </label>
-                <input id="stDetailRange" type="range" min="0" max="2.2" step="0.05" value="1.15" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Living Portrait Physics & Smart AI Cutout -->
-          <div class="ctrl-card glass-panel">
-            <span class="ctrl-card-title">4. Living Motion &amp; AI Cutout</span>
-
-            <label class="check-row">
-              <input type="checkbox" id="stHdFaceChk" checked />
-              <span>Dual-Density HD Face Focus (Live Micro-ASCII)</span>
-            </label>
-
-            <label class="check-row">
-              <input type="checkbox" id="stLivingEyesChk" checked />
-              <span>Natural Eye Blinking &amp; Cursor / Tilt Gaze</span>
-            </label>
-
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="stAutoFaceBtn" style="flex:1;font-size:12px;">Auto-Detect Eyes (AI)</button>
-              <button type="button" id="stCalibEyesBtn" style="flex:1;font-size:12px;">3-Click Set Eyes</button>
-            </div>
-            <div class="field-note" id="stFaceStatusNote">AI face landmarks auto-detect on photo upload or click above.</div>
-
-            <label class="check-row">
-              <input type="checkbox" id="stLivingMotionChk" checked />
-              <span>Soft Breathing &amp; Hair Breeze</span>
-            </label>
-
-            <div class="field">
-              <label class="field-label" for="stWindRange">
-                <span>Hair Breeze Strength</span>
-                <span class="field-val" id="stWindVal">1.00</span>
-              </label>
-              <input id="stWindRange" type="range" min="0" max="2" step="0.1" value="1" />
-            </div>
-
-            <label class="check-row">
-              <input type="checkbox" id="stFlyawaysChk" checked />
-              <span>Sub-pixel Flyaway Hair Wisps &amp; Crisp Edge Feather (Face Protected)</span>
-            </label>
-
-            <label class="check-row">
-              <input type="checkbox" id="stCinematicChk" checked />
-              <span>Cinematic Eye Pull-Back Intro &amp; 2.5D Gyro Parallax</span>
-            </label>
-
-            <label class="check-row">
-              <input type="checkbox" id="stLiving3dZoomChk" />
-              <span>Continuous Zoom In / Out Loop</span>
-            </label>
-
-            <label class="check-row">
-              <input type="checkbox" id="stCinemaBloomChk" checked />
-              <span>Cinema Glow Bloom &amp; Soft Cursor Spotlight</span>
-            </label>
-
-            <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
-              <label class="check-row">
-                <input type="checkbox" id="stAutoBgCutoutChk" checked />
-                <span>Auto-Remove Background on Photo Upload (AI)</span>
-              </label>
-
-              <div style="display:flex;gap:6px;">
-                <button type="button" id="stAiCutoutBtn" style="flex:1;">Smart AI BG Cutout</button>
-                <button type="button" id="stRestoreBgBtn" disabled>Restore BG</button>
-              </div>
-              <div class="field-note" id="stAiStatusNote">Lazy MediaPipe selfie segmentation (keeps transparent PNG).</div>
-
-              <label class="check-row">
-                <input type="checkbox" id="stEdgeBgChk" />
-                <span>Edge Flood-Fill Background Removal</span>
-              </label>
-
-              <div class="field">
-                <label class="field-label" for="stBgTolRange">
-                  <span>BG Flood-Fill Tolerance</span>
-                  <span class="field-val" id="stBgTolVal">44</span>
-                </label>
-                <input id="stBgTolRange" type="range" min="12" max="125" step="1" value="44" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Audio Engine -->
-          <div class="ctrl-card glass-panel">
-            <span class="ctrl-card-title">5. Audio &amp; Reactive Pulse</span>
-
-            <div class="field">
-              <label class="field-label" for="stAudioSelect">Audio Preset</label>
-              <select id="stAudioSelect">
-                <option value="silent">Silent</option>
-                <option value="romantic" selected>Romantic Song 1 — Hijr-e-Mohabbat (Default)</option>
-                <option value="romantic2">Romantic Song 2 — Bagan Vichon Gulaab</option>
-                <option value="musicbox">Dreamy Music Box</option>
-                <option value="piano">Soft Piano Pad</option>
-                <option value="chimes">Subtle Decode Chimes</option>
-                <option value="custom">Custom Audio URL</option>
-              </select>
-            </div>
-
-            <div class="field" id="stAudioUrlWrap" hidden>
-              <label class="field-label" for="stAudioUrlInput">Custom Audio URL (http/https MP3/OGG/WAV)</label>
-              <input id="stAudioUrlInput" type="url" placeholder="https://example.com/song.mp3" />
-            </div>
-
-            <label class="check-row">
-              <input type="checkbox" id="stAudioPulseChk" checked />
-              <span>Audio-Reactive Shimmer &amp; Heart Pulse</span>
-            </label>
-          </div>
-
-          <!-- 6. 4-Act Cinematic Proposal Story -->
-          <div class="ctrl-card glass-panel">
-            <div class="ctrl-card-head">
-              <span class="ctrl-card-title">6. 4-Act Story &amp; Proposal</span>
-              <button type="button" class="quick-chip-btn" id="stApplyRomanticBtn">1-Click Preset</button>
-            </div>
-
-            <label class="check-row">
-              <input type="checkbox" id="stStoryModeChk" checked />
-              <span>Enable 4-Act Story (Portrait &rarr; Bouquet &rarr; Story &rarr; Ring Box)</span>
-            </label>
-
-            <div id="stStoryFieldsWrap" style="display:flex;flex-direction:column;gap:10px;">
-              <div class="field">
-                <label class="field-label" for="stStoryHoldRange">
-                  <span>Portrait Hold Before Bouquet</span>
-                  <span class="field-val" id="stStoryHoldVal">4.8s</span>
-                </label>
-                <input id="stStoryHoldRange" type="range" min="2" max="12" step="0.5" value="4.8" />
+                <input id="stCustomTextInput" type="text" maxlength="40" value="I love you" placeholder="Type name or phrase..." />
               </div>
 
               <div class="field-row">
                 <div class="field">
-                  <label class="field-label" for="stProposalModeSelect">Proposal Message Mode</label>
-                  <select id="stProposalModeSelect">
-                    <option value="auto" selected>Auto (Random EN &amp; বাংলা)</option>
-                    <option value="auto_bn">Auto (বাংলা Only)</option>
-                    <option value="auto_en">Auto (English Only)</option>
-                    <option value="manual">Manual (Custom)</option>
+                  <label class="field-label" for="stRevealSelect">Intro Effect</label>
+                  <select id="stRevealSelect">
+                    <option value="letter_zoom" selected>Zoom-Out (18&times; &rarr; B&amp;W)</option>
+                    <option value="hearts">Falling Hearts</option>
+                    <option value="iloveyou">I Love You Zoom</option>
+                    <option value="bloom">Center Bloom</option>
+                    <option value="scatter">Radial Scatter</option>
+                    <option value="scanline">Scanline Sweep</option>
+                    <option value="glitch">Glitch Decode</option>
+                    <option value="vortex">Spiral Vortex</option>
                   </select>
                 </div>
                 <div class="field">
-                  <label class="field-label" for="stProposalPresetSelect">Quick Pick (EN / বাংলা)</label>
-                  <select id="stProposalPresetSelect">
-                    <option value="">Choose a preset...</option>
+                  <label class="field-label" for="stThemeSelect">Color Theme</label>
+                  <select id="stThemeSelect">
+                    <option value="bw_cinema" selected>Studio B&amp;W</option>
+                    <option value="truecolor">Truecolor RGB</option>
+                    <option value="rose">Rose Romantic</option>
+                    <option value="gold">Luxury Gold</option>
+                    <option value="cyberpunk">Cyberpunk Neon</option>
+                    <option value="amber">Retro Amber</option>
+                    <option value="silver">Mono Silver</option>
                   </select>
                 </div>
               </div>
 
-              <div style="display:flex;gap:6px;">
-                <button type="button" id="stShuffleProposalBtn" style="flex:1;font-size:12px;">Shuffle Auto Proposal (EN / বাংলা)</button>
+              <div class="field">
+                <label class="field-label" for="stDensityRange">
+                  <span>Detail Density</span>
+                  <span class="field-val" id="stDensityVal">135</span>
+                </label>
+                <input id="stDensityRange" type="range" min="55" max="185" step="1" value="135" />
               </div>
 
-              <div class="field">
-                <label class="field-label" for="stBouquetTitleInput">Act 2: 3D Bouquet Caption</label>
-                <input id="stBouquetTitleInput" type="text" maxlength="90" value="A 3D Bouquet of Code &amp; Roses for You" />
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="stBrightnessRange">
+                    <span>Brightness</span>
+                    <span class="field-val" id="stBrightnessVal">1.15</span>
+                  </label>
+                  <input id="stBrightnessRange" type="range" min="0.7" max="1.9" step="0.05" value="1.15" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stDetailRange">
+                    <span>Contrast</span>
+                    <span class="field-val" id="stDetailVal">1.15</span>
+                  </label>
+                  <input id="stDetailRange" type="range" min="0" max="2.2" step="0.05" value="1.15" />
+                </div>
               </div>
 
-              <div class="field">
-                <label class="field-label" for="stProposalQuestionInput">Act 3: Proposal Question (Editable / Manual)</label>
-                <textarea id="stProposalQuestionInput" maxlength="200">Every character here says I Love You.
+              <label class="check-row">
+                <input type="checkbox" id="stAmbientHeartsChk" checked />
+                <span>Floating Hearts</span>
+              </label>
+
+              <label class="check-row">
+                <input type="checkbox" id="stLivingEyesChk" checked />
+                <span>Natural Eye Blinking</span>
+              </label>
+            </div>
+
+            <details class="adv-drawer">
+              <summary>Advanced Face, Motion &amp; Background</summary>
+              <div class="adv-drawer-body">
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="stAutoFaceBtn" style="flex:1;font-size:12px;">Auto-Detect Eyes</button>
+                  <button type="button" id="stCalibEyesBtn" style="flex:1;font-size:12px;">3-Click Set Eyes</button>
+                </div>
+                <div class="field-note" id="stFaceStatusNote">Eyes auto-detect on photo upload.</div>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stTouchHeartsChk" checked />
+                  <span>Cursor / Touch Heart Trail</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="stHdFaceChk" checked />
+                  <span>Sharper Face Detail</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="stLivingMotionChk" checked />
+                  <span>Soft Breathing &amp; Hair Breeze</span>
+                </label>
+
+                <div class="field">
+                  <label class="field-label" for="stWindRange">
+                    <span>Breeze Strength</span>
+                    <span class="field-val" id="stWindVal">1.00</span>
+                  </label>
+                  <input id="stWindRange" type="range" min="0" max="2" step="0.1" value="1" />
+                </div>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stFlyawaysChk" checked />
+                  <span>Soft Hair Edge Feather</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="stCinematicChk" checked />
+                  <span>Cinematic Pull-Back &amp; Tilt</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="stLiving3dZoomChk" />
+                  <span>Continuous Zoom In / Out Loop</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="stCinemaBloomChk" checked />
+                  <span>Soft Cinema Glow</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="stAudioPulseChk" checked />
+                  <span>Beat-Reactive Glow</span>
+                </label>
+
+                <div class="sub-sep">
+                  <label class="check-row">
+                    <input type="checkbox" id="stAutoBgCutoutChk" checked />
+                    <span>Auto Remove Background (AI)</span>
+                  </label>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" id="stAiCutoutBtn" style="flex:1;">Remove BG Now</button>
+                    <button type="button" id="stRestoreBgBtn" disabled>Restore BG</button>
+                  </div>
+                  <div class="field-note" id="stAiStatusNote">Uses AI to keep the subject crisp on black.</div>
+                  <label class="check-row">
+                    <input type="checkbox" id="stEdgeBgChk" />
+                    <span>Edge Color Cutout</span>
+                  </label>
+                  <div class="field">
+                    <label class="field-label" for="stBgTolRange">
+                      <span>Cutout Tolerance</span>
+                      <span class="field-val" id="stBgTolVal">44</span>
+                    </label>
+                    <input id="stBgTolRange" type="range" min="12" max="125" step="1" value="44" />
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- TAB 3: STORY (Name Reveal, Proposal, Timeline + collapsible Extra Effects) -->
+          <div class="inspector-pane" id="inspPaneStory" hidden>
+            <div class="ctrl-card glass-panel">
+              <div class="ctrl-card-head">
+                <span class="ctrl-card-title">Story &amp; Proposal Flow</span>
+                <button type="button" class="quick-chip-btn" id="stApplyRomanticBtn">1-Click Preset</button>
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="stStoryModeChk" checked />
+                <span>Play Full Story (Portrait &rarr; Name &rarr; Bouquet &rarr; Ring)</span>
+              </label>
+
+              <div id="stStoryFieldsWrap" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="sub-sep">
+                  <label class="check-row">
+                    <input type="checkbox" id="stNameRevealChk" checked />
+                    <span>&#10022; Name Reveal (Dots &amp; Code)</span>
+                  </label>
+                  <div class="field" id="stNameFieldsWrap" style="gap:6px;">
+                    <input id="stHeroNameInput" type="text" maxlength="28" placeholder="Her name (EN / বাংলা, e.g. Ayesha)" />
+                    <input id="stNameSubtitleInput" type="text" maxlength="70" value="Written in dots &amp; code for you ♥" placeholder="Small line below name" />
+                  </div>
+                </div>
+
+                <div class="sub-sep">
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field-label" for="stProposalModeSelect">Proposal Mode</label>
+                      <select id="stProposalModeSelect">
+                        <option value="auto" selected>Auto (EN &amp; বাংলা)</option>
+                        <option value="auto_bn">Auto (বাংলা)</option>
+                        <option value="auto_en">Auto (English)</option>
+                        <option value="manual">Manual</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="stProposalPresetSelect">Quick Pick</label>
+                      <select id="stProposalPresetSelect">
+                        <option value="">Choose preset...</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button type="button" id="stShuffleProposalBtn" style="font-size:12px;">Shuffle Proposal Text</button>
+
+                  <div class="field">
+                    <label class="field-label" for="stProposalQuestionInput">Final Question</label>
+                    <textarea id="stProposalQuestionInput" maxlength="200" style="min-height:66px;">Every character here says I Love You.
 Will you be mine forever?</textarea>
-              </div>
+                  </div>
 
-              <div class="field-row">
-                <div class="field">
-                  <label class="field-label" for="stProposalYesInput">Yes Button Text</label>
-                  <input id="stProposalYesInput" type="text" maxlength="40" value="Yes, Forever ♥" />
-                </div>
-                <div class="field">
-                  <label class="field-label" for="stProposalNoInput">Playful No Text</label>
-                  <input id="stProposalNoInput" type="text" maxlength="40" value="Not Yet" />
-                </div>
-              </div>
-
-              <div class="field">
-                <label class="field-label" for="stProposalCelebrateInput">Celebration Message (On Yes)</label>
-                <textarea id="stProposalCelebrateInput" maxlength="220">You just made my whole universe bloom. I Love You Forever!</textarea>
-              </div>
-
-              <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
-                <span style="font-size:11px;font-family:var(--mono);color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Cinematic Proposal Upgrades (1–8)</span>
-
-                <label class="check-row">
-                  <input type="checkbox" id="stNameRevealChk" checked />
-                  <span>&#10022; Dotted Code Name Reveal (Dot + Code Animation)</span>
-                </label>
-                <div class="field" id="stNameFieldsWrap" style="gap:6px;">
-                  <label class="field-label" for="stHeroNameInput">Her / Special Name (EN or বাংলা)</label>
-                  <input id="stHeroNameInput" type="text" maxlength="28" placeholder="e.g. Ayesha / আয়েশা / J ♥ A" />
-                  <input id="stNameSubtitleInput" type="text" maxlength="70" value="Written in dots &amp; code for you ♥" placeholder="Small line below the name" />
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field-label" for="stProposalYesInput">Yes Button</label>
+                      <input id="stProposalYesInput" type="text" maxlength="40" value="Yes, Forever ♥" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="stProposalNoInput">No Button</label>
+                      <input id="stProposalNoInput" type="text" maxlength="40" value="Not Yet" />
+                    </div>
+                  </div>
                 </div>
 
-                <label class="check-row">
-                  <input type="checkbox" id="stMorphChk" checked />
-                  <span>#1 Word-to-Bouquet Particle Morph</span>
-                </label>
-
-                <label class="check-row">
-                  <input type="checkbox" id="stConstellationChk" checked />
-                  <span>#2 Star Constellation Heart &amp; Sparkles</span>
-                </label>
-                <div class="field">
-                  <label class="field-label" for="stConstellationInput">Constellation Initials (Optional, e.g. J ♥ A)</label>
-                  <input id="stConstellationInput" type="text" maxlength="14" placeholder="Leave blank for pure heart outline" />
+                <div class="sub-sep">
+                  <label class="check-row">
+                    <input type="checkbox" id="stTimelineChk" checked />
+                    <span>3-Card Photo Memories (আমাদের গল্প)</span>
+                  </label>
+                  <div class="field" id="stTimelineFieldsWrap" style="gap:8px;">
+                    <div class="tl-photo-row">
+                      <div class="tl-thumb" id="stTlThumb1">1</div>
+                      <input id="stTimeline1Input" type="text" maxlength="60" value="প্রথম দেখা — যে মুহূর্তে সব বদলে গেল" placeholder="Memory 1 caption" style="flex:1;min-width:0;" />
+                      <input id="stTlFile1" type="file" accept="image/*" hidden />
+                      <button type="button" class="tl-photo-btn" id="stTlPick1">Pic</button>
+                      <button type="button" class="tl-photo-btn" id="stTlClear1" title="Remove photo" hidden>&times;</button>
+                    </div>
+                    <div class="tl-photo-row">
+                      <div class="tl-thumb" id="stTlThumb2">2</div>
+                      <input id="stTimeline2Input" type="text" maxlength="60" value="প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি" placeholder="Memory 2 caption" style="flex:1;min-width:0;" />
+                      <input id="stTlFile2" type="file" accept="image/*" hidden />
+                      <button type="button" class="tl-photo-btn" id="stTlPick2">Pic</button>
+                      <button type="button" class="tl-photo-btn" id="stTlClear2" title="Remove photo" hidden>&times;</button>
+                    </div>
+                    <div class="tl-photo-row">
+                      <div class="tl-thumb" id="stTlThumb3">3</div>
+                      <input id="stTimeline3Input" type="text" maxlength="60" value="আজকের প্রশ্ন — চিরকাল পাশে থাকবে?" placeholder="Memory 3 caption" style="flex:1;min-width:0;" />
+                      <input id="stTlFile3" type="file" accept="image/*" hidden />
+                      <button type="button" class="tl-photo-btn" id="stTlPick3">Pic</button>
+                      <button type="button" class="tl-photo-btn" id="stTlClear3" title="Remove photo" hidden>&times;</button>
+                    </div>
+                  </div>
                 </div>
 
-                <label class="check-row">
-                  <input type="checkbox" id="stLyricsChk" />
-                  <span>#3 Lyric-Style Romantic Subtitles (Act 1)</span>
-                </label>
-                <div class="field">
-                  <label class="field-label" for="stLyricLinesInput">Subtitle Lines (One per line, EN / বাংলা)</label>
-                  <textarea id="stLyricLinesInput" maxlength="420" style="min-height:68px;">হাজার শব্দের মাঝে শুধু তোমার নাম...
+                <details class="adv-drawer">
+                  <summary>Extra Story Effects &amp; Captions</summary>
+                  <div class="adv-drawer-body">
+                    <div class="field">
+                      <label class="field-label" for="stStoryHoldRange">
+                        <span>Portrait Hold Time</span>
+                        <span class="field-val" id="stStoryHoldVal">4.8s</span>
+                      </label>
+                      <input id="stStoryHoldRange" type="range" min="2" max="12" step="0.5" value="4.8" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="stBouquetTitleInput">Bouquet Caption</label>
+                      <input id="stBouquetTitleInput" type="text" maxlength="90" value="A 3D Bouquet of Code &amp; Roses for You" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="stProposalCelebrateInput">Celebration Text (On Yes)</label>
+                      <textarea id="stProposalCelebrateInput" maxlength="220" style="min-height:60px;">You just made my whole universe bloom. I Love You Forever!</textarea>
+                    </div>
+                    <label class="check-row">
+                      <input type="checkbox" id="stMorphChk" checked />
+                      <span>Word-to-Bouquet Particle Morph</span>
+                    </label>
+                    <label class="check-row">
+                      <input type="checkbox" id="stHeartbeatChk" checked />
+                      <span>Hold-for-Heartbeat Button</span>
+                    </label>
+                    <label class="check-row">
+                      <input type="checkbox" id="stRingBoxChk" checked />
+                      <span>3D Velvet Ring Box &amp; Rays</span>
+                    </label>
+                    <label class="check-row">
+                      <input type="checkbox" id="stConstellationChk" checked />
+                      <span>Star Constellation Heart</span>
+                    </label>
+                    <div class="field">
+                      <label class="field-label" for="stConstellationInput">Constellation Initials (Optional)</label>
+                      <input id="stConstellationInput" type="text" maxlength="14" placeholder="e.g. J ♥ A" />
+                    </div>
+                    <label class="check-row">
+                      <input type="checkbox" id="stLanternsChk" checked />
+                      <span>Floating Sky Lanterns (ফানুস)</span>
+                    </label>
+                    <div class="field">
+                      <label class="field-label" for="stLanternTextsInput">Lantern Wishes (Comma-separated)</label>
+                      <input id="stLanternTextsInput" type="text" maxlength="180" value="তোমার হাসি, প্রথম দেখা, চিরকাল, Forever, My Home" />
+                    </div>
+                    <label class="check-row">
+                      <input type="checkbox" id="stLyricsChk" />
+                      <span>Top Subtitle Pills (Over Portrait)</span>
+                    </label>
+                    <div class="field">
+                      <label class="field-label" for="stLyricLinesInput">Subtitle Lines (One per line)</label>
+                      <textarea id="stLyricLinesInput" maxlength="420" style="min-height:64px;">হাজার শব্দের মাঝে শুধু তোমার নাম...
 Every glance feels like home
 তোমার হাসিতেই আমার পৃথিবী
 Will you stay forever?</textarea>
-                </div>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
 
-                <label class="check-row">
-                  <input type="checkbox" id="stHeartbeatChk" checked />
-                  <span>#4 Hold-for-Heartbeat Sync Button (Lub-Dub)</span>
-                </label>
-
-                <label class="check-row">
-                  <input type="checkbox" id="stLanternsChk" checked />
-                  <span>#5 Floating Sky Lanterns (ফানুস আকাশ)</span>
-                </label>
+          <!-- TAB 4: SHARE & EXPORT -->
+          <div class="inspector-pane" id="inspPaneShare" hidden>
+            <div class="ctrl-card glass-panel">
+              <span class="ctrl-card-title">Video Export Settings</span>
+              <div class="field-row">
                 <div class="field">
-                  <label class="field-label" for="stLanternTextsInput">Lantern Wishes (Comma-separated)</label>
-                  <input id="stLanternTextsInput" type="text" maxlength="180" value="তোমার হাসি, প্রথম দেখা, চিরকাল, Forever, My Home" />
+                  <label class="field-label" for="stVideoAspect">Video Size</label>
+                  <select id="stVideoAspect" aria-label="Video export aspect ratio">
+                    <option value="9:16">9:16 (Reels / TikTok)</option>
+                    <option value="1:1">1:1 (Square)</option>
+                    <option value="16:9">16:9 (Landscape)</option>
+                  </select>
                 </div>
+                <div class="field">
+                  <label class="field-label" for="stVideoDuration">Duration</label>
+                  <select id="stVideoDuration" aria-label="Video export duration">
+                    <option value="6">6s</option>
+                    <option value="9" selected>9s</option>
+                    <option value="12">12s</option>
+                    <option value="18">18s (Fast Story)</option>
+                    <option value="24">24s (Full Story)</option>
+                    <option value="28">28s (Full + Name)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-note">Then click <strong>Export Video</strong> in the top bar. Works with both photos and moving video clips.</div>
+            </div>
 
-                <label class="check-row">
-                  <input type="checkbox" id="stTimelineChk" checked />
-                  <span>#7 3-Card Story Timeline (আমাদের গল্প)</span>
+            <div class="ctrl-card glass-panel">
+              <span class="ctrl-card-title">Private Link &amp; Privacy</span>
+
+              <div class="field">
+                <label class="field-label" for="stSlugInput">
+                  <span>Custom Link Name</span>
+                  <span class="field-val">Optional</span>
                 </label>
-                <div class="field" id="stTimelineFieldsWrap" style="gap:8px;">
-                  <div class="tl-photo-row">
-                    <div class="tl-thumb" id="stTlThumb1">1</div>
-                    <input id="stTimeline1Input" type="text" maxlength="60" value="প্রথম দেখা — যে মুহূর্তে সব বদলে গেল" placeholder="Card 1 caption" style="flex:1;min-width:0;" />
-                    <input id="stTlFile1" type="file" accept="image/*" hidden />
-                    <button type="button" class="tl-photo-btn" id="stTlPick1">Pic</button>
-                    <button type="button" class="tl-photo-btn" id="stTlClear1" title="Remove photo" hidden>&times;</button>
-                  </div>
-                  <div class="tl-photo-row">
-                    <div class="tl-thumb" id="stTlThumb2">2</div>
-                    <input id="stTimeline2Input" type="text" maxlength="60" value="প্রিয় মুহূর্ত — তোমার সাথে প্রতিটি হাসি" placeholder="Card 2 caption" style="flex:1;min-width:0;" />
-                    <input id="stTlFile2" type="file" accept="image/*" hidden />
-                    <button type="button" class="tl-photo-btn" id="stTlPick2">Pic</button>
-                    <button type="button" class="tl-photo-btn" id="stTlClear2" title="Remove photo" hidden>&times;</button>
-                  </div>
-                  <div class="tl-photo-row">
-                    <div class="tl-thumb" id="stTlThumb3">3</div>
-                    <input id="stTimeline3Input" type="text" maxlength="60" value="আজকের প্রশ্ন — চিরকাল পাশে থাকবে?" placeholder="Card 3 caption" style="flex:1;min-width:0;" />
-                    <input id="stTlFile3" type="file" accept="image/*" hidden />
-                    <button type="button" class="tl-photo-btn" id="stTlPick3">Pic</button>
-                    <button type="button" class="tl-photo-btn" id="stTlClear3" title="Remove photo" hidden>&times;</button>
-                  </div>
-                </div>
+                <input id="stSlugInput" type="text" maxlength="64" spellcheck="false" style="font-family:var(--mono);" placeholder="Auto-generated private code" />
+              </div>
 
-                <label class="check-row">
-                  <input type="checkbox" id="stRingBoxChk" checked />
-                  <span>#8 3D Velvet Ring Box Open &amp; God Rays</span>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="stExpirySelect">Link Expiry</label>
+                  <select id="stExpirySelect">
+                    <option value="keep" id="stExpiryKeepOpt" hidden>Keep current</option>
+                    <option value="never" selected>Never</option>
+                    <option value="24h">24 Hours</option>
+                    <option value="7d">7 Days</option>
+                    <option value="30d">30 Days</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stMaxViewsSelect">View Limit</label>
+                  <select id="stMaxViewsSelect">
+                    <option value="" selected>Unlimited</option>
+                    <option value="1">1 View</option>
+                    <option value="3">3 Views</option>
+                    <option value="5">5 Views</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stPasscodeInput">
+                  <span>Passcode Lock</span>
+                  <span class="field-val" id="stPasscodeState">None</span>
+                </label>
+                <input id="stPasscodeInput" type="password" autocomplete="new-password" placeholder="Optional password to unlock" />
+                <label class="check-row" id="stRemovePasscodeWrap" hidden>
+                  <input type="checkbox" id="stRemovePasscodeChk" />
+                  <span>Remove existing passcode on save</span>
                 </label>
               </div>
+              <div class="field-note">Click <strong>Save &amp; Share Link</strong> at the top whenever you're ready!</div>
             </div>
           </div>
         </aside>
@@ -10806,6 +10952,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         studioRenderer.updateSettings(studioState.settings, false);
       }
       switchSourcePane('photo');
+      if (typeof switchInspectorTab === 'function') switchInspectorTab('create');
     }
 
     async function applyPhotoToStudio(rawImgEl, { keepPng = false, preserveOriginal = false, autoDetectFace = true } = {}) {
@@ -10963,6 +11110,29 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         showToast('Eyes & chin calibrated — blinking and gaze active');
       };
     }
+
+    // Clean 4-Tab Studio Inspector (Create | Style | Story | Share)
+    function switchInspectorTab(tab) {
+      const panes = {
+        create: 'inspPaneCreate',
+        style: 'inspPaneStyle',
+        story: 'inspPaneStory',
+        share: 'inspPaneShare'
+      };
+      const key = panes[tab] ? tab : 'create';
+      Object.entries(panes).forEach(([k, id]) => {
+        const el = $(id);
+        if (el) el.hidden = (k !== key);
+      });
+      document.querySelectorAll('.inspector-tab').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.insp === key);
+      });
+      const sb = document.querySelector('.studio-sidebar');
+      if (sb && sb.scrollTop > 0) sb.scrollTop = 0;
+    }
+    document.querySelectorAll('.inspector-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchInspectorTab(btn.dataset.insp));
+    });
 
     // Input Source Mode Tabs
     function switchSourcePane(mode) {
