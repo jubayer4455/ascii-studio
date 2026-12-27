@@ -1632,6 +1632,7 @@
                 <option value="12">12s</option>
                 <option value="18">18s (Fast 4-Act)</option>
                 <option value="24">24s (Full 4-Act)</option>
+                <option value="28">28s (Full + Name)</option>
               </select>
               <button type="button" id="stExportVideoBtn">Export Video</button>
               <button type="button" class="btn-primary" id="stSaveShareBtn">Save &amp; Share Link</button>
@@ -1672,6 +1673,7 @@
           <div class="studio-act-bar" id="studioActBar" hidden>
             <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);padding:0 6px;">Act:</span>
             <button type="button" class="is-active" id="stAct1Btn">1. Portrait</button>
+            <button type="button" id="stActNameBtn">&#10022; Name</button>
             <button type="button" id="stAct2Btn">2. Bouquet</button>
             <button type="button" id="stAct3Btn">3. Our Story</button>
             <button type="button" id="stAct4Btn">4. Ring Box</button>
@@ -2055,6 +2057,16 @@ Will you be mine forever?</textarea>
 
               <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
                 <span style="font-size:11px;font-family:var(--mono);color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Cinematic Proposal Upgrades (1–8)</span>
+
+                <label class="check-row">
+                  <input type="checkbox" id="stNameRevealChk" checked />
+                  <span>&#10022; Dotted Code Name Reveal (Dot + Code Animation)</span>
+                </label>
+                <div class="field" id="stNameFieldsWrap" style="gap:6px;">
+                  <label class="field-label" for="stHeroNameInput">Her / Special Name (EN or বাংলা)</label>
+                  <input id="stHeroNameInput" type="text" maxlength="28" placeholder="e.g. Ayesha / আয়েশা / J ♥ A" />
+                  <input id="stNameSubtitleInput" type="text" maxlength="70" value="Written in dots &amp; code for you ♥" placeholder="Small line below the name" />
+                </div>
 
                 <label class="check-row">
                   <input type="checkbox" id="stMorphChk" checked />
@@ -3142,7 +3154,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           'আজকের প্রশ্ন — চিরকাল পাশে থাকবে?'
         ],
         timelinePhotos: ['', '', ''],
-        ringBoxReveal: true
+        ringBoxReveal: true,
+        heroName: '',
+        nameRevealEnabled: true,
+        nameSubtitle: 'Written in dots & code for you ♥'
       };
     }
 
@@ -6336,6 +6351,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this._tlImages = [null, null, null];
         this._tlPhotoPromises = [];
         this.setTimelinePhotos(this.timelinePhotos);
+        this.heroName = String(opts.heroName || '').trim();
+        this.nameSubtitle = (opts.nameSubtitle === undefined || opts.nameSubtitle === null)
+          ? 'Written in dots & code for you ♥'
+          : String(opts.nameSubtitle).trim();
+        this._nameParticles = [];
+        this._nameAsp = 3.0;
+        this._hover = { x: 0, y: 0, active: false };
         this.morphParticles = Array.isArray(opts.morphFrom) ? opts.morphFrom : [];
         this.manualClock = Boolean(opts.manualClock);
         this.fixedWidth = opts.fixedWidth || 0;
@@ -6508,10 +6530,248 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.dust = [];
         if (this.mode === 'bouquet') {
           this.buildBouquetPoints();
+        } else if (this.mode === 'name') {
+          this._buildNameParticles();
+          this.buildTimelinePoints();
         } else if (this.mode === 'timeline') {
           this.buildTimelinePoints();
         } else {
           this.buildProposalRingPoints();
+        }
+      }
+
+      setHeroName(name, subtitle) {
+        this.heroName = String(name || '').trim();
+        if (typeof subtitle === 'string') {
+          this.nameSubtitle = subtitle.trim();
+        }
+        this.startTime = performance.now();
+        this.prevNow = this.startTime;
+        this._buildNameParticles();
+      }
+
+      captureNameMorphParticles(maxCount = 240) {
+        const src = this._nameParticles;
+        if (!src || !src.length) return [];
+        const step = Math.max(1, Math.floor(src.length / maxCount));
+        const out = [];
+        for (let i = 0; i < src.length && out.length < maxCount; i += step) {
+          const p = src[i];
+          out.push({
+            nx: p.tx * 0.85,
+            ny: p.ty * 0.42,
+            color: p.color,
+            ch: p.ch,
+            isButterfly: out.length % 32 === 0
+          });
+        }
+        return out;
+      }
+
+      _buildNameParticles() {
+        const label = String(this.heroName || '').trim() || 'I ♥ U';
+        const W = 860;
+        const H = 280;
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const octx = off.getContext('2d', { willReadFrequently: true });
+        if (!octx) { this._nameParticles = []; return; }
+
+        octx.clearRect(0, 0, W, H);
+        const fontStack = `'Noto Sans Bengali', 'Hind Siliguri', Georgia, 'Times New Roman', serif`;
+        let fs = 152;
+        octx.font = `700 ${fs}px ${fontStack}`;
+        let tw = octx.measureText(label).width;
+        while (tw > 760 && fs > 42) {
+          fs -= 6;
+          octx.font = `700 ${fs}px ${fontStack}`;
+          tw = octx.measureText(label).width;
+        }
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillStyle = '#ffffff';
+        octx.fillText(label, W * 0.5, H * 0.5);
+
+        const img = octx.getImageData(0, 0, W, H).data;
+        let minX = W, maxX = 0, minY = H, maxY = 0;
+        let hits = 0;
+        for (let step = 4; step <= 7; step++) {
+          hits = 0;
+          for (let y = 0; y < H; y += step) {
+            for (let x = 0; x < W; x += step) {
+              if (img[(y * W + x) * 4 + 3] > 110) hits++;
+            }
+          }
+          if (hits <= 1350 || step === 7) {
+            const raw = [];
+            for (let y = 0; y < H; y += step) {
+              for (let x = 0; x < W; x += step) {
+                if (img[(y * W + x) * 4 + 3] > 110) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                  raw.push([x, y]);
+                }
+              }
+            }
+            const spanW = Math.max(40, maxX - minX);
+            const spanH = Math.max(40, maxY - minY);
+            this._nameAsp = spanW / spanH;
+            const cX = (minX + maxX) * 0.5;
+            const cY = (minY + maxY) * 0.5;
+            const nameChars = Array.from(label.replace(/\s+/g, '')).slice(0, 12);
+            const codeGlyphs = ['0', '1', '·', '•', '✦', 'I', '♥', 'U'].concat(nameChars);
+            const palette = ['#fff6fa', '#ffe29c', '#ff8fab', '#ffd6e4', '#d8f1ff'];
+            const maxP = 1280;
+            const pickStep = Math.max(1, Math.ceil(raw.length / maxP));
+            const out = [];
+            let seed = 42071;
+            const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+            for (let i = 0; i < raw.length; i += pickStep) {
+              const [px, py] = raw[i];
+              const tx = (px - cX) / spanW; // -0.5 .. 0.5
+              const ty = (py - cY) / spanH; // -0.5 .. 0.5
+              const mp = this.morphParticles && this.morphParticles.length
+                ? this.morphParticles[out.length % this.morphParticles.length]
+                : null;
+              const ang = rnd() * Math.PI * 2;
+              const dist = 0.55 + rnd() * 0.72;
+              const sx = mp ? mp.nx * 0.9 : Math.cos(ang) * dist;
+              const sy = mp ? mp.ny * 0.9 : Math.sin(ang) * dist * 0.65;
+              const isDot = rnd() < 0.62;
+              out.push({
+                tx, ty, sx, sy,
+                ox: 0, oy: 0, vx: 0, vy: 0,
+                delay: (tx + 0.5) * 0.52 + rnd() * 0.22,
+                color: palette[Math.floor(rnd() * palette.length)],
+                ch: codeGlyphs[Math.floor(rnd() * codeGlyphs.length)],
+                isDot,
+                size: isDot ? (1.55 + rnd() * 1.45) : (7.5 + rnd() * 3.2),
+                phase: rnd() * Math.PI * 2
+              });
+            }
+            this._nameParticles = out;
+            break;
+          }
+        }
+      }
+
+      renderNameReveal(ctx, t, dt, W, H, audioBoost) {
+        const pts = this._nameParticles;
+        if (!pts || !pts.length) return;
+
+        const maxDrawW = Math.min(W * 0.88, 760);
+        const maxDrawH = Math.min(H * 0.34, 240);
+        let drawW = maxDrawW;
+        let drawH = drawW / Math.max(0.8, this._nameAsp || 2.8);
+        if (drawH > maxDrawH) {
+          drawH = maxDrawH;
+          drawW = drawH * Math.max(0.8, this._nameAsp || 2.8);
+        }
+        const cx = W * 0.5;
+        const cy = H * 0.45;
+        const spreadX = Math.min(W * 0.9, 620);
+        const spreadY = Math.min(H * 0.72, 460);
+
+        // Soft warm rose-gold halo behind the assembled Name
+        const glowA = Math.min(1, t / 1.4) * (0.20 + audioBoost * 0.08);
+        const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(drawW * 0.62, 160));
+        halo.addColorStop(0, `rgba(255, 198, 150, ${(glowA * 0.62).toFixed(3)})`);
+        halo.addColorStop(0.5, `rgba(255, 105, 155, ${(glowA * 0.34).toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(drawW * 0.62, 160), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Diagonal golden light sweep gliding across the dotted letters after assembly
+        const sweepX = -0.75 + (((t - 1.6) * 0.55) % 2.4);
+        const hoverOn = this._hover && this._hover.active && t > 1.2;
+        const hx = this._hover ? this._hover.x : 0;
+        const hy = this._hover ? this._hover.y : 0;
+        const repR = Math.min(115, Math.max(68, W * 0.14));
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const localT = Math.max(0, t - p.delay);
+          const prog = Math.min(1, localT / 1.25);
+          const ease = 1 - Math.pow(1 - prog, 3.2);
+          // Graceful spiral swirl as dots converge onto the letter silhouette
+          const swirl = (1 - ease) * 1.45;
+          const startX = cx + p.sx * spreadX;
+          const startY = cy + p.sy * spreadY;
+          const endX = cx + p.tx * drawW;
+          const endY = cy + p.ty * drawH;
+          const arcX = Math.cos(swirl + p.phase) * (1 - ease) * 34;
+          const arcY = Math.sin(swirl + p.phase) * (1 - ease) * 24;
+          let x = startX + (endX - startX) * ease + arcX;
+          let y = startY + (endY - startY) * ease + arcY;
+
+          // Subtle living breathe after settling
+          if (prog >= 1) {
+            x += Math.sin(t * 2.2 + p.phase) * 0.9;
+            y += Math.cos(t * 1.9 + p.phase) * 0.9;
+          }
+
+          // Interactive stardust cursor repulsion + spring snap-back!
+          if (hoverOn) {
+            const dx = (x + p.ox) - hx;
+            const dy = (y + p.oy) - hy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < repR * repR && d2 > 1) {
+              const d = Math.sqrt(d2);
+              const f = (1 - d / repR) * 280 * dt;
+              p.vx += (dx / d) * f;
+              p.vy += (dy / d) * f;
+            }
+          }
+          p.vx += -p.ox * 16 * dt;
+          p.vy += -p.oy * 16 * dt;
+          p.vx *= 0.84;
+          p.vy *= 0.84;
+          p.ox += p.vx;
+          p.oy += p.vy;
+          x += p.ox;
+          y += p.oy;
+
+          const shimmer = prog >= 1 && Math.abs(p.tx - sweepX) < 0.14
+            ? 1 - Math.abs(p.tx - sweepX) / 0.14
+            : 0;
+          const tw = 0.72 + 0.28 * Math.sin(t * 3.4 + p.phase);
+          ctx.globalAlpha = Math.min(1, (0.28 + 0.72 * ease) * tw + shimmer * 0.45);
+          ctx.fillStyle = shimmer > 0.2 ? '#fffbe6' : p.color;
+
+          if (p.isDot) {
+            const rad = p.size * (0.72 + 0.34 * ease + shimmer * 0.42 + audioBoost * 0.22);
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const fsz = (p.size * (0.88 + 0.16 * ease + shimmer * 0.2 + audioBoost * 0.12)).toFixed(1);
+            ctx.font = `700 ${fsz}px 'Courier New', 'Noto Sans Bengali', monospace`;
+            ctx.fillText(p.ch, x, y);
+          }
+        }
+        ctx.restore();
+
+        // Crisp post-bloom italic subtitle below the dotted Name
+        if (this.nameSubtitle && t > 1.35) {
+          const sa = Math.min(1, (t - 1.35) / 0.85);
+          this._postLabels.push({
+            x: cx,
+            y: cy + drawH * 0.62 + 18,
+            text: this.nameSubtitle,
+            font: `italic 500 ${Math.round(Math.max(13, Math.min(19, W * 0.028)))}px Georgia, 'Noto Sans Bengali', 'Hind Siliguri', serif`,
+            color: `rgba(255, 228, 188, ${(sa * 0.88).toFixed(3)})`,
+            baseline: 'top'
+          });
         }
       }
 
@@ -7183,10 +7443,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.arc(Math.sin(t * 4 + ln.phase) * s * 0.12, s * 0.72 + ((t * 18 + i * 7) % 10), 1.0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Queue crisp Bengali/English wish text AFTER bloom pass (skip center area in timeline mode so cards stay spotless!)
+          // Queue crisp Bengali/English wish text AFTER bloom pass (skip center area in timeline/name mode so content stays spotless!)
           if (i % 2 === 0 && this.lanternTexts.length) {
-            const overCenterCard = this.mode === 'timeline'
-              && Math.abs(px - W * 0.5) < Math.min(200, W * 0.42)
+            const overCenterCard = (this.mode === 'timeline' || this.mode === 'name')
+              && Math.abs(px - W * 0.5) < Math.min(260, W * 0.44)
               && Math.abs(py - H * 0.45) < Math.min(210, H * 0.34);
             if (!overCenterCard) {
               const label = this.lanternTexts[ln.textIdx % this.lanternTexts.length];
@@ -7725,6 +7985,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           this.drag.startY = e.clientY;
         };
         this._onMove = (e) => {
+          if (this.destroyed) return;
+          if (this.mode === 'name') {
+            const r = this.canvas.getBoundingClientRect();
+            this._hover.x = e.clientX - r.left;
+            this._hover.y = e.clientY - r.top;
+            this._hover.active = this._hover.x >= 0 && this._hover.x <= this.viewW && this._hover.y >= 0 && this._hover.y <= this.viewH;
+          }
           if (!this.drag.active) return;
           const dx = e.clientX - this.drag.x;
           this.drag.x = e.clientX;
@@ -7824,6 +8091,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           this._drawSkyLanterns(ctx, t, W, H, false);
           this._drawMorphIntro(ctx, t, W, H, cx, cy);
           this.renderRealisticBouquet(ctx, t, dt, proj, scaleBase, cx, cy, audioBoost);
+        } else if (this.mode === 'name') {
+          this._drawSkyLanterns(ctx, t, W, H, false);
+          this.renderNameReveal(ctx, t, dt, W, H, audioBoost);
         } else if (this.mode === 'timeline') {
           this._drawSkyLanterns(ctx, t, W, H, false);
           this.renderStoryTimeline(ctx, t, W, H, audioBoost);
@@ -7885,7 +8155,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.imageSmoothingEnabled = true;
-          const bloomBase = this.mode === 'timeline' ? 0.09 : (this.mode === 'bouquet' && t < 2.2 ? 0.16 : 0.22);
+          const bloomBase = this.mode === 'timeline' ? 0.09 : (this.mode === 'name' ? 0.18 : (this.mode === 'bouquet' && t < 2.2 ? 0.16 : 0.22));
           ctx.globalAlpha = bloomBase + audioBoost * 0.1;
           ctx.drawImage(this.bloomSmall, 0, 0, sw, sh, 0, 0, W, H);
           ctx.globalAlpha = bloomBase * 0.48 + audioBoost * 0.05;
@@ -8550,16 +8820,37 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       recRenderer.setImage(imageEl);
 
       const useStoryActs = Boolean(settings && settings.storyMode && durationSec >= 15);
+      const useName = Boolean(useStoryActs && settings.nameRevealEnabled !== false && String(settings.heroName || '').trim() && durationSec >= 22);
       const useTimeline = Boolean(useStoryActs && settings.timelineEnabled !== false);
       const holdSec = Math.max(2, Math.min(12, Number(settings && settings.storyHoldSec) || 4.8));
       const introSec = isLoveLetterMode(settings)
         ? (settings.reveal === 'letter_zoom' ? 4.2 : 2.6)
         : (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1);
-      const act1Dur = useStoryActs ? Math.min(durationSec - (useTimeline ? 10.5 : 8), Math.max(6.0, introSec + holdSec)) : durationSec;
-      const act2Dur = useStoryActs ? (useTimeline ? 4.8 : 5.8) : 0;
+      const nameDur = useName ? 3.8 : 0;
+      const act2Dur = useStoryActs ? (useTimeline ? 4.6 : 5.6) : 0;
       const act3Dur = useTimeline ? 3.6 : 0;
+      const minProposalDur = useStoryActs ? 4.4 : 0;
+      const maxAct1 = useStoryActs
+        ? Math.max(4.4, durationSec - nameDur - act2Dur - act3Dur - minProposalDur)
+        : durationSec;
+      const act1Dur = useStoryActs
+        ? Math.min(maxAct1, Math.max(5.6, introSec + holdSec))
+        : durationSec;
       let recMorphPts = [];
+      let recNameCaptured = false;
       let recMorphCaptured = false;
+      const recName = useName ? new ThreeDCodeStageRenderer(recCanvas, {
+        mode: 'name',
+        heroName: settings.heroName,
+        nameSubtitle: settings.nameSubtitle,
+        ambientHearts: settings.ambientHearts,
+        cinemaBloom: settings.cinemaBloom,
+        skyLanterns: settings.skyLanterns !== false,
+        lanternTexts: settings.lanternTexts,
+        fixedWidth: dims.w,
+        fixedHeight: dims.h,
+        manualClock: true
+      }) : null;
       const recBouquet = useStoryActs ? new ThreeDCodeStageRenderer(recCanvas, {
         mode: 'bouquet',
         ambientHearts: settings.ambientHearts,
@@ -8657,6 +8948,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (viewerRenderer) viewerRenderer.paused = false;
           recPill.hidden = true;
           recRenderer.destroy();
+          if (recName) recName.destroy();
           if (recBouquet) recBouquet.destroy();
           if (recTimeline) recTimeline.destroy();
           if (recProposal) recProposal.destroy();
@@ -8742,21 +9034,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               const cursorOn = Math.floor(elapsed * 2.2) % 2 === 0;
               drawOverlayCard(rctx, cleanMsg.slice(0, chars) + (cursorOn ? '|' : ' '), 38);
             }
-          } else if (elapsed < act1Dur + act2Dur) {
-            if (!recMorphCaptured && settings.morphTransition !== false && typeof recRenderer.captureMorphParticles === 'function') {
+          } else if (recName && elapsed < act1Dur + nameDur) {
+            if (!recNameCaptured && settings.morphTransition !== false && typeof recRenderer.captureMorphParticles === 'function') {
+              recNameCaptured = true;
+              recName.morphParticles = recRenderer.captureMorphParticles(240);
+              recName._buildNameParticles();
+            }
+            recName.setAudioLevel(aLvl);
+            recName.manualStep(elapsed - act1Dur, dt);
+          } else if (elapsed < act1Dur + nameDur + act2Dur) {
+            if (!recMorphCaptured && settings.morphTransition !== false) {
               recMorphCaptured = true;
-              recMorphPts = recRenderer.captureMorphParticles(240);
+              recMorphPts = recName && typeof recName.captureNameMorphParticles === 'function'
+                ? recName.captureNameMorphParticles(240)
+                : (typeof recRenderer.captureMorphParticles === 'function' ? recRenderer.captureMorphParticles(240) : []);
               recBouquet.morphParticles = recMorphPts;
             }
             recBouquet.setAudioLevel(aLvl);
-            recBouquet.manualStep(elapsed - act1Dur, dt);
+            recBouquet.manualStep(elapsed - (act1Dur + nameDur), dt);
             if (settings.bouquetTitle) drawOverlayCard(rctx, settings.bouquetTitle, 38);
-          } else if (recTimeline && elapsed < act1Dur + act2Dur + act3Dur) {
+          } else if (recTimeline && elapsed < act1Dur + nameDur + act2Dur + act3Dur) {
             recTimeline.setAudioLevel(aLvl);
-            recTimeline.manualStep(elapsed - (act1Dur + act2Dur), dt);
+            recTimeline.manualStep(elapsed - (act1Dur + nameDur + act2Dur), dt);
           } else {
             recProposal.setAudioLevel(aLvl);
-            recProposal.manualStep(elapsed - (act1Dur + act2Dur + act3Dur), dt);
+            recProposal.manualStep(elapsed - (act1Dur + nameDur + act2Dur + act3Dur), dt);
             const pq = settings.proposalQuestion || 'Will you be mine forever?';
             drawOverlayCard(rctx, pq, 54);
           }
@@ -8993,7 +9295,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (pct >= 100) {
           stopHb();
           bHeartHold.textContent = 'My heart beats for you ♥';
-          const next = act === 1 ? 2 : (act === 2 && DATA.settings.timelineEnabled !== false) ? 3 : 4;
+          const next = nextStoryAct(act);
           setTimeout(() => transitionToAct(next), 320);
         }
       }, 40);
@@ -9054,11 +9356,29 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }, 240);
     }
 
+    const hasNameReveal = () => Boolean(DATA.settings.nameRevealEnabled !== false && String(DATA.settings.heroName || '').trim());
+    const nextStoryAct = (cur) => {
+      if (cur === 1) return hasNameReveal() ? 'name' : 2;
+      if (cur === 'name') return 2;
+      if (cur === 2) return DATA.settings.timelineEnabled !== false ? 3 : 4;
+      return 4;
+    };
+    const prevStoryAct = (cur) => {
+      if (cur === 4) return DATA.settings.timelineEnabled !== false ? 3 : 2;
+      if (cur === 3) return 2;
+      if (cur === 2) return hasNameReveal() ? 'name' : 1;
+      return 1;
+    };
+
     function mountAct(n, opts = {}) {
       stopStoryTimer();
       stopHb();
-      if (n === 2 && activeRenderer && DATA.settings.morphTransition !== false && typeof activeRenderer.captureMorphParticles === 'function') {
-        morphPts = activeRenderer.captureMorphParticles(280);
+      if (activeRenderer && DATA.settings.morphTransition !== false) {
+        if ((n === 'name' || (n === 2 && act === 1)) && typeof activeRenderer.captureMorphParticles === 'function') {
+          morphPts = activeRenderer.captureMorphParticles(280);
+        } else if (n === 2 && act === 'name' && typeof activeRenderer.captureNameMorphParticles === 'function') {
+          morphPts = activeRenderer.captureNameMorphParticles(260);
+        }
       }
       act = n;
       storyPaused = false;
@@ -9086,13 +9406,29 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           onRevealComplete: () => {
             startTw();
             if (DATA.settings.storyMode) {
-              bNextAct.textContent = 'Next: 3D Flowers Bouquet →';
+              bNextAct.textContent = hasNameReveal() ? 'Next: Your Name in Dots →' : 'Next: 3D Flowers Bouquet →';
               storyBar.hidden = false;
-              startStoryTimer(holdMs, 2);
+              startStoryTimer(holdMs, nextStoryAct(1));
             }
           }
         }));
         if (imgEl) activeRenderer.setImage(imgEl);
+      } else if (n === 'name') {
+        titleEl.textContent = DATA.settings.heroName || DATA.title;
+        subHint.textContent = 'Move or drag to ripple the stardust code dots';
+        activeRenderer = new ThreeDCodeStageRenderer(canvas, {
+          mode: 'name',
+          heroName: DATA.settings.heroName,
+          nameSubtitle: DATA.settings.nameSubtitle,
+          ambientHearts: DATA.settings.ambientHearts,
+          cinemaBloom: DATA.settings.cinemaBloom,
+          skyLanterns: DATA.settings.skyLanterns !== false,
+          lanternTexts: DATA.settings.lanternTexts,
+          morphFrom: morphPts
+        });
+        bNextAct.textContent = 'Next: 3D Flowers Bouquet →';
+        storyBar.hidden = false;
+        if (DATA.settings.storyMode) startStoryTimer(4800, 2);
       } else if (n === 2) {
         titleEl.textContent = DATA.settings.bouquetTitle || 'A 3D Bouquet of Code & Roses';
         subHint.textContent = 'Words morphing into blooming 3D Bouquet • Drag to spin';
@@ -9229,8 +9565,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       storyLastNow = performance.now();
       bPause.textContent = storyPaused ? 'Resume' : 'Pause';
     };
-    bNextAct.onclick = () => transitionToAct(act === 1 ? 2 : (act === 2 && DATA.settings.timelineEnabled !== false) ? 3 : 4);
-    bBackAct.onclick = () => transitionToAct(act === 4 ? (DATA.settings.timelineEnabled !== false ? 3 : 2) : (act === 3 ? 2 : 1));
+    bNextAct.onclick = () => transitionToAct(nextStoryAct(act));
+    bBackAct.onclick = () => transitionToAct(prevStoryAct(act));
     bReplayStory.onclick = () => transitionToAct(1);
     bYes.onclick = () => {
       if (activeRenderer && activeRenderer.triggerCelebration) activeRenderer.triggerCelebration();
@@ -9595,11 +9931,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         btn.textContent = 'Hold ♡';
       };
 
+      const hasViewerName = () => Boolean(settings.nameRevealEnabled !== false && String(settings.heroName || '').trim());
+      const vNextAct = (cur) => {
+        if (cur === 1) return hasViewerName() ? 'name' : 2;
+        if (cur === 'name') return 2;
+        if (cur === 2) return settings.timelineEnabled !== false ? 3 : 4;
+        return 4;
+      };
+      const vPrevAct = (cur) => {
+        if (cur === 4) return settings.timelineEnabled !== false ? 3 : 2;
+        if (cur === 3) return 2;
+        if (cur === 2) return hasViewerName() ? 'name' : 1;
+        return 1;
+      };
+      window.__vNextAct = vNextAct;
+      window.__vPrevAct = vPrevAct;
+
       window.__mountViewerAct = function mountViewerAct(actNum, opts = {}) {
         stopViewerStoryTimer();
         stopViewerHb();
-        if (actNum === 2 && viewerRenderer && settings.morphTransition !== false && typeof viewerRenderer.captureMorphParticles === 'function') {
-          viewerMorphPts = viewerRenderer.captureMorphParticles(300);
+        if (settings.morphTransition !== false) {
+          if ((actNum === 'name' || (actNum === 2 && viewerAct === 1)) && viewerRenderer && typeof viewerRenderer.captureMorphParticles === 'function') {
+            viewerMorphPts = viewerRenderer.captureMorphParticles(300);
+          } else if (actNum === 2 && viewerAct === 'name' && viewer3DRenderer && typeof viewer3DRenderer.captureNameMorphParticles === 'function') {
+            viewerMorphPts = viewer3DRenderer.captureNameMorphParticles(260);
+          }
         }
         viewerAct = actNum;
         viewerStoryPaused = false;
@@ -9631,14 +9987,33 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               viewerTypewriter.start(viewerFallbackMsg);
               if (settings.storyMode) {
                 $('viewerView').classList.add('has-story-next');
-                $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
+                $('viewerStoryNextBtn').textContent = hasViewerName() ? 'Next: Your Name in Dots →' : 'Next: 3D Flowers Bouquet →';
                 $('viewerStoryNextBtn').hidden = false;
                 $('viewerStoryControls').hidden = false;
-                startViewerStoryTimer(viewerHoldMs, 2);
+                startViewerStoryTimer(viewerHoldMs, vNextAct(1));
               }
             }
           }));
           viewerRenderer.setImage(img);
+        } else if (actNum === 'name') {
+          $('viewerTitleText').textContent = settings.heroName || p.title || 'Special Name';
+          $('viewerHintText').textContent = 'Move or drag to ripple the stardust code dots';
+          viewer3DRenderer = new ThreeDCodeStageRenderer(canvasEl, {
+            mode: 'name',
+            heroName: settings.heroName,
+            nameSubtitle: settings.nameSubtitle,
+            ambientHearts: settings.ambientHearts,
+            cinemaBloom: settings.cinemaBloom,
+            skyLanterns: settings.skyLanterns !== false,
+            lanternTexts: settings.lanternTexts,
+            morphFrom: viewerMorphPts
+          });
+          $('viewerStoryNextBtn').textContent = 'Next: 3D Flowers Bouquet →';
+          $('viewerStoryNextBtn').hidden = false;
+          $('viewerStoryControls').hidden = false;
+          if (settings.storyMode) {
+            startViewerStoryTimer(4800, 2);
+          }
         } else if (actNum === 2) {
           $('viewerTitleText').textContent = settings.bouquetTitle || 'A 3D Bouquet of Code & Roses for You';
           $('viewerHintText').textContent = 'Words morphing into blooming 3D Bouquet • Drag to spin';
@@ -9725,7 +10100,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (pct >= 100) {
             stopViewerHb();
             btn.textContent = 'My heart beats for you ♥';
-            const next = viewerAct === 1 ? 2 : (viewerAct === 2 && settings.timelineEnabled !== false) ? 3 : 4;
+            const next = window.__vNextAct ? window.__vNextAct(viewerAct) : 2;
             setTimeout(() => {
               if (typeof window.__transitionViewerAct === 'function') window.__transitionViewerAct(next);
             }, 340);
@@ -9824,16 +10199,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('viewerStoryNextBtn').addEventListener('click', () => {
-      if (typeof window.__transitionViewerAct === 'function') {
-        const useTl = viewerActiveSettings && viewerActiveSettings.timelineEnabled !== false;
-        window.__transitionViewerAct(viewerAct === 1 ? 2 : (viewerAct === 2 && useTl) ? 3 : 4);
+      if (typeof window.__transitionViewerAct === 'function' && typeof window.__vNextAct === 'function') {
+        window.__transitionViewerAct(window.__vNextAct(viewerAct));
       }
     });
 
     $('vPrevActBtn').addEventListener('click', () => {
-      if (typeof window.__transitionViewerAct === 'function') {
-        const useTl = viewerActiveSettings && viewerActiveSettings.timelineEnabled !== false;
-        window.__transitionViewerAct(viewerAct === 4 ? (useTl ? 3 : 2) : (viewerAct === 3 ? 2 : 1));
+      if (typeof window.__transitionViewerAct === 'function' && typeof window.__vPrevAct === 'function') {
+        window.__transitionViewerAct(window.__vPrevAct(viewerAct));
       }
     });
 
@@ -9984,13 +10357,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     $('vVideoBtn').addEventListener('click', () => {
       if (!viewerCurrentImage || !viewerActiveSettings || !viewerCurrentPortrait) return;
+      const hasName = viewerActiveSettings.nameRevealEnabled !== false && Boolean(String(viewerActiveSettings.heroName || '').trim());
+      const useTl = viewerActiveSettings.timelineEnabled !== false;
+      const dur = viewerActiveSettings.storyMode
+        ? (hasName && useTl ? 28 : ((hasName || useTl) ? 24 : 18))
+        : 9;
       exportPortraitVideo({
         imageEl: viewerCurrentImage,
         settings: viewerActiveSettings,
         message: viewerCurrentPortrait.message || '',
         title: viewerCurrentPortrait.title || 'ascii-portrait',
         aspect: '9:16',
-        durationSec: viewerActiveSettings.storyMode ? (viewerActiveSettings.timelineEnabled !== false ? 24 : 18) : 9
+        durationSec: dur
       });
     });
 
@@ -10084,9 +10462,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             clearTimeout(studioStoryTimer);
             if (studioAutoStoryPlaying && studioState.settings.storyMode && studioPreviewAct === 1) {
               const holdMs = Math.max(2000, Math.min(12000, (Number(studioState.settings.storyHoldSec) || 4.8) * 1000));
+              const nextAct = (studioState.settings.nameRevealEnabled !== false && String(studioState.settings.heroName || '').trim()) ? 'name' : 2;
               studioStoryTimer = setTimeout(() => {
                 if (studioAutoStoryPlaying && studioPreviewAct === 1 && studioState.settings.storyMode) {
-                  switchStudioPreviewAct(2, { autoChain: true });
+                  switchStudioPreviewAct(nextAct, { autoChain: true });
                 }
               }, holdMs);
             }
@@ -10117,11 +10496,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     function switchStudioPreviewAct(actNum, { autoChain = false } = {}) {
       clearTimeout(studioStoryTimer);
       studioAutoStoryPlaying = Boolean(autoChain);
-      if (actNum === 2 && studioRenderer && studioState.settings.morphTransition !== false && typeof studioRenderer.captureMorphParticles === 'function') {
-        studioMorphPts = studioRenderer.captureMorphParticles(280);
+      if (studioState.settings.morphTransition !== false) {
+        if ((actNum === 'name' || (actNum === 2 && studioPreviewAct === 1)) && studioRenderer && typeof studioRenderer.captureMorphParticles === 'function') {
+          studioMorphPts = studioRenderer.captureMorphParticles(280);
+        } else if (actNum === 2 && studioPreviewAct === 'name' && studio3DRenderer && typeof studio3DRenderer.captureNameMorphParticles === 'function') {
+          studioMorphPts = studio3DRenderer.captureNameMorphParticles(260);
+        }
       }
       studioPreviewAct = actNum;
       $('stAct1Btn').classList.toggle('is-active', actNum === 1);
+      $('stActNameBtn').classList.toggle('is-active', actNum === 'name');
       $('stAct2Btn').classList.toggle('is-active', actNum === 2);
       $('stAct3Btn').classList.toggle('is-active', actNum === 3);
       $('stAct4Btn').classList.toggle('is-active', actNum === 4);
@@ -10144,14 +10528,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
           studioTypewriter.clear();
           $('studioEmptyOverlay').hidden = true;
-          const modeName = actNum === 2 ? 'bouquet' : actNum === 3 ? 'timeline' : 'proposal';
-          $('studioModeBadge').textContent = actNum === 2
-            ? 'Act 2: Morph, Lanterns & Bouquet'
-            : actNum === 3
-              ? 'Act 3: 3-Card Story Timeline'
-              : 'Act 4: 3D Ring Box & Proposal';
+          const modeName = actNum === 'name' ? 'name' : actNum === 2 ? 'bouquet' : actNum === 3 ? 'timeline' : 'proposal';
+          $('studioModeBadge').textContent = actNum === 'name'
+            ? 'Dot & Code Name Reveal'
+            : actNum === 2
+              ? 'Act 2: Morph, Lanterns & Bouquet'
+              : actNum === 3
+                ? 'Act 3: 3-Card Story Timeline'
+                : 'Act 4: 3D Ring Box & Proposal';
           studio3DRenderer = new ThreeDCodeStageRenderer(sCan, {
             mode: modeName,
+            heroName: studioState.settings.heroName,
+            nameSubtitle: studioState.settings.nameSubtitle,
             ambientHearts: studioState.settings.ambientHearts,
             cinemaBloom: studioState.settings.cinemaBloom,
             skyLanterns: studioState.settings.skyLanterns !== false,
@@ -10159,8 +10547,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             timelineCards: studioState.settings.timelineCards,
             timelinePhotos: studioState.settings.timelinePhotos,
             ringBoxReveal: studioState.settings.ringBoxReveal !== false,
-            morphFrom: actNum === 2 ? studioMorphPts : []
+            morphFrom: (actNum === 2 || actNum === 'name') ? studioMorphPts : []
           });
+          if (actNum === 'name' && studioAutoStoryPlaying && studioState.settings.storyMode) {
+            studioStoryTimer = setTimeout(() => {
+              if (studioAutoStoryPlaying && studioPreviewAct === 'name' && studioState.settings.storyMode) {
+                switchStudioPreviewAct(2, { autoChain: true });
+              }
+            }, 4800);
+          }
           if (actNum === 2 && studioAutoStoryPlaying && studioState.settings.storyMode) {
             const nextAct = studioState.settings.timelineEnabled !== false ? 3 : 4;
             studioStoryTimer = setTimeout(() => {
@@ -10242,6 +10637,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stProposalYesInput').value = s.proposalYesText || 'Yes, Forever ♥';
       $('stProposalNoInput').value = s.proposalNoText || 'Not Yet';
       $('stProposalCelebrateInput').value = s.proposalCelebrateText || 'You just made my whole universe bloom. I Love You Forever!';
+      $('stNameRevealChk').checked = Boolean(s.nameRevealEnabled ?? true);
+      $('stNameFieldsWrap').hidden = !(s.nameRevealEnabled ?? true);
+      $('stHeroNameInput').value = s.heroName || '';
+      $('stNameSubtitleInput').value = s.nameSubtitle || 'Written in dots & code for you ♥';
       $('stMorphChk').checked = Boolean(s.morphTransition ?? true);
       $('stConstellationChk').checked = Boolean(s.constellation ?? true);
       $('stConstellationInput').value = s.constellationInitials || '';
@@ -10901,9 +11300,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('stAct1Btn').addEventListener('click', () => switchStudioPreviewAct(1));
+    $('stActNameBtn').addEventListener('click', () => switchStudioPreviewAct('name'));
     $('stAct2Btn').addEventListener('click', () => switchStudioPreviewAct(2));
     $('stAct3Btn').addEventListener('click', () => switchStudioPreviewAct(3));
     $('stAct4Btn').addEventListener('click', () => switchStudioPreviewAct(4));
+
+    let _nameRebuildTimer = 0;
+    $('stNameRevealChk').addEventListener('change', (e) => {
+      studioState.settings.nameRevealEnabled = e.target.checked;
+      $('stNameFieldsWrap').hidden = !e.target.checked;
+    });
+    $('stHeroNameInput').addEventListener('input', (e) => {
+      studioState.settings.heroName = e.target.value;
+      clearTimeout(_nameRebuildTimer);
+      _nameRebuildTimer = setTimeout(() => {
+        if (studioPreviewAct === 'name' && studio3DRenderer && studio3DRenderer.setHeroName) {
+          studio3DRenderer.setHeroName(studioState.settings.heroName, studioState.settings.nameSubtitle);
+        }
+      }, 220);
+    });
+    $('stNameSubtitleInput').addEventListener('input', (e) => {
+      studioState.settings.nameSubtitle = e.target.value;
+      if (studioPreviewAct === 'name' && studio3DRenderer) {
+        studio3DRenderer.nameSubtitle = String(e.target.value || '').trim();
+      }
+    });
 
     $('stMorphChk').addEventListener('change', (e) => { studioState.settings.morphTransition = e.target.checked; });
     $('stConstellationChk').addEventListener('change', (e) => updateStudioSetting({ constellation: e.target.checked }, { rebuild: false }));
