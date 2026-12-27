@@ -484,6 +484,15 @@
       bottom: 88px;
     }
 
+    #viewerView.is-state-overlay #viewerTopMeta,
+    #viewerView.is-state-overlay #viewerGearBtn,
+    #viewerView.is-state-overlay #viewerToolbar,
+    #viewerView.is-state-overlay #viewerStoryControls,
+    #viewerView.is-state-overlay #tapSoundBtn {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     .tw-cursor {
       display: inline-block;
       width: 7px;
@@ -1528,7 +1537,7 @@
           <span>Dedicated Supabase Connected</span>
         </span>
         <h1 id="authHeading">Admin Studio Sign In</h1>
-        <p>Sign in with your Supabase Admin email and password to create, manage, and share private unlisted ASCII portraits.</p>
+        <p id="authSubtitle">Sign in with your Supabase Admin email and password to create, manage, and share private unlisted ASCII portraits.</p>
         <form id="adminAuthForm" style="display:flex;flex-direction:column;gap:11px;">
           <div class="field">
             <label class="field-label" for="authEmailInput">Email</label>
@@ -1593,7 +1602,8 @@
                 <option value="6">6s</option>
                 <option value="9" selected>9s</option>
                 <option value="12">12s</option>
-                <option value="18">18s (Full 3-Act)</option>
+                <option value="18">18s (Fast 4-Act)</option>
+                <option value="24">24s (Full 4-Act)</option>
               </select>
               <button type="button" id="stExportVideoBtn">Export Video</button>
               <button type="button" class="btn-primary" id="stSaveShareBtn">Save &amp; Share Link</button>
@@ -1945,16 +1955,16 @@
             </label>
           </div>
 
-          <!-- 6. 3-Act Romantic Story (I Love You Zoom-Out -> 3D Code Bouquet -> Proposal) -->
+          <!-- 6. 4-Act Cinematic Proposal Story -->
           <div class="ctrl-card glass-panel">
             <div class="ctrl-card-head">
-              <span class="ctrl-card-title">6. 3-Act Story &amp; Proposal</span>
+              <span class="ctrl-card-title">6. 4-Act Story &amp; Proposal</span>
               <button type="button" class="quick-chip-btn" id="stApplyRomanticBtn">1-Click Preset</button>
             </div>
 
             <label class="check-row">
               <input type="checkbox" id="stStoryModeChk" checked />
-              <span>Enable 3-Act Story (Portrait &rarr; 3D Bouquet &rarr; Proposal)</span>
+              <span>Enable 4-Act Story (Portrait &rarr; Bouquet &rarr; Story &rarr; Ring Box)</span>
             </label>
 
             <div id="stStoryFieldsWrap" style="display:flex;flex-direction:column;gap:10px;">
@@ -2398,17 +2408,21 @@ $$;
 revoke all on function public.get_portrait_by_link(text, text) from public;
 grant execute on function public.get_portrait_by_link(text, text) to anon, authenticated;`;
 
-    // Load exact full schema.sql asynchronously when served over HTTP(S)
-    fetch('supabase/schema.sql', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.text() : ''))
-      .then((txt) => {
-        if (txt && txt.includes('get_portrait_by_link')) {
-          SCHEMA_SQL_CACHE = txt;
-          const pre = document.getElementById('hostSchemaPre');
-          if (pre) pre.textContent = SCHEMA_SQL_CACHE;
-        }
-      })
-      .catch(() => {});
+    let _schemaSqlFetched = false;
+    function ensureSchemaSqlLoaded() {
+      if (_schemaSqlFetched) return;
+      _schemaSqlFetched = true;
+      fetch('supabase/schema.sql', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.text() : ''))
+        .then((txt) => {
+          if (txt && txt.includes('get_portrait_by_link')) {
+            SCHEMA_SQL_CACHE = txt;
+            const pre = document.getElementById('hostSchemaPre');
+            if (pre) pre.textContent = SCHEMA_SQL_CACHE;
+          }
+        })
+        .catch(() => {});
+    }
 
     // =========================================================================
     // 2. DOM, SECURITY, TOKEN & CRYPTO HELPERS (WEBCRYPTO + PURE-JS SHA-256)
@@ -5162,8 +5176,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           // Compute patch rectangle covering the full eye area for aligned word-lid rendering
           const px = Math.floor(ex - rx * 1.15);
           const py = Math.floor(ey - ry * 1.28);
-          const pw = Math.max(12, Math.min(280, Math.ceil(rx * 2.3)));
-          const ph = Math.max(10, Math.min(180, Math.ceil(ry * 2.55)));
+          const pw = Math.max(12, Math.min(720, Math.ceil(rx * 2.3)));
+          const ph = Math.max(10, Math.min(520, Math.ceil(ry * 2.55)));
           const srcX = ((px - drawX) / drawW) * this.texW;
           const srcY = ((py - drawY) / drawH) * this.texH;
           const srcW = (pw / drawW) * this.texW;
@@ -6073,10 +6087,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.fill();
         }
 
-        // Delicate white/gold constellation outline heart tucked gracefully on the top-right sky flank
-        const cx = W > 560 ? W * 0.84 : W * 0.82;
-        const cy = Math.max(92, H * 0.19);
-        const sc = this._clamp(Math.min(W, H) * 0.055, 22, 46);
+        // Delicate white/gold constellation outline heart tucked cleanly away from gear button & face
+        const cx = W > 680 ? W * 0.87 : W - 52;
+        const cy = Math.max(112, H * 0.17);
+        const sc = this._clamp(Math.min(W, H) * 0.048, 20, 42);
         const nodes = [];
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2;
@@ -6131,21 +6145,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (fade <= 0.01) return;
 
         const text = raw[idx];
-        const y = Math.max(78, H * 0.105);
+        const y = Math.max(88, H * 0.115);
         ctx.save();
-        ctx.font = `italic 500 ${Math.round(this._clamp(W * 0.028, 14, 21))}px Georgia, 'Noto Sans Bengali', 'Hind Siliguri', serif`;
+        ctx.font = `italic 500 ${Math.round(this._clamp(W * 0.028, 13.5, 19))}px Georgia, 'Noto Sans Bengali', 'Hind Siliguri', serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.globalAlpha = fade * (0.88 + this.audioLevel * 0.12);
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-        ctx.shadowBlur = 14;
-        const tw = ctx.measureText(text).width;
+        ctx.globalAlpha = fade * (0.94 + this.audioLevel * 0.06);
+        const tw = Math.min(W - 44, ctx.measureText(text).width);
+        const pw = tw + 26;
+        const ph = 30;
+        this._roundRectPath(ctx, (W - pw) * 0.5, y - ph * 0.5, pw, ph, 15);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 224, 175, 0.22)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
         const g = ctx.createLinearGradient(W * 0.5 - tw * 0.5, y, W * 0.5 + tw * 0.5, y);
         g.addColorStop(0, '#ffe6ef');
         g.addColorStop(0.5, '#ffe7a8');
         g.addColorStop(1, '#ffffff');
         ctx.fillStyle = g;
-        ctx.fillText(text, W * 0.5, y);
+        ctx.fillText(text, W * 0.5, y + 0.5, W - 52);
         ctx.restore();
       }
 
@@ -6264,7 +6284,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.prevNow = this.startTime;
         this.yaw = 0;
         this.pitch = 0.14;
-        this.drag = { active: false, x: 0, y: 0, vx: 0 };
+        this.cardOffset = 0;
+        this._postLabels = [];
+        this.drag = { active: false, x: 0, y: 0, startX: 0, startY: 0, vx: 0 };
         this.tilt = { x: 0, y: 0, active: false };
         this.audioLevel = 0;
         this.celebrating = false;
@@ -6861,14 +6883,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.lineWidth = 0.8;
           ctx.stroke();
 
-          // Tiny glowing wish text beside alternate lanterns
+          // Queue crisp Bengali/English wish text AFTER bloom pass so it never blurs or washes out!
           if (i % 2 === 0 && this.lanternTexts.length) {
             const label = this.lanternTexts[ln.textIdx % this.lanternTexts.length];
-            ctx.font = `500 ${Math.max(10, Math.round(s * 0.42))}px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillStyle = `rgba(255, 236, 198, ${(a * 0.82).toFixed(3)})`;
-            ctx.fillText(label, 0, s * 0.68);
+            this._postLabels.push({
+              x: px,
+              y: py + s * 0.68,
+              text: label,
+              font: `500 ${Math.max(10.5, Math.round(s * 0.42))}px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`,
+              color: `rgba(255, 240, 206, ${Math.min(1, a * 0.9).toFixed(3)})`,
+              baseline: 'top'
+            });
           }
           ctx.restore();
         }
@@ -6894,23 +6919,24 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const cards = this.timelineCards;
         const count = Math.max(1, cards.length);
         const slot = 2.4;
-        const activeIdx = Math.min(count - 1, Math.floor(t / slot));
+        const activeIdx = (Math.floor(t / slot) + this.cardOffset) % count;
         const cx = W * 0.5;
-        const cy = H * 0.46;
-        const cw = Math.max(210, Math.min(300, W * 0.68));
-        const ch = Math.round(cw * 1.18);
+        const cy = H * 0.45;
+        const maxCh = Math.max(200, Math.min(340, Math.round(H * 0.50)));
+        const cw = Math.max(195, Math.min(Math.round(maxCh / 1.15), Math.min(285, Math.round(W * 0.66))));
+        const ch = Math.round(cw * 1.15);
 
-        // Draw cards from back to front with gentle 3D tilt fan!
+        // Draw cards from back to front with gentle 3D tilt fan (zero shadowBlur for silky 60fps!)
         for (let i = 0; i < count; i++) {
           const dist = i - activeIdx;
           const isCur = i === activeIdx;
           const appear = Math.min(1, Math.max(0, (t - i * 0.25) / 0.65));
           if (appear <= 0) continue;
-          const driftX = dist * (cw * 0.58) + Math.sin(t * 0.9 + i) * 5;
-          const driftY = Math.abs(dist) * 28 + Math.cos(t * 1.1 + i) * 4;
-          const rot = dist * 0.14 + Math.sin(t * 0.7 + i) * 0.025;
-          const sc = (isCur ? 1.0 : 0.82) * (0.85 + 0.15 * appear);
-          const alpha = (isCur ? 1 : 0.42) * appear;
+          const driftX = dist * (cw * 0.60) + Math.sin(t * 0.9 + i) * 4;
+          const driftY = Math.abs(dist) * 24 + Math.cos(t * 1.1 + i) * 4;
+          const rot = dist * 0.13 + Math.sin(t * 0.7 + i) * 0.02;
+          const sc = (isCur ? 1.0 : 0.80) * (0.86 + 0.14 * appear);
+          const alpha = (isCur ? 1 : 0.38) * appear;
 
           ctx.save();
           ctx.translate(cx + driftX, cy + driftY);
@@ -6918,29 +6944,34 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.scale(sc, sc);
           ctx.globalAlpha = alpha;
 
-          // Dark-luxury obsidian Polaroid frame with gold foil border
-          ctx.shadowColor = isCur ? 'rgba(255, 165, 195, 0.28)' : 'rgba(0,0,0,0.8)';
-          ctx.shadowBlur = isCur ? 32 : 14;
+          // Fast radial soft halo behind the active card instead of heavy shadowBlur
+          if (isCur) {
+            const hg = ctx.createRadialGradient(0, 0, cw * 0.22, 0, 0, cw * 0.82);
+            hg.addColorStop(0, 'rgba(255, 165, 195, 0.22)');
+            hg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = hg;
+            ctx.fillRect(-cw * 0.85, -ch * 0.75, cw * 1.7, ch * 1.5);
+          }
+
           this._drawRoundedRect(ctx, -cw * 0.5, -ch * 0.5, cw, ch, 16);
           ctx.fillStyle = '#0e0c12';
           ctx.fill();
           ctx.lineWidth = isCur ? 1.6 : 1;
-          ctx.strokeStyle = isCur ? 'rgba(255, 224, 165, 0.72)' : 'rgba(255,255,255,0.22)';
+          ctx.strokeStyle = isCur ? 'rgba(255, 224, 165, 0.78)' : 'rgba(255,255,255,0.22)';
           ctx.stroke();
-          ctx.shadowBlur = 0;
 
           // Inner art window
-          const pad = 16;
+          const pad = Math.max(12, Math.round(cw * 0.06));
           const iw = cw - pad * 2;
-          const ih = ch * 0.62;
+          const ih = ch * 0.56;
           const iy = -ch * 0.5 + pad;
           this._drawRoundedRect(ctx, -iw * 0.5, iy, iw, ih, 10);
           const wg = ctx.createRadialGradient(0, iy + ih * 0.45, 8, 0, iy + ih * 0.5, iw * 0.7);
           if (i % 3 === 0) {
-            wg.addColorStop(0, 'rgba(255, 215, 130, 0.22)');
+            wg.addColorStop(0, 'rgba(255, 215, 130, 0.24)');
             wg.addColorStop(1, '#06050a');
           } else if (i % 3 === 1) {
-            wg.addColorStop(0, 'rgba(255, 105, 155, 0.25)');
+            wg.addColorStop(0, 'rgba(255, 105, 155, 0.26)');
             wg.addColorStop(1, '#08040a');
           } else {
             wg.addColorStop(0, 'rgba(180, 145, 255, 0.26)');
@@ -6953,58 +6984,57 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
           // Bespoke vector memory emblem inside each card
           const my = iy + ih * 0.5;
+          const es = Math.min(1, cw / 250);
           if (i % 3 === 0) {
-            // Crescent moon + twinkling stars
             ctx.fillStyle = '#ffe9b0';
             ctx.beginPath();
-            ctx.arc(-10, my, 32, 0, Math.PI * 2);
+            ctx.arc(-8 * es, my, 28 * es, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#09070d';
             ctx.beginPath();
-            ctx.arc(2, my - 6, 26, 0, Math.PI * 2);
+            ctx.arc(3 * es, my - 5 * es, 23 * es, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#ffffff';
-            ctx.font = '14px Georgia, serif';
+            ctx.font = `${Math.round(13 * es)}px Georgia, serif`;
             ctx.textAlign = 'center';
-            ctx.fillText('✦', 28, my - 24);
-            ctx.fillText('·', 40, my + 10);
+            ctx.fillText('✦', 26 * es, my - 22 * es);
+            ctx.fillText('·', 36 * es, my + 8 * es);
           } else if (i % 3 === 1) {
-            // Twin interlocking white outline hearts
-            strokeWhiteHeart(ctx, -18, my, 34 * (1 + audioBoost * 0.08), 0.9, -0.14, 1.8);
-            strokeWhiteHeart(ctx, 18, my + 4, 28 * (1 + audioBoost * 0.08), 0.78, 0.16, 1.5);
+            strokeWhiteHeart(ctx, -16 * es, my, 30 * es * (1 + audioBoost * 0.08), 0.9, -0.14, 1.7);
+            strokeWhiteHeart(ctx, 16 * es, my + 4 * es, 25 * es * (1 + audioBoost * 0.08), 0.78, 0.16, 1.4);
           } else {
-            // Glowing infinite diamond star
             ctx.strokeStyle = '#ffd97d';
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(0, my - 30);
-            ctx.lineTo(24, my);
-            ctx.lineTo(0, my + 30);
-            ctx.lineTo(-24, my);
+            ctx.moveTo(0, my - 28 * es);
+            ctx.lineTo(22 * es, my);
+            ctx.lineTo(0, my + 28 * es);
+            ctx.lineTo(-22 * es, my);
             ctx.closePath();
             ctx.stroke();
-            strokeWhiteHeart(ctx, 0, my, 16, 0.95, 0, 1.4);
+            strokeWhiteHeart(ctx, 0, my, 15 * es, 0.95, 0, 1.3);
           }
 
-          // Chapter pill & Bengali/English caption
-          ctx.fillStyle = 'rgba(255, 224, 165, 0.85)';
-          ctx.font = `600 11px 'Courier New', Consolas, monospace`;
+          // Crisp chapter & caption text
+          ctx.fillStyle = 'rgba(255, 224, 165, 0.9)';
+          ctx.font = `600 10.5px 'Courier New', Consolas, monospace`;
           ctx.textAlign = 'center';
-          ctx.fillText(`CHAPTER 0${i + 1} / 0${count}`, 0, iy + ih + 24);
+          ctx.fillText(`CHAPTER 0${i + 1} / 0${count}`, 0, iy + ih + 22);
 
           const rawText = cards[i] || '';
+          const fontPx = rawText.length > 36 ? 12.5 : 13.5;
           ctx.fillStyle = '#f8f2f5';
-          ctx.font = `500 14px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`;
+          ctx.font = `500 ${fontPx}px 'Noto Sans Bengali', 'Hind Siliguri', sans-serif`;
           const words = rawText.split(' ');
           const lines = [];
           let cur = '';
           for (const w of words) {
             const test = cur ? cur + ' ' + w : w;
-            if (ctx.measureText(test).width > cw - 36 && cur) { lines.push(cur); cur = w; }
+            if (ctx.measureText(test).width > cw - 28 && cur) { lines.push(cur); cur = w; }
             else cur = test;
           }
           if (cur) lines.push(cur);
-          lines.slice(0, 2).forEach((ln, li) => ctx.fillText(ln, 0, iy + ih + 48 + li * 20));
+          lines.slice(0, 3).forEach((ln, li) => ctx.fillText(ln, 0, iy + ih + 44 + li * (fontPx + 5.5)));
           ctx.restore();
         }
       }
@@ -7014,29 +7044,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         ctx.save();
         ctx.globalAlpha = appear;
 
-        // #8 3D Velvet Hinged Ring Box Opening + Volumetric Golden God Rays!
+        // #8 3D Velvet Hinged Ring Box Opening + Volumetric Golden God Rays! (snappy for video & live!)
         const useBox = Boolean(this.ringBoxReveal);
-        const lidOpenP = useBox ? Math.max(0, Math.min(1, (t - 0.35) / 1.85)) : 1;
+        const lidOpenP = useBox ? Math.max(0, Math.min(1, (t - 0.18) / 1.25)) : 1;
         const lidEase = 1 - Math.pow(1 - lidOpenP, 3);
-        const ringLift = useBox ? Math.max(0, Math.min(1, (t - 0.85) / 1.55)) : 1;
+        const ringLift = useBox ? Math.max(0, Math.min(1, (t - 0.45) / 1.2)) : 1;
         const liftEase = 1 - Math.pow(1 - ringLift, 3);
 
+        const boxTopY = cy + 68 * scaleBase;
         // Volumetric golden god rays fanning upward as velvet box opens
         if (useBox && lidEase > 0.12) {
           ctx.save();
-          const rayA = (lidEase - 0.12) * 0.24 * (1 + audioBoost * 0.2);
+          const rayA = (lidEase - 0.12) * 0.20 * (1 + audioBoost * 0.16);
+          const rayTopY = Math.max(12, cy - 155 * scaleBase);
           for (let r = -2; r <= 2; r++) {
-            const rx = cx + r * 26 * scaleBase;
-            const rg = ctx.createLinearGradient(cx, cy + 56 * scaleBase, rx, cy - 170 * scaleBase);
-            rg.addColorStop(0, `rgba(255, 224, 145, ${(rayA * 0.95).toFixed(3)})`);
-            rg.addColorStop(0.55, `rgba(255, 165, 198, ${(rayA * 0.42).toFixed(3)})`);
+            const rx = cx + r * 24 * scaleBase;
+            const rg = ctx.createLinearGradient(cx, boxTopY + 8 * scaleBase, rx, rayTopY);
+            rg.addColorStop(0, `rgba(255, 224, 145, ${(rayA * 0.9).toFixed(3)})`);
+            rg.addColorStop(0.55, `rgba(255, 165, 198, ${(rayA * 0.36).toFixed(3)})`);
             rg.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = rg;
             ctx.beginPath();
-            ctx.moveTo(cx - 18 * scaleBase, cy + 52 * scaleBase);
-            ctx.lineTo(rx - 32 * scaleBase, cy - 175 * scaleBase);
-            ctx.lineTo(rx + 32 * scaleBase, cy - 175 * scaleBase);
-            ctx.lineTo(cx + 18 * scaleBase, cy + 52 * scaleBase);
+            ctx.moveTo(cx - 16 * scaleBase, boxTopY + 4 * scaleBase);
+            ctx.lineTo(rx - 28 * scaleBase, rayTopY);
+            ctx.lineTo(rx + 28 * scaleBase, rayTopY);
+            ctx.lineTo(cx + 16 * scaleBase, boxTopY + 4 * scaleBase);
             ctx.closePath();
             ctx.fill();
           }
@@ -7044,53 +7076,52 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
 
         if (useBox) {
-          const bw = 128 * scaleBase;
-          const bh = 48 * scaleBase;
+          const bw = 122 * scaleBase;
+          const bh = 42 * scaleBase;
           const bx = cx - bw * 0.5;
-          const by = cy + 48 * scaleBase;
-          // Back lid opening upward (3D hinge foreshortening)
-          const lidH = Math.max(8 * scaleBase, bh * 0.95 * (0.25 + 0.75 * lidEase));
+          const by = boxTopY;
+          // Back lid opening upward behind the levitating ring
+          const lidH = Math.max(7 * scaleBase, bh * 0.9 * (0.24 + 0.76 * lidEase));
           ctx.save();
           const lidGrad = ctx.createLinearGradient(cx, by - lidH, cx, by);
           lidGrad.addColorStop(0, '#3a0c1d');
           lidGrad.addColorStop(1, '#1a0610');
-          this._drawRoundedRect(ctx, bx + 4 * scaleBase, by - lidH * 0.96, bw - 8 * scaleBase, lidH, 10 * scaleBase);
+          this._drawRoundedRect(ctx, bx + 4 * scaleBase, by - lidH * 0.96, bw - 8 * scaleBase, lidH, 9 * scaleBase);
           ctx.fillStyle = lidGrad;
           ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 218, 138, 0.78)';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = 'rgba(255, 218, 138, 0.76)';
+          ctx.lineWidth = 1.3;
           ctx.stroke();
 
-          // Soft ivory velvet cushion interior inside lid when opened
           if (lidEase > 0.25) {
             ctx.globalAlpha = appear * lidEase * 0.85;
-            this._drawRoundedRect(ctx, bx + 14 * scaleBase, by - lidH * 0.82, bw - 28 * scaleBase, lidH * 0.72, 6 * scaleBase);
+            this._drawRoundedRect(ctx, bx + 13 * scaleBase, by - lidH * 0.82, bw - 26 * scaleBase, lidH * 0.72, 6 * scaleBase);
             ctx.fillStyle = '#280715';
             ctx.fill();
           }
           ctx.restore();
 
-          // Ring box lower base + velvet slot
+          // Ring box lower base + gold lip trim
           const baseGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
           baseGrad.addColorStop(0, '#2e0817');
           baseGrad.addColorStop(1, '#0d0308');
-          this._drawRoundedRect(ctx, bx, by, bw, bh, 11 * scaleBase);
+          this._drawRoundedRect(ctx, bx, by, bw, bh, 10 * scaleBase);
           ctx.fillStyle = baseGrad;
           ctx.fill();
           ctx.strokeStyle = 'rgba(255, 214, 128, 0.82)';
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
 
           // Gold clasp button on front lip
           ctx.fillStyle = '#ffd97d';
           ctx.beginPath();
-          ctx.arc(cx, by + bh * 0.28, 3.6 * scaleBase, 0, Math.PI * 2);
+          ctx.arc(cx, by + bh * 0.30, 3.2 * scaleBase, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Levitating aura behind the ring
-        const liftY = useBox ? (1 - liftEase) * 68 * scaleBase : 0;
-        const ringAlpha = useBox ? Math.max(0.15, liftEase) : 1;
+        // Levitating diamond ring lifted cleanly ABOVE the open velvet box!
+        const liftY = useBox ? ((1 - liftEase) * 86 - 24) * scaleBase : 0;
+        const ringAlpha = useBox ? Math.max(0.18, liftEase) : 1;
         ctx.save();
         ctx.globalAlpha = appear * ringAlpha;
         ctx.translate(0, liftY);
@@ -7210,6 +7241,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (e.button !== undefined && e.button !== 0) return;
           this.drag.active = true;
           this.drag.x = e.clientX;
+          this.drag.startX = e.clientX;
+          this.drag.startY = e.clientY;
         };
         this._onMove = (e) => {
           if (!this.drag.active) return;
@@ -7218,7 +7251,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           this.drag.vx = dx * 0.014;
           this.yaw += this.drag.vx;
         };
-        this._onUp = () => {
+        this._onUp = (e) => {
+          if (this.drag.active && this.mode === 'timeline' && e && Math.hypot((e.clientX || 0) - this.drag.startX, (e.clientY || 0) - this.drag.startY) < 12) {
+            this.cardOffset = (this.cardOffset + 1) % Math.max(1, this.timelineCards.length);
+          }
           this.drag.active = false;
         };
         this._onOrient = (e) => {
@@ -7283,10 +7319,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const cosY = Math.cos(this.yaw), sinY = Math.sin(this.yaw);
         const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
 
-        const scaleBase = Math.min(W, H) / 360;
+        this._postLabels = [];
+        const scaleBase = Math.min(1.52, Math.min(W, H) / 390);
         const fov = 440;
         const cx = W * 0.5 + (this.tilt.active ? this.tilt.x * 16 : 0);
-        const cy = H * (this.mode === 'proposal' ? 0.40 : 0.49) + Math.sin(t * 1.0) * 4;
+        const cy = H * (this.mode === 'proposal' ? 0.355 : 0.455) + Math.sin(t * 1.0) * 4;
         const audioBoost = this.audioLevel || 0;
 
         const proj = (px, py, pz) => {
@@ -7368,11 +7405,27 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.imageSmoothingEnabled = true;
-          ctx.globalAlpha = 0.30 + audioBoost * 0.16;
+          const bloomBase = this.mode === 'timeline' ? 0.09 : (this.mode === 'bouquet' && t < 2.2 ? 0.16 : 0.22);
+          ctx.globalAlpha = bloomBase + audioBoost * 0.1;
           ctx.drawImage(this.bloomSmall, 0, 0, sw, sh, 0, 0, W, H);
-          ctx.globalAlpha = 0.14 + audioBoost * 0.08;
+          ctx.globalAlpha = bloomBase * 0.48 + audioBoost * 0.05;
           ctx.drawImage(this.bloomCanvas, 0, 0, bw, bh, 0, 0, W, H);
           ctx.restore();
+        }
+
+        // Crisp post-bloom text labels (sky lantern wishes never blur or wash out!)
+        if (this._postLabels && this._postLabels.length) {
+          ctx.save();
+          ctx.textAlign = 'center';
+          for (let i = 0; i < this._postLabels.length; i++) {
+            const lb = this._postLabels[i];
+            ctx.font = lb.font;
+            ctx.textBaseline = lb.baseline || 'top';
+            ctx.fillStyle = lb.color;
+            ctx.fillText(lb.text, lb.x, lb.y);
+          }
+          ctx.restore();
+          this._postLabels.length = 0;
         }
 
         // Gently Falling Rose Petals in Act 2 Bouquet stage
@@ -8440,12 +8493,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let activeRenderer = null;
     let imgEl = null;
     let morphPts = [];
-    let hbTimer = 0, hbStart = 0;
-    const stopHb = () => { clearInterval(hbTimer); hbTimer = 0; bHeartHold.style.setProperty('--hb-pct', '0%'); bHeartHold.textContent = 'Hold ♡'; };
+    let hbTimer = 0, hbStart = 0, hbHolding = false;
+    const stopHb = () => { clearInterval(hbTimer); hbTimer = 0; hbHolding = false; bHeartHold.style.setProperty('--hb-pct', '0%'); bHeartHold.textContent = 'Hold ♡'; };
     const startHb = (e) => {
       if (e && e.preventDefault) e.preventDefault();
       if (!DATA.settings.heartbeatSync || !DATA.settings.storyMode) return;
-      stopHb(); hbStart = performance.now();
+      stopHb(); hbHolding = true; hbStart = performance.now();
       if (navigator.vibrate) try { navigator.vibrate([70, 65, 110]); } catch (_) {}
       audio.playHeartbeatPulse();
       hbTimer = setInterval(() => {
@@ -8489,7 +8542,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const now = performance.now();
         const delta = now - storyLastNow;
         storyLastNow = now;
-        const holding = activeRenderer && activeRenderer.peekActive;
+        const holding = (activeRenderer && activeRenderer.peekActive) || hbHolding;
         if (storyPaused || holding) return;
         storyElapsed += delta;
         const pct = Math.min(100, (storyElapsed / storyDuration) * 100);
@@ -8757,6 +8810,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let viewerAct = 1;
     let viewerStoryTimer = 0;
     let viewerStoryPaused = false;
+    let viewerHbHolding = false;
     let viewerStoryElapsed = 0;
     let viewerStoryDuration = 0;
     let viewerStoryLastNow = 0;
@@ -8791,7 +8845,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const now = performance.now();
         const delta = now - viewerStoryLastNow;
         viewerStoryLastNow = now;
-        const holding = viewerRenderer && viewerRenderer.peekActive;
+        const holding = (viewerRenderer && viewerRenderer.peekActive) || viewerHbHolding;
         if (viewerStoryPaused || holding) return;
         viewerStoryElapsed += delta;
         const pct = Math.min(100, (viewerStoryElapsed / viewerStoryDuration) * 100);
@@ -8837,7 +8891,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       viewerTransitioning = false;
       $('viewerCanvas').classList.remove('is-fading');
       $('viewerGiftGate').hidden = true;
-      $('viewerView').classList.remove('has-story-next');
+      $('viewerView').classList.remove('has-story-next', 'is-state-overlay');
+      viewerHbHolding = false;
       $('viewerStoryControls').hidden = true;
       $('viewerStoryNextBtn').hidden = true;
       $('viewerProposalOverlay').hidden = true;
@@ -8868,6 +8923,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('viewerPasscodeForm').hidden = !showPasscode;
       $('viewerStateAdminBtn').hidden = !showAdminBtn;
       $('viewerStateWrap').hidden = false;
+      $('viewerView').classList.add('is-state-overlay');
       if (showPasscode) {
         setTimeout(() => $('viewerPasscodeInput').focus(), 40);
       }
@@ -9004,6 +9060,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       $('viewerStateWrap').hidden = true;
+      $('viewerView').classList.remove('is-state-overlay');
       viewerCurrentPortrait = p;
       viewerCurrentImage = img;
       viewerActiveSettings = settings;
@@ -9044,6 +9101,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       const stopViewerHb = () => {
         clearInterval(vHbTimer);
         vHbTimer = 0;
+        viewerHbHolding = false;
         const btn = $('vHeartHoldBtn');
         btn.classList.remove('is-holding');
         btn.style.setProperty('--hb-pct', '0%');
@@ -9160,6 +9218,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (e && e.preventDefault) e.preventDefault();
         if (!settings.storyMode || settings.heartbeatSync === false) return;
         stopViewerHb();
+        viewerHbHolding = true;
         const btn = $('vHeartHoldBtn');
         btn.classList.add('is-holding');
         const t0 = performance.now();
@@ -9443,7 +9502,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         message: viewerCurrentPortrait.message || '',
         title: viewerCurrentPortrait.title || 'ascii-portrait',
         aspect: '9:16',
-        durationSec: viewerActiveSettings.storyMode ? 18 : 9
+        durationSec: viewerActiveSettings.storyMode ? (viewerActiveSettings.timelineEnabled !== false ? 24 : 18) : 9
       });
     });
 
@@ -10233,6 +10292,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       studioState.settings.customText = 'I love you';
       studioState.settings.autoRemoveBg = false;
       studioState.settings.storyMode = true;
+      studioState.settings.morphTransition = true;
+      studioState.settings.constellation = true;
+      studioState.settings.lyricSubtitles = true;
+      studioState.settings.heartbeatSync = true;
+      studioState.settings.skyLanterns = true;
+      studioState.settings.timelineEnabled = true;
+      studioState.settings.ringBoxReveal = true;
       studioState.settings.living3dZoom = false;
       studioState.settings.ambientHearts = true;
       studioState.settings.cols = Math.max(135, studioState.settings.cols || 135);
@@ -10246,7 +10312,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         studioTypewriter.clear();
         if (studioState.imageEl) r.setImage(studioState.imageEl);
       }
-      showToast('Playing Love Letter Zoom-Out (52 Languages) + Bouquet + Proposal');
+      showToast('Playing Full 4-Act Love Letter Story (Portrait → Bouquet → Timeline → Ring Box)');
     });
 
     // Populate Quick-Pick Proposal Presets dropdown (Bengali + English)
@@ -10381,7 +10447,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       $('stStoryModeChk').checked = true;
       $('stStoryFieldsWrap').hidden = false;
       switchStudioPreviewAct(1, { autoChain: true });
-      showToast('Previewing Full 3-Act Story...');
+      showToast('Previewing Full 4-Act Story...');
     });
     $('studioProposalYesBtn').addEventListener('click', () => {
       if (studio3DRenderer) studio3DRenderer.triggerCelebration();
@@ -10421,6 +10487,21 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     // Studio Top Toolbar Actions
     $('stReplayBtn').addEventListener('click', () => {
+      if (studioPreviewAct !== 1 && studio3DRenderer) {
+        studio3DRenderer.celebrating = false;
+        studio3DRenderer.cardOffset = 0;
+        if (studio3DRenderer.rings) studio3DRenderer.rings.length = 0;
+        if (studio3DRenderer.confetti) studio3DRenderer.confetti.length = 0;
+        if (studio3DRenderer.burstHearts) studio3DRenderer.burstHearts.length = 0;
+        studio3DRenderer.startTime = performance.now();
+        studio3DRenderer.prevNow = studio3DRenderer.startTime;
+        if (studioPreviewAct === 4) {
+          $('studioProposalActions').hidden = false;
+          $('studioProposalCelebration').hidden = true;
+          $('studioProposalCelActions').hidden = true;
+        }
+        return;
+      }
       if (!studioRenderer || (!studioState.imageEl && !studioState.videoEl)) {
         showToast('Load a portrait source first.');
         return;
@@ -10938,13 +11019,18 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         $('stAudioTestBtn').textContent = 'Test Audio';
       } else {
         setTimeout(() => {
-          const r = ensureStudioRenderer();
-          r.resize();
+          if (studioPreviewAct === 1) {
+            const r = ensureStudioRenderer();
+            r.resize();
+          } else if (studio3DRenderer) {
+            studio3DRenderer.resize();
+          }
         }, 20);
       }
 
       if (tab === 'portraits') loadMyPortraits();
       if (tab === 'hosting') {
+        ensureSchemaSqlLoaded();
         populateCodeSnippets();
         runDbDiagnostics();
       }
@@ -10957,6 +11043,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     $('authToggleModeBtn').addEventListener('click', () => {
       authMode = authMode === 'signin' ? 'signup' : 'signin';
       $('authHeading').textContent = authMode === 'signin' ? 'Admin Studio Sign In' : 'Create Admin Account';
+      $('authSubtitle').textContent = authMode === 'signin'
+        ? 'Sign in with your Supabase Admin email and password to create, manage, and share private unlisted ASCII portraits.'
+        : 'Create your Supabase Admin account with email and password, then disable public sign-ups in Supabase.';
       $('authSubmitBtn').textContent = authMode === 'signin' ? 'Sign In' : 'Sign Up';
       $('authToggleModeBtn').textContent = authMode === 'signin' ? 'Switch to Sign Up' : 'Switch to Sign In';
       $('authFeedback').hidden = true;
