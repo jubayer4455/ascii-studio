@@ -231,3 +231,55 @@ $$;
 
 revoke all on function public.get_portrait_by_link(text, text) from public;
 grant execute on function public.get_portrait_by_link(text, text) to anon, authenticated;
+
+-- 7. Moving Video Storage Bucket (Required for Shareable Video Links)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'portrait-videos',
+  'portrait-videos',
+  true,
+  52428800,
+  array['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v']
+)
+on conflict (id) do update
+  set public = true,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "portrait_videos_owner_insert" on storage.objects;
+drop policy if exists "portrait_videos_owner_update" on storage.objects;
+drop policy if exists "portrait_videos_owner_delete" on storage.objects;
+
+-- Only authenticated owners can upload/update/delete inside their own <uid>/ folder.
+-- No anon SELECT policy is created, preventing bucket directory listing while public
+-- unguessable link URLs stream directly with HTTP Range support.
+create policy "portrait_videos_owner_insert"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'portrait-videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "portrait_videos_owner_update"
+  on storage.objects
+  for update
+  to authenticated
+  using (
+    bucket_id = 'portrait-videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'portrait-videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "portrait_videos_owner_delete"
+  on storage.objects
+  for delete
+  to authenticated
+  using (
+    bucket_id = 'portrait-videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );

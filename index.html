@@ -1709,10 +1709,13 @@
             <div id="srcPaneVideo" hidden style="display:flex;flex-direction:column;gap:8px;">
               <div class="dropzone" id="videoDropzone">
                 <div class="dropzone-title">Choose Video Clip (MP4 / WebM / MOV)</div>
-                <div class="dropzone-sub">Plays live as colored ASCII in real time</div>
+                <div class="dropzone-sub">Plays &amp; saves directly as a moving ASCII video — no photo conversion needed</div>
               </div>
               <input id="videoFileInput" type="file" accept="video/*" hidden />
-              <button type="button" class="btn-primary" id="captureVideoFrameBtn" disabled>Capture Frame as Portrait</button>
+              <div style="display:flex;gap:6px;">
+                <button type="button" id="toggleVideoPlayBtn" disabled style="flex:1;">Pause Video</button>
+                <button type="button" id="captureVideoFrameBtn" disabled style="flex:1;">Use Frame as Photo</button>
+              </div>
             </div>
 
             <!-- Live Camera Mode -->
@@ -3130,6 +3133,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         audioPreset: 'romantic',
         audioUrl: '',
         audioPulse: true,
+        mediaType: 'image',
+        videoUrl: '',
         landmarks: null,
         storyMode: true,
         storyHoldSec: 4.8,
@@ -4836,6 +4841,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.isLiveVideo = false;
         this.mirrorVideo = false;
         this.lastVideoBake = 0;
+        this._lastManualBake = -1;
+        this._bwImgData = null;
+        this._colImgData = null;
 
         this.texW = 0;
         this.texH = 0;
@@ -5098,6 +5106,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.isLiveVideo = false;
         this.sourceVideo = null;
         this.sourceImage = img;
+        this._lastManualBake = -1;
         this.revealDuration = this._computeRevealDuration();
         this._buildTextures(img, false);
         this.replay();
@@ -5109,6 +5118,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.isLiveVideo = true;
         this.mirrorVideo = Boolean(mirror);
         this.lastVideoBake = 0;
+        this._lastManualBake = -1;
         this.revealDuration = this._computeRevealDuration();
         if (videoEl && videoEl.videoWidth) {
           this._buildTextures(videoEl, this.mirrorVideo);
@@ -5503,7 +5513,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const sh = src.videoHeight || src.naturalHeight || src.height || 800;
         if (!sw || !sh) return;
 
-        const maxSide = this.isLiveVideo ? 720 : 1280;
+        const maxSide = this.isLiveVideo ? 540 : 1280;
         const rawScale = maxSide / Math.max(sw, sh);
         const scale = this.isLiveVideo ? Math.min(1, rawScale) : this._clamp(rawScale, 0.45, 2.5);
         const tw = Math.max(240, Math.round(sw * scale));
@@ -5543,9 +5553,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         const imgData = gctx.getImageData(0, 0, tw, th);
         const d = imgData.data;
-        const bwData = gctx.createImageData(tw, th);
+        if (!this._bwImgData || this._bwImgData.width !== tw || this._bwImgData.height !== th) {
+          this._bwImgData = gctx.createImageData(tw, th);
+          this._colImgData = gctx.createImageData(tw, th);
+        }
+        const bwData = this._bwImgData;
         const bd = bwData.data;
-        const colData = gctx.createImageData(tw, th);
+        const colData = this._colImgData;
         const cd = colData.data;
 
         const bright = this._clamp(Number(this.opts.brightness) || 1.15, 0.65, 2.0);
@@ -5688,8 +5702,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         // Composite studio B&W strictly inside typography strokes
         if (!this.bwCanvas) this.bwCanvas = document.createElement('canvas');
-        this.bwCanvas.width = tw;
-        this.bwCanvas.height = th;
+        if (this.bwCanvas.width !== tw || this.bwCanvas.height !== th) {
+          this.bwCanvas.width = tw;
+          this.bwCanvas.height = th;
+        }
         const bwCtx = this.bwCanvas.getContext('2d');
         bwCtx.clearRect(0, 0, tw, th);
         bwCtx.drawImage(this.maskCanvas, 0, 0);
@@ -5700,8 +5716,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         // Composite vibrant color lens layer strictly inside typography strokes
         if (!this.colorCanvas) this.colorCanvas = document.createElement('canvas');
-        this.colorCanvas.width = tw;
-        this.colorCanvas.height = th;
+        if (this.colorCanvas.width !== tw || this.colorCanvas.height !== th) {
+          this.colorCanvas.width = tw;
+          this.colorCanvas.height = th;
+        }
         const cCtx = this.colorCanvas.getContext('2d');
         cCtx.clearRect(0, 0, tw, th);
         cCtx.drawImage(this.maskCanvas, 0, 0);
@@ -5819,6 +5837,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       manualStep(elapsedSec, dt) {
+        if (this.isLiveVideo && this.sourceVideo && this.sourceVideo.videoWidth) {
+          if (this._lastManualBake < 0 || Math.abs(elapsedSec - this._lastManualBake) >= 0.045) {
+            this._lastManualBake = elapsedSec;
+            this._buildTextures(this.sourceVideo, this.mirrorVideo);
+          }
+        }
         this._renderFrame(elapsedSec, dt);
       }
 
@@ -5828,7 +5852,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         this.prevNow = now;
         if (!this.paused) {
           const elapsed = (now - this.startTime) / 1000;
-          if (this.isLiveVideo && this.sourceVideo && this.sourceVideo.videoWidth && now - this.lastVideoBake > 140) {
+          if (this.isLiveVideo && this.sourceVideo && this.sourceVideo.videoWidth && now - this.lastVideoBake > 85) {
             this.lastVideoBake = now;
             this._buildTextures(this.sourceVideo, this.mirrorVideo);
           }
@@ -8787,13 +8811,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       return { mime: '', ext: 'webm' };
     }
 
-    async function exportPortraitVideo({ imageEl, settings, message, title, aspect = '9:16', durationSec = 9 }) {
+    async function exportPortraitVideo({ imageEl, videoEl, settings, message, title, aspect = '9:16', durationSec = 9 }) {
       if (isRecordingVideo) {
         showToast('Video recording is already in progress.');
         return;
       }
-      if (!imageEl) {
-        showToast('Load or capture a portrait photo first.');
+      const useVideo = Boolean(videoEl && videoEl.videoWidth);
+      if (!imageEl && !useVideo) {
+        showToast('Load a portrait photo or video clip first.');
         return;
       }
       if (typeof MediaRecorder === 'undefined') {
@@ -8817,7 +8842,17 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         fixedHeight: dims.h,
         manualClock: true
       }));
-      recRenderer.setImage(imageEl);
+      if (useVideo) {
+        try {
+          if (videoEl.readyState >= 1) videoEl.currentTime = 0;
+          videoEl.muted = true;
+          videoEl.loop = true;
+          await videoEl.play().catch(() => {});
+        } catch (_) {}
+        recRenderer.setVideo(videoEl, false);
+      } else {
+        recRenderer.setImage(imageEl);
+      }
 
       const useStoryActs = Boolean(settings && settings.storyMode && durationSec >= 15);
       const useName = Boolean(useStoryActs && settings.nameRevealEnabled !== false && String(settings.heroName || '').trim() && durationSec >= 22);
@@ -9412,7 +9447,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
             }
           }
         }));
-        if (imgEl) activeRenderer.setImage(imgEl);
+        if (activeRenderer.setVideo && liveVideoEl && liveVideoEl.videoWidth) {
+          activeRenderer.setVideo(liveVideoEl, false);
+        } else if (imgEl) {
+          activeRenderer.setImage(imgEl);
+        }
       } else if (n === 'name') {
         titleEl.textContent = DATA.settings.heroName || DATA.title;
         subHint.textContent = 'Move or drag to ripple the stardust code dots';
@@ -9530,10 +9569,29 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         window.removeEventListener('pageshow', retryAuto);
       };
     };
+    let liveVideoEl = null;
     img.onload = () => {
       imgEl = img;
       // ALWAYS mount portrait immediately so recipient sees the surprise with zero black screen!
       mountAct(1);
+      const vidUrl = DATA.settings.mediaType === 'video' ? safeHttpUrl(DATA.settings.videoUrl) : '';
+      if (vidUrl) {
+        const vid = document.createElement('video');
+        vid.crossOrigin = 'anonymous';
+        vid.src = vidUrl;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+        vid.onloadeddata = () => {
+          liveVideoEl = vid;
+          vid.play().catch(() => {});
+          if (act === 1 && activeRenderer && activeRenderer.setVideo) {
+            activeRenderer.setVideo(vid, false);
+          }
+        };
+        vid.play().catch(() => {});
+      }
       if (DATA.settings.audioPreset && DATA.settings.audioPreset !== 'silent') {
         audio.play({ fromGesture: false }).then((started) => {
           if (started) {
@@ -9645,6 +9703,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     let viewerForcedHidden = false;
     let viewerCurrentPortrait = null;
     let viewerCurrentImage = null;
+    let viewerCurrentVideo = null;
     let viewerCurrentToken = '';
     const viewerTypewriter = new TypewriterController($('viewerTypewriterWrap'), $('viewerTypewriterText'));
 
@@ -9725,6 +9784,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       viewerActiveSettings = null;
       viewerCurrentPortrait = null;
       viewerCurrentImage = null;
+      if (viewerCurrentVideo) {
+        try {
+          viewerCurrentVideo.pause();
+          viewerCurrentVideo.removeAttribute('src');
+          viewerCurrentVideo.load();
+        } catch (_) {}
+        viewerCurrentVideo = null;
+      }
     }
 
     function scheduleViewerToolbarFade() {
@@ -9994,7 +10061,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               }
             }
           }));
-          viewerRenderer.setImage(img);
+          if (viewerCurrentVideo && viewerCurrentVideo.videoWidth && typeof viewerRenderer.setVideo === 'function') {
+            viewerRenderer.setVideo(viewerCurrentVideo, false);
+          } else {
+            viewerRenderer.setImage(img);
+          }
         } else if (actNum === 'name') {
           $('viewerTitleText').textContent = settings.heroName || p.title || 'Special Name';
           $('viewerHintText').textContent = 'Move or drag to ripple the stardust code dots';
@@ -10114,6 +10185,28 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       // ALWAYS show the living portrait IMMEDIATELY — never block behind a black screen or gate!
       window.__mountViewerAct(1);
+
+      // If this shared link is a moving Video portrait, upgrade Act 1 seamlessly to live moving ASCII video!
+      const sharedVideoUrl = settings.mediaType === 'video' ? safeHttpUrl(settings.videoUrl) : '';
+      if (sharedVideoUrl) {
+        const vid = document.createElement('video');
+        vid.crossOrigin = 'anonymous';
+        vid.src = sharedVideoUrl;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+        const attachVideo = () => {
+          if (!viewerCurrentPortrait || viewerCurrentPortrait.id !== p.id) return;
+          viewerCurrentVideo = vid;
+          vid.play().catch(() => {});
+          if (viewerAct === 1 && viewerRenderer && typeof viewerRenderer.setVideo === 'function') {
+            viewerRenderer.setVideo(vid, false);
+          }
+        };
+        vid.addEventListener('loadeddata', attachVideo, { once: true });
+        vid.play().catch(() => {});
+      }
 
       viewerAudio.onStateChange = (isPlaying) => {
         if (!viewerActiveSettings) return;
@@ -10356,7 +10449,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('vVideoBtn').addEventListener('click', () => {
-      if (!viewerCurrentImage || !viewerActiveSettings || !viewerCurrentPortrait) return;
+      if ((!viewerCurrentImage && !viewerCurrentVideo) || !viewerActiveSettings || !viewerCurrentPortrait) return;
       const hasName = viewerActiveSettings.nameRevealEnabled !== false && Boolean(String(viewerActiveSettings.heroName || '').trim());
       const useTl = viewerActiveSettings.timelineEnabled !== false;
       const dur = viewerActiveSettings.storyMode
@@ -10364,6 +10457,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         : 9;
       exportPortraitVideo({
         imageEl: viewerCurrentImage,
+        videoEl: viewerCurrentVideo,
         settings: viewerActiveSettings,
         message: viewerCurrentPortrait.message || '',
         title: viewerCurrentPortrait.title || 'ascii-portrait',
@@ -10401,6 +10495,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       originalPreCutoutDataUrl: '',
       imageEl: null,
       videoEl: null,
+      videoFile: null,
+      videoPosterDataUrl: '',
       videoObjectUrl: '',
       cameraStream: null,
       cameraFacing: 'user',
@@ -10424,9 +10520,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         URL.revokeObjectURL(studioState.videoObjectUrl);
         studioState.videoObjectUrl = '';
       }
+      studioState.videoFile = null;
+      studioState.videoPosterDataUrl = '';
       $('captureCameraBtn').disabled = true;
       $('flipCameraBtn').disabled = true;
       $('captureVideoFrameBtn').disabled = true;
+      if ($('toggleVideoPlayBtn')) {
+        $('toggleVideoPlayBtn').disabled = true;
+        $('toggleVideoPlayBtn').textContent = 'Pause Video';
+      }
     }
 
     function unmountStudio() {
@@ -10669,6 +10771,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       studioState.imageDataUrl = '';
       studioState.originalPreCutoutDataUrl = '';
       studioState.imageEl = null;
+      studioState.videoFile = null;
+      studioState.videoPosterDataUrl = '';
       studioState.settings = createDefaultPortraitSettings();
 
       $('editingStateTag').textContent = 'New Link';
@@ -10718,6 +10822,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       studioState.imageDataUrl = compressed.dataUrl;
       studioState.imageEl = finalImg;
+      studioState.settings.mediaType = 'image';
+      studioState.settings.videoUrl = '';
       $('studioEmptyOverlay').hidden = true;
       $('studioModeBadge').textContent = compressed.isPng
         ? `Portrait PNG (${finalImg.width}x${finalImg.height})`
@@ -10860,7 +10966,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
     // Input Source Mode Tabs
     function switchSourcePane(mode) {
-      stopStudioMediaStreams();
+      if (mode === 'camera') stopStudioMediaStreams();
       $('srcTabPhoto').classList.toggle('is-active', mode === 'photo');
       $('srcTabVideo').classList.toggle('is-active', mode === 'video');
       $('srcTabCamera').classList.toggle('is-active', mode === 'camera');
@@ -10870,6 +10976,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       if (mode === 'photo' && studioState.imageEl && studioRenderer) {
         studioRenderer.setImage(studioState.imageEl);
+      } else if (mode === 'video' && studioState.videoEl && studioRenderer) {
+        studioRenderer.setVideo(studioState.videoEl, false);
       }
     }
 
@@ -10922,7 +11030,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       if (e.dataTransfer && e.dataTransfer.files[0]) handlePhotoFile(e.dataTransfer.files[0]);
     });
 
-    // Video Clip live ASCII playback + frame capture
+    // Video Clip live ASCII playback, share & moving video export (zero forced photo conversion!)
     $('videoDropzone').addEventListener('click', () => $('videoFileInput').click());
     $('videoFileInput').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -10936,17 +11044,75 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       vid.loop = true;
       vid.muted = true;
       vid.playsInline = true;
+      vid.preload = 'auto';
       try {
-        await vid.play();
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('timeout')), 10_000);
+          vid.onloadeddata = () => { clearTimeout(timer); resolve(); };
+          vid.onerror = () => { clearTimeout(timer); reject(new Error('decode')); };
+          vid.load();
+        });
+        await vid.play().catch(() => {});
+
+        // Silently grab a lightweight poster thumbnail ONLY for DB NOT NULL / card preview / offline fallback
+        const pCan = document.createElement('canvas');
+        const pScale = Math.min(1, 480 / Math.max(vid.videoWidth || 480, vid.videoHeight || 480));
+        pCan.width = Math.max(64, Math.round((vid.videoWidth || 480) * pScale));
+        pCan.height = Math.max(64, Math.round((vid.videoHeight || 480) * pScale));
+        pCan.getContext('2d').drawImage(vid, 0, 0, pCan.width, pCan.height);
+        const posterUrl = pCan.toDataURL('image/jpeg', 0.72);
+
         studioState.videoEl = vid;
+        studioState.videoFile = file;
         studioState.videoObjectUrl = objUrl;
+        studioState.videoPosterDataUrl = posterUrl;
+        studioState.imageEl = null;
+        studioState.imageDataUrl = '';
+        studioState.settings.mediaType = 'video';
+        studioState.settings.videoUrl = '';
+        studioState.settings.landmarks = null;
+
+        if (studioPreviewAct !== 1 && typeof switchStudioPreviewAct === 'function') {
+          switchStudioPreviewAct(1);
+        }
         $('studioEmptyOverlay').hidden = true;
-        $('studioModeBadge').textContent = 'Live Video Clip ASCII (Capture frame to save)';
+        const durText = Number.isFinite(vid.duration) && vid.duration > 0 ? `, ${vid.duration.toFixed(1)}s` : '';
+        $('studioModeBadge').textContent = `🎥 Live Video (${vid.videoWidth}x${vid.videoHeight}${durText})`;
         $('captureVideoFrameBtn').disabled = false;
-        ensureStudioRenderer().setVideo(vid, false);
+        $('toggleVideoPlayBtn').disabled = false;
+        $('toggleVideoPlayBtn').textContent = 'Pause Video';
+
+        studioTypewriter.clear();
+        const r = ensureStudioRenderer();
+        r.updateSettings(studioState.settings, false);
+        r.setVideo(vid, false);
+
+        if (!studioState.editingId && (studioState.settings.proposalMode || 'auto') !== 'manual') {
+          const picked = pickAutoProposalPreset(studioState.settings.proposalMode || 'auto');
+          applyProposalPresetToStudio(picked, { keepMode: true, updateTypewriter: !$('stMessageInput').dataset.manualEdited });
+        }
+        if (studioState.settings.audioPreset !== 'silent' && !studioAudio.playing) {
+          studioAudio.configure(studioState.settings.audioPreset, studioState.settings.audioUrl);
+          studioAudio.play().then((started) => {
+            if (started) $('stAudioTestBtn').textContent = 'Stop Audio';
+          });
+        }
+        showToast('Video ready! Click Save & Share Link or Export Video directly.');
       } catch (_) {
         URL.revokeObjectURL(objUrl);
-        showToast('Could not play that video format in this browser.');
+        showToast('Could not play that video format in this browser. Try MP4 (H.264) or WebM.');
+      }
+    });
+
+    $('toggleVideoPlayBtn').addEventListener('click', () => {
+      const vid = studioState.videoEl;
+      if (!vid) return;
+      if (vid.paused) {
+        vid.play().catch(() => {});
+        $('toggleVideoPlayBtn').textContent = 'Pause Video';
+      } else {
+        vid.pause();
+        $('toggleVideoPlayBtn').textContent = 'Play Video';
       }
     });
 
@@ -10961,7 +11127,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       studioState.settings.landmarks = null;
       switchSourcePane('photo');
       await applyPhotoToStudio(rawImg, { keepPng: false, preserveOriginal: false, autoDetectFace: true });
-      showToast('Video frame captured as portrait');
+      showToast('Single video frame captured as photo');
     });
 
     // Live Camera getUserMedia + front/rear flip + snapshot capture
@@ -11493,6 +11659,12 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         showToast('Load a portrait source first.');
         return;
       }
+      if (studioState.videoEl) {
+        try {
+          if (studioState.videoEl.readyState >= 1) studioState.videoEl.currentTime = 0;
+          studioState.videoEl.play().catch(() => {});
+        } catch (_) {}
+      }
       studioTypewriter.clear();
       studioRenderer.replay();
     });
@@ -11525,12 +11697,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     });
 
     $('stExportVideoBtn').addEventListener('click', () => {
-      if (!studioState.imageEl) {
-        showToast('Capture or upload a portrait photo before exporting video.');
+      if (!studioState.imageEl && !studioState.videoEl) {
+        showToast('Upload a portrait photo or video clip before exporting.');
         return;
       }
       exportPortraitVideo({
         imageEl: studioState.imageEl,
+        videoEl: studioState.videoEl,
         settings: studioState.settings,
         message: $('stMessageInput').value || '',
         title: $('stTitleInput').value || 'ascii-portrait',
@@ -11556,7 +11729,13 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         if (!$('viewerView').hidden && viewerRenderer) {
           viewerTypewriter.clear();
           viewerRenderer.replay();
-        } else if (!$('adminWorkspace').hidden && activeAdminTab === 'studio' && studioRenderer && studioState.imageEl) {
+        } else if (!$('adminWorkspace').hidden && activeAdminTab === 'studio' && studioRenderer && (studioState.imageEl || studioState.videoEl)) {
+          if (studioState.videoEl) {
+            try {
+              if (studioState.videoEl.readyState >= 1) studioState.videoEl.currentTime = 0;
+              studioState.videoEl.play().catch(() => {});
+            } catch (_) {}
+          }
           studioTypewriter.clear();
           studioRenderer.replay();
         }
@@ -11569,8 +11748,16 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         showToast('Sign in to your dedicated Supabase Admin account first.');
         return;
       }
-      if (!studioState.imageDataUrl || !studioState.imageEl) {
-        showToast('Upload a photo or capture a video/camera snapshot before saving.');
+      const hasImage = Boolean(studioState.imageDataUrl && studioState.imageEl);
+      const hasNewVideo = Boolean(studioState.videoFile && studioState.videoPosterDataUrl);
+      const hasExistingVideo = Boolean(studioState.settings.mediaType === 'video' && safeHttpUrl(studioState.settings.videoUrl) && studioState.imageDataUrl);
+      if (!hasImage && !hasNewVideo && !hasExistingVideo) {
+        showToast('Upload a photo or video clip before saving.');
+        return;
+      }
+
+      if (hasNewVideo && studioState.videoFile.size > 50 * 1024 * 1024) {
+        showToast('Video must be 50 MB or smaller for shared links (Export Video works for larger files).');
         return;
       }
 
@@ -11633,9 +11820,42 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       const btn = $('stSaveShareBtn');
       btn.disabled = true;
-      btn.textContent = 'Saving...';
+      btn.textContent = hasNewVideo ? 'Uploading Video...' : 'Saving...';
 
       try {
+        // Upload moving video straight to Supabase Storage (no photo conversion!)
+        if (hasNewVideo) {
+          const extMatch = String(studioState.videoFile.name || '').match(/\.([a-zA-Z0-9]{2,5})$/);
+          const rawExt = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+          const safeExt = ['mp4', 'webm', 'mov', 'm4v'].includes(rawExt) ? rawExt : 'mp4';
+          const objPath = `${currentSession.user.id}/${id}-${Date.now()}.${safeExt}`;
+          const { error: upErr } = await supabaseClient.storage
+            .from('portrait-videos')
+            .upload(objPath, studioState.videoFile, {
+              upsert: true,
+              contentType: studioState.videoFile.type || 'video/mp4'
+            });
+          if (upErr) {
+            const msg = String(upErr.message || upErr);
+            if (/bucket|not found|row-level security|policy|404/i.test(msg)) {
+              showToast('Run the updated SQL from Hosting & DB once in Supabase to enable video uploads.');
+            } else {
+              showToast(`Video upload failed: ${msg}`);
+            }
+            return;
+          }
+          const { data: pubData } = supabaseClient.storage.from('portrait-videos').getPublicUrl(objPath);
+          const videoPublicUrl = pubData && pubData.publicUrl ? safeHttpUrl(pubData.publicUrl) : '';
+          if (!videoPublicUrl) {
+            showToast('Video uploaded, but public URL could not be resolved.');
+            return;
+          }
+          studioState.settings.mediaType = 'video';
+          studioState.settings.videoUrl = videoPublicUrl;
+          payload.image_data = studioState.videoPosterDataUrl;
+          payload.settings = Object.assign({}, studioState.settings);
+        }
+
         let error;
         if (studioState.editingId) {
           const updateData = Object.assign({}, payload);
@@ -11712,23 +11932,61 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
       syncSidebarControlsFromState();
 
-      try {
-        const img = await loadImageFromSrc(p.image_data);
+      const storedVideoUrl = studioState.settings.mediaType === 'video' ? safeHttpUrl(studioState.settings.videoUrl) : '';
+      if (storedVideoUrl) {
         studioState.imageDataUrl = p.image_data;
         studioState.originalPreCutoutDataUrl = p.image_data;
-        studioState.imageEl = img;
-        $('stRestoreBgBtn').disabled = true;
+        studioState.imageEl = null;
+        studioState.videoFile = null;
+        studioState.videoPosterDataUrl = p.image_data;
+        const vid = document.createElement('video');
+        vid.crossOrigin = 'anonymous';
+        vid.src = storedVideoUrl;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+        studioState.videoEl = vid;
         $('studioEmptyOverlay').hidden = true;
-        $('studioModeBadge').textContent = `Editing ${p.id}`;
+        $('studioModeBadge').textContent = `🎥 Editing Video ${p.id}`;
+        $('toggleVideoPlayBtn').disabled = false;
+        $('toggleVideoPlayBtn').textContent = 'Pause Video';
+        $('captureVideoFrameBtn').disabled = false;
         if (studioRenderer) {
           studioRenderer.destroy();
           studioRenderer = null;
         }
         const r = ensureStudioRenderer();
         r.updateSettings(studioState.settings, false);
-        r.setImage(img);
-      } catch (_) {
-        showToast('Could not decode stored portrait image.');
+        loadImageFromSrc(p.image_data).then((posterImg) => {
+          if (studioState.videoEl === vid && studioRenderer && !vid.videoWidth) {
+            r.setImage(posterImg);
+          }
+        }).catch(() => {});
+        vid.onloadeddata = () => {
+          vid.play().catch(() => {});
+          if (studioState.videoEl === vid && studioRenderer) r.setVideo(vid, false);
+        };
+        vid.play().catch(() => {});
+      } else {
+        try {
+          const img = await loadImageFromSrc(p.image_data);
+          studioState.imageDataUrl = p.image_data;
+          studioState.originalPreCutoutDataUrl = p.image_data;
+          studioState.imageEl = img;
+          $('stRestoreBgBtn').disabled = true;
+          $('studioEmptyOverlay').hidden = true;
+          $('studioModeBadge').textContent = `Editing ${p.id}`;
+          if (studioRenderer) {
+            studioRenderer.destroy();
+            studioRenderer = null;
+          }
+          const r = ensureStudioRenderer();
+          r.updateSettings(studioState.settings, false);
+          r.setImage(img);
+        } catch (_) {
+          showToast('Could not decode stored portrait image.');
+        }
       }
     }
 
@@ -11853,7 +12111,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
 
         const h3 = document.createElement('h3');
         h3.className = 'portrait-card-title';
-        h3.textContent = p.title || 'Untitled Portrait';
+        const isVidCard = p.settings && p.settings.mediaType === 'video' && safeHttpUrl(p.settings.videoUrl);
+        h3.textContent = `${isVidCard ? '🎥 ' : ''}${p.title || 'Untitled Portrait'}`;
 
         const meta = document.createElement('div');
         meta.className = 'portrait-meta-row';
