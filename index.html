@@ -1794,9 +1794,9 @@
 
           <div class="studio-act-bar" id="studioActBar" hidden>
             <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);padding:0 6px;">Act:</span>
-            <button type="button" id="stActGardenIntroBtn" title="Option B: Heart-Canopy Braille Tree → Face">&#10048; Tree</button>
+            <button type="button" id="stActGardenIntroBtn" title="Continuous single-frame film: Tree → Sky Swirl → Face → Fall → Garden">&#10048; Full Film</button>
             <button type="button" class="is-active" id="stAct1Btn">1. Portrait</button>
-            <button type="button" id="stActGardenFinaleBtn" title="Shatter → Option A: Full Braille Garden">&#10047; Garden</button>
+            <button type="button" id="stActGardenFinaleBtn" title="Jump to Shatter → Bonsai Garden">&#10047; Garden</button>
             <button type="button" id="stActNameBtn">&#10022; Name</button>
             <button type="button" id="stAct2Btn">2. Bouquet</button>
             <button type="button" id="stAct3Btn">3. Our Story</button>
@@ -5250,7 +5250,6 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       _bindEvents() {
-        if (this.manualClock) return;
         this._onResize = () => {
           clearTimeout(this._resizeTimer);
           this._resizeTimer = setTimeout(() => this.resize(), 110);
@@ -9429,10 +9428,22 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       constructor(canvas, opts = {}) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.mode = opts.mode || 'heart_intro'; // 'heart_intro' | 'shatter_garden'
+        this.mode = opts.mode || 'heart_intro'; // 'heart_intro' | 'shatter_garden' | 'full_film'
         this.palette = opts.palette === 'mono' ? 'mono' : 'romantic';
+        this.sourceImage = opts.sourceImage || null;
         this.ambientHearts = opts.ambientHearts !== false;
         this.onComplete = typeof opts.onComplete === 'function' ? opts.onComplete : null;
+        this.onPhaseChange = typeof opts.onPhaseChange === 'function' ? opts.onPhaseChange : null;
+        this.timeOffset = Math.max(0, Number(opts.timeOffset) || 0);
+        this.holdAfterGarden = Boolean(opts.holdAfterGarden);
+        this._lastPhase = '';
+        this.filmPts = [];
+        this.filmBranches = [];
+        this.filmGardenBranches = [];
+        this.filmFlowers = [];
+        this.filmMeadow = [];
+        this.filmFaceCanvas = null;
+        this.filmFaceAspect = 0.75;
         this.manualClock = Boolean(opts.manualClock);
         this.fixedWidth = opts.fixedWidth || 0;
         this.fixedHeight = opts.fixedHeight || 0;
@@ -9542,7 +9553,9 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           });
         }
 
-        if (this.mode === 'heart_intro') {
+        if (this.mode === 'full_film') {
+          this._initFullFilm();
+        } else if (this.mode === 'heart_intro') {
           this._buildHeartTree(W * 0.5, groundC);
         } else {
           this._buildShatterParticles(shatterFrom);
@@ -9714,6 +9727,655 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         }
       }
 
+      _filmGroundY(nx, W, H) {
+        return H * (0.875 - Math.sin(Math.max(0, Math.min(1, nx)) * Math.PI) * 0.032 - Math.sin(nx * 5.6) * 0.009);
+      }
+
+      _initFullFilm() {
+        // 1. Sample 1,400 real portrait pixels AND prepare crisp soft-stippled face canvas (for Act III!)
+        const src = this.sourceImage;
+        const sw = 128;
+        const rawW = src ? (src.naturalWidth || src.width || 600) : 600;
+        const rawH = src ? (src.naturalHeight || src.height || 800) : 800;
+        this.filmFaceAspect = Math.max(0.45, Math.min(1.8, rawW / Math.max(1, rawH)));
+        const sh = Math.max(64, Math.min(180, Math.round(sw / this.filmFaceAspect)));
+
+        let rawFace = [];
+        if (src && rawW && rawH) {
+          try {
+            const c = document.createElement('canvas');
+            c.width = sw; c.height = sh;
+            const cctx = c.getContext('2d', { willReadFrequently: true });
+            cctx.drawImage(src, 0, 0, sw, sh);
+            const data = cctx.getImageData(0, 0, sw, sh).data;
+
+            // Build embedded crisp dotted/studio portrait texture blended subtly underneath the living dots!
+            const fc = document.createElement('canvas');
+            const fw = 460;
+            const fh = Math.max(260, Math.round(fw / this.filmFaceAspect));
+            fc.width = fw; fc.height = fh;
+            const fctx = fc.getContext('2d');
+            fctx.clearRect(0, 0, fw, fh);
+            const stepX = 2.6, stepY = 2.6;
+            for (let py = 0; py < fh; py += stepY) {
+              const ny = py / fh;
+              const vy = (ny - 0.44) * 1.88;
+              for (let px = 0; px < fw; px += stepX) {
+                const nx = px / fw;
+                const vx = (nx - 0.5) * 1.92;
+                const vDist = Math.sqrt(vx * vx + vy * vy);
+                const vig = Math.max(0, 1 - Math.max(0, (vDist - 0.66) / 0.38));
+                if (vig <= 0.02) continue;
+                const sx = Math.min(sw - 1, Math.floor(nx * sw));
+                const sy = Math.min(sh - 1, Math.floor(ny * sh));
+                const idx = (sy * sw + sx) * 4;
+                const a = data[idx + 3] / 255;
+                if (a < 0.25) continue;
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                let lk = Math.min(1, ((0.299 * r + 0.587 * g + 0.114 * b) / 255) * 1.42);
+                const sCurve = lk * lk * (3 - 2 * lk);
+                const lum = Math.min(1, Math.pow(lk * 0.42 + sCurve * 0.58, 0.84));
+                const eff = lum * vig * a;
+                if (eff < 0.07) continue;
+                const rad = 0.42 + eff * 1.05;
+                if (this.palette === 'mono') {
+                  const v = Math.round(115 + eff * 140);
+                  fctx.fillStyle = `rgba(${v},${v},${Math.min(255, v + 8)},${(0.40 + eff * 0.60).toFixed(3)})`;
+                } else {
+                  const cr = Math.min(255, Math.round(r * 0.56 + 255 * eff * 0.44));
+                  const cg = Math.min(255, Math.round(g * 0.56 + 225 * eff * 0.44));
+                  const cb = Math.min(255, Math.round(b * 0.56 + 230 * eff * 0.44));
+                  fctx.fillStyle = `rgba(${cr},${cg},${cb},${(0.40 + eff * 0.60).toFixed(3)})`;
+                }
+                fctx.beginPath();
+                fctx.arc(px + 1.3, py + 1.3, rad, 0, Math.PI * 2);
+                fctx.fill();
+              }
+            }
+            this.filmFaceCanvas = fc;
+
+            // Adaptive weighted dot sampling concentrating extra particles on bright face/eyes/watch highlights!
+            const pool = [];
+            for (let y = 1; y < sh - 1; y += 2) {
+              const ny = y / sh;
+              const vy = (ny - 0.45) * 1.92;
+              for (let x = 1; x < sw - 1; x += 2) {
+                const nx = x / sw;
+                const vx = (nx - 0.5) * 1.98;
+                const vig = Math.max(0, 1 - Math.max(0, (Math.sqrt(vx * vx + vy * vy) - 0.64) / 0.42));
+                if (vig <= 0.05) continue;
+                const i = (y * sw + x) * 4;
+                if (data[i + 3] < 80) continue;
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                // Edge contrast boosts eyebrows, eyes, nose, lips, and pocket watch rim!
+                const iR = (y * sw + (x + 1)) * 4;
+                const iD = ((y + 1) * sw + x) * 4;
+                const edge = (Math.abs(r - data[iR]) + Math.abs(r - data[iD])) / 255;
+                const score = lum * 0.8 + edge * 1.15;
+                if (score * vig > 0.12) {
+                  pool.push({
+                    nx: nx - 0.5,
+                    ny: ny - 0.5,
+                    lum,
+                    vig,
+                    score,
+                    r, g, b
+                  });
+                }
+              }
+            }
+            // Keep top 1350 richest weighted candidates evenly distributed
+            pool.sort((a, b) => (b.score * b.vig + (this._rnd() - 0.5) * 0.12) - (a.score * a.vig + (this._rnd() - 0.5) * 0.12));
+            rawFace = pool.slice(0, 1380);
+          } catch (_) {}
+        }
+
+        const N = rawFace.length ? rawFace.length : 1100;
+
+        // 2. Heart-Canopy Tree Skeleton (Option B) in normalized [0..1] coords
+        this.filmBranches = [];
+        const addHeartBr = (x1, y1, ang, len, depth, maxD, startT, dur, thick) => {
+          const cx = x1 + Math.cos(ang + (this._rnd() - 0.5) * 0.22) * len * 0.5;
+          const cy = y1 + Math.sin(ang) * len * 0.5;
+          const x2 = x1 + Math.cos(ang) * len;
+          const y2 = y1 + Math.sin(ang) * len;
+          this.filmBranches.push({ x1, y1, cx, cy, x2, y2, startT, dur, thick, depth, maxD });
+          if (depth < maxD) {
+            const kids = depth === 0 ? 3 : 2;
+            for (let i = 0; i < kids; i++) {
+              const sp = kids === 3 ? (i - 1) * 0.54 : (i === 0 ? -0.42 : 0.42);
+              addHeartBr(x2, y2, ang + sp + (this._rnd() - 0.5) * 0.15, len * 0.72, depth + 1, maxD, startT + dur * 0.65, dur * 0.85, thick * 0.68);
+            }
+          }
+        };
+        addHeartBr(0.5, 0.855, -Math.PI * 0.5, 0.24, 0, 3, 0.65, 0.85, 5.2);
+
+        // 3. Sculptural Asymmetric Bonsai Rose/Sakura Tree Skeleton (Option A) in normalized [0..1] coords
+        this.filmGardenBranches = [];
+        const gardenTips = [];
+        const addGardenBr = (x1, y1, ang, len, depth, maxD, startT, dur, thick, curveBias) => {
+          const cx = x1 + Math.cos(ang + curveBias) * len * 0.54;
+          const cy = y1 + Math.sin(ang + curveBias * 0.4) * len * 0.54;
+          const x2 = x1 + Math.cos(ang) * len;
+          const y2 = y1 + Math.sin(ang) * len;
+          this.filmGardenBranches.push({ x1, y1, cx, cy, x2, y2, startT, dur, thick, depth, maxD });
+          if (depth < maxD) {
+            const kids = depth === 0 ? 3 : (depth === 1 ? 3 : 2);
+            for (let i = 0; i < kids; i++) {
+              const sp = kids === 3 ? (i - 1) * 0.58 : (i === 0 ? -0.46 : 0.46);
+              addGardenBr(x2, y2, ang + sp + (this._rnd() - 0.5) * 0.18, len * (0.66 + this._rnd() * 0.12), depth + 1, maxD, startT + dur * 0.66, dur * 0.82, thick * 0.66, (this._rnd() - 0.5) * 0.28);
+            }
+          } else {
+            gardenTips.push({ x: x2, y: y2, startT: startT + dur * 0.65 });
+          }
+        };
+        addGardenBr(0.45, 0.865, -Math.PI * 0.44, 0.24, 0, 3, 13.6, 1.0, 5.8, -0.26);
+        addGardenBr(0.48, 0.72, -Math.PI * 0.18, 0.22, 1, 3, 14.5, 0.95, 3.6, -0.18);
+
+        // Meadow flower stems growing along the entire hill!
+        this.filmMeadow = [];
+        for (let i = 0; i < 22; i++) {
+          const nx = 0.06 + (i / 21) * 0.88 + (this._rnd() - 0.5) * 0.025;
+          if (Math.abs(nx - 0.45) < 0.045) continue;
+          this.filmMeadow.push({
+            nx,
+            stemH: 0.06 + this._rnd() * 0.11,
+            lean: (this._rnd() - 0.5) * 0.032,
+            r: 5 + this._rnd() * 6,
+            startT: 14.8 + this._rnd() * 3.0,
+            role: this._rnd() < 0.36 ? 'rose' : (this._rnd() < 0.68 ? 'pink' : (this._rnd() < 0.86 ? 'gold' : 'ivory')),
+            phase: this._rnd() * Math.PI * 2
+          });
+        }
+
+        // 4. Build ONE unified persistent particle array (every single dot journeys Tree -> Sky -> Face -> Fall -> Garden!)
+        const glyphChars = ['·', '•', '✦', 'I', '♥', 'U', '0', '1'];
+        this.filmPts = [];
+        for (let i = 0; i < N; i++) {
+          // Heart-Canopy home (tx, ty)
+          let tx, ty, tRole, tDelay;
+          if (i < N * 0.12) {
+            // Trunk & branch stardust dots
+            const br = this.filmBranches[i % this.filmBranches.length];
+            const u = this._rnd();
+            tx = br.x1 + (br.x2 - br.x1) * u + (this._rnd() - 0.5) * 0.015;
+            ty = br.y1 + (br.y2 - br.y1) * u + (this._rnd() - 0.5) * 0.015;
+            tRole = 'bark';
+            tDelay = br.startT + u * br.dur;
+          } else {
+            // Parametric Heart-Shaped Canopy
+            const tt = this._rnd() * Math.PI * 2;
+            const shell = i % 3 === 0 ? (0.86 + this._rnd() * 0.15) : Math.sqrt(this._rnd()) * 0.88;
+            const hx = 16 * Math.pow(Math.sin(tt), 3);
+            const hy = -(13 * Math.cos(tt) - 5 * Math.cos(2 * tt) - 2 * Math.cos(3 * tt) - Math.cos(4 * tt));
+            tx = 0.5 + (hx / 48) * shell * 0.88;
+            ty = 0.37 + (hy / 44) * shell * 0.72;
+            const tr = this._rnd();
+            tRole = tr < 0.32 ? 'rose' : (tr < 0.62 ? 'pink' : (tr < 0.82 ? 'gold' : 'ivory'));
+            tDelay = 1.45 + shell * 0.95 + this._rnd() * 0.65;
+          }
+
+          // Exact portrait face home (fx, fy) — normalized relative to face box [-0.5..0.5]
+          const rf = rawFace.length ? rawFace[i] : {
+            nx: (this._rnd() - 0.5) * 0.62,
+            ny: (this._rnd() - 0.5) * 0.78,
+            lum: 0.7, r: 245, g: 220, b: 230
+          };
+
+          // Ground shatter landing spot along curved soil ridge
+          const landNx = Math.max(0.05, Math.min(0.95, 0.5 + rf.nx * 0.72 + (this._rnd() - 0.5) * 0.36));
+
+          // Final Garden home (gx, gy) — sweeping Bonsai crown, falling petals, or meadow flowers!
+          let gx, gy, gRole;
+          const gRoll = this._rnd();
+          if (gRoll < 0.66 && gardenTips.length) {
+            const tip = gardenTips[i % gardenTips.length];
+            const ang = this._rnd() * Math.PI * 2;
+            const rad = Math.sqrt(this._rnd()) * 0.085;
+            gx = tip.x + Math.cos(ang) * rad;
+            gy = tip.y + Math.sin(ang) * rad * 0.72;
+            const rr = this._rnd();
+            gRole = rr < 0.38 ? 'rose' : (rr < 0.70 ? 'pink' : (rr < 0.86 ? 'gold' : 'ivory'));
+          } else if (gRoll < 0.84 && this.filmMeadow.length) {
+            const mf = this.filmMeadow[i % this.filmMeadow.length];
+            const ang = this._rnd() * Math.PI * 2;
+            const rad = this._rnd() * 0.025;
+            gx = mf.nx + mf.lean + Math.cos(ang) * rad;
+            gy = 0.865 - Math.sin(mf.nx * Math.PI) * 0.032 - mf.stemH + Math.sin(ang) * rad * 0.7;
+            gRole = mf.role;
+          } else {
+            // Drifting glowing pollen & fairy dust above the garden
+            gx = 0.08 + this._rnd() * 0.84;
+            gy = 0.14 + this._rnd() * 0.70;
+            gRole = this._rnd() < 0.5 ? 'gold' : 'ivory';
+          }
+
+          const fCol = this.palette === 'mono'
+            ? (() => { const v = Math.round(145 + (rf.lum || 0.7) * 110); return `rgb(${v},${v},${Math.min(255, v + 8)})`; })()
+            : `rgb(${Math.min(255, Math.round(rf.r * 0.58 + 255 * 0.42))},${Math.min(255, Math.round(rf.g * 0.58 + 215 * 0.42))},${Math.min(255, Math.round(rf.b * 0.58 + 225 * 0.42))})`;
+
+          this.filmPts.push({
+            tx, ty, tRole, tDelay,
+            fxNorm: rf.nx, fyNorm: rf.ny, fLum: rf.lum || 0.7, faceCol: fCol,
+            landNx,
+            fallDelay: (0.5 - rf.ny) * 0.85 + this._rnd() * 0.45,
+            swirlDelay: this._rnd() * 0.65,
+            skyAng: this._rnd() * Math.PI * 2,
+            skyRad: 0.12 + this._rnd() * 0.34,
+            skyLift: 0.08 + this._rnd() * 0.24,
+            gx, gy, gRole,
+            gardenDelay: this._rnd() * 0.9,
+            size: 0.78 + this._rnd() * 1.18,
+            phase: this._rnd() * Math.PI * 2,
+            spd: 1.0 + this._rnd() * 1.6,
+            glyph: i % 10 === 0 ? glyphChars[i % glyphChars.length] : ''
+          });
+        }
+      }
+
+      _renderFullFilm(ctx, rawT, dt, W, H) {
+        const t = rawT + this.timeOffset;
+        const pal = this._paletteColors();
+        const ss = (a, b, v) => {
+          const x = Math.max(0, Math.min(1, (v - a) / (b - a)));
+          return x * x * (3 - 2 * x);
+        };
+        const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+        const easeInOut = (x) => {
+          const c = Math.max(0, Math.min(1, x));
+          return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+        };
+
+        // Report continuous film phase label cleanly without interrupting rendering
+        const phase = t < 3.4 ? 'seed_tree' : (t < 6.4 ? 'sky_swirl' : (t < 10.4 ? 'portrait' : (t < 13.5 ? 'falling_dots' : 'garden')));
+        if (phase !== this._lastPhase) {
+          this._lastPhase = phase;
+          if (this.onPhaseChange) this.onPhaseChange(phase);
+        }
+
+        // Smooth breeze sway responding to mouse/touch!
+        this.windX += (this.windTarget - this.windX) * Math.min(1, dt * 2.5);
+        this.windTarget *= Math.pow(0.45, dt);
+        const sway = Math.sin(t * 1.15) * 0.008 + this.windX * 0.022;
+
+        // Pure #000000 obsidian stage + subtle breathing radial ambient halo
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+        const halo = ctx.createRadialGradient(W * 0.5, H * 0.44, 14, W * 0.5, H * 0.44, Math.min(W, H) * 0.52);
+        const hAmt = 0.13 + this.audioLevel * 0.06;
+        halo.addColorStop(0, this.palette === 'mono'
+          ? `rgba(215, 225, 255, ${(hAmt * 0.52).toFixed(3)})`
+          : `rgba(255, 130, 175, ${(hAmt * 0.62).toFixed(3)})`);
+        halo.addColorStop(0.55, this.palette === 'mono'
+          ? `rgba(110, 125, 160, ${(hAmt * 0.22).toFixed(3)})`
+          : `rgba(255, 198, 132, ${(hAmt * 0.28).toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, W, H);
+
+        // Compute exact responsive portrait box (keeps full head, shoulders & pocket watch!)
+        const maxFW = W * 0.78;
+        const maxFH = H * 0.74;
+        let faceW = maxFW;
+        let faceH = faceW / this.filmFaceAspect;
+        if (faceH > maxFH) { faceH = maxFH; faceW = faceH * this.filmFaceAspect; }
+        const faceCx = W * 0.5;
+        const faceCy = H * 0.47;
+
+        // Subtle dotted soil horizon curve
+        const soilAlpha = 1 - ss(4.2, 5.8, t) * 0.68 + ss(10.6, 12.2, t) * 0.68;
+        if (soilAlpha > 0.04) {
+          ctx.save();
+          ctx.fillStyle = pal.ground;
+          ctx.globalAlpha = soilAlpha * 0.75;
+          for (let i = 0; i <= 72; i++) {
+            const nx = i / 72;
+            const gx = nx * W;
+            const gy = this._filmGroundY(nx, W, H);
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.05 + 0.35 * Math.sin(t * 2 + i), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 1. Seed Drop (0.0 -> 0.75s)
+        if (t < 0.85) {
+          const sp = Math.min(1, t / 0.68);
+          const sx = W * 0.5;
+          const gy = this._filmGroundY(0.5, W, H);
+          const sy = H * 0.06 + Math.pow(sp, 2.0) * (gy - H * 0.06);
+          ctx.save();
+          ctx.fillStyle = pal.gold;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          if (sp >= 0.96 && !this._seedSplash) {
+            this._seedSplash = true;
+            this.ripples.push({ x: 0.5, y: gy / H, startT: rawT });
+          }
+        }
+
+        // 2. Heart-Canopy Tree Skeleton (0.65 -> 3.9s, fades cleanly as tree breaks into sky!)
+        const hTreeFade = 1 - ss(3.3, 4.45, t);
+        if (hTreeFade > 0.02) {
+          ctx.save();
+          ctx.strokeStyle = pal.bark;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = hTreeFade * 0.82;
+          for (let i = 0; i < this.filmBranches.length; i++) {
+            const b = this.filmBranches[i];
+            const bp = Math.max(0, Math.min(1, (t - b.startT) / b.dur));
+            if (bp <= 0) continue;
+            const sw = sway * (b.depth / b.maxD) * W;
+            const ex = (b.x1 + (b.x2 - b.x1) * bp) * W + sw;
+            const ey = (b.y1 + (b.y2 - b.y1) * bp) * H;
+            ctx.lineWidth = b.thick * (0.45 + 0.55 * bp);
+            ctx.beginPath();
+            ctx.moveTo(b.x1 * W + sw * 0.25, b.y1 * H);
+            ctx.quadraticCurveTo(b.cx * W + sw * 0.6, b.cy * H, ex, ey);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3. Embedded Crisp Stippled Portrait Texture (blooms right under the locked dots in Act III!)
+        const faceTexAlpha = ss(6.0, 7.15, t) * (1 - ss(10.15, 11.15, t)) * 0.98;
+        if (faceTexAlpha > 0.01 && this.filmFaceCanvas) {
+          ctx.save();
+          const breathe = 1 + 0.008 * Math.sin(t * 1.4);
+          ctx.translate(faceCx, faceCy);
+          ctx.scale(breathe, breathe);
+          ctx.globalAlpha = faceTexAlpha;
+          // Subtle living horizontal drift keeps even the stippled base silky, never a rigid JPEG!
+          const strips = 18;
+          const sh = this.filmFaceCanvas.height / strips;
+          const dh = faceH / strips;
+          for (let s = 0; s < strips; s++) {
+            const dx = Math.sin(t * 1.4 + s * 0.55) * 1.4 * Math.min(1, Math.abs(s / strips - 0.36) * 2.2 + 0.2);
+            ctx.drawImage(this.filmFaceCanvas, 0, s * sh, this.filmFaceCanvas.width, sh + 0.8, -faceW * 0.5 + dx, -faceH * 0.5 + s * dh, faceW, dh + 0.8);
+          }
+          ctx.restore();
+        }
+
+        // 4. Sweeping Bonsai Rose/Sakura Trunk & Branches (rises straight out of the fallen face dots!)
+        const gTreeGrow = ss(13.5, 15.8, t);
+        if (gTreeGrow > 0.01) {
+          ctx.save();
+          ctx.strokeStyle = pal.bark;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = Math.min(0.92, gTreeGrow * 1.1);
+          for (let i = 0; i < this.filmGardenBranches.length; i++) {
+            const b = this.filmGardenBranches[i];
+            const bp = Math.max(0, Math.min(1, (t - b.startT) / b.dur));
+            if (bp <= 0) continue;
+            const sw = sway * (b.depth / b.maxD) * W * 1.15;
+            const ex = (b.x1 + (b.x2 - b.x1) * bp) * W + sw;
+            const ey = (b.y1 + (b.y2 - b.y1) * bp) * H;
+            ctx.lineWidth = b.thick * (0.45 + 0.55 * bp);
+            ctx.beginPath();
+            ctx.moveTo(b.x1 * W + sw * 0.25, b.y1 * H);
+            ctx.quadraticCurveTo(b.cx * W + sw * 0.65, b.cy * H, ex, ey);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 5. Meadow Grass & Stems growing along the entire curved hill in Act V
+        const grassGrow = ss(13.8, 16.4, t);
+        if (grassGrow > 0.02) {
+          ctx.save();
+          ctx.strokeStyle = pal.stem;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = grassGrow * 0.85;
+          ctx.lineWidth = 1.25;
+          for (let i = 0; i < this.grass.length; i++) {
+            const g = this.grass[i];
+            const nx = g.x / this.rW;
+            const gx = nx * W;
+            const gy = this._filmGroundY(nx, W, H);
+            const gh = g.h * 2.2 * grassGrow;
+            const tipX = gx + g.lean * 2.2 * grassGrow + Math.sin(t * 1.9 + g.phase) * 3.8 + sway * W * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.quadraticCurveTo(gx + g.lean, gy - gh * 0.55, tipX, gy - gh);
+            ctx.stroke();
+          }
+          for (let i = 0; i < this.filmMeadow.length; i++) {
+            const mf = this.filmMeadow[i];
+            const mp = Math.max(0, Math.min(1, (t - mf.startT) / 1.4));
+            if (mp <= 0) continue;
+            const gx = mf.nx * W;
+            const gy = this._filmGroundY(mf.nx, W, H);
+            const sh = mf.stemH * H * mp;
+            const topX = gx + mf.lean * W * mp + Math.sin(t * 1.4 + mf.phase) * 3 + sway * W * 0.5;
+            const topY = gy - sh;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.quadraticCurveTo(gx + mf.lean * W * 0.35, gy - sh * 0.55, topX, topY);
+            ctx.stroke();
+            if (mp > 0.45) {
+              const bp = (mp - 0.45) / 0.55;
+              const col = pal[mf.role] || pal.rose;
+              ctx.save();
+              ctx.fillStyle = col;
+              ctx.globalAlpha = bp * 0.92;
+              for (let p = 0; p < 5; p++) {
+                const a = mf.phase + (p / 5) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.arc(topX + Math.cos(a) * mf.r * bp * 0.72, topY + Math.sin(a) * mf.r * bp * 0.72, Math.max(1.2, mf.r * bp * 0.55), 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = pal.ivory;
+              ctx.beginPath();
+              ctx.arc(topX, topY, Math.max(1.0, mf.r * bp * 0.35), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          // Tap-to-Plant flowers grown live by the user!
+          for (let i = 0; i < this.planted.length; i++) {
+            const fl = this.planted[i];
+            const gp = Math.max(0, Math.min(1, (rawT - fl.startT) / 1.1));
+            if (gp <= 0) continue;
+            const gx = (fl.x / this.rW) * W;
+            const gy = this._filmGroundY(fl.x / this.rW, W, H);
+            const sh = (fl.stemH / this.rH) * H * gp;
+            const topX = gx + Math.sin(t * 1.4 + fl.phase) * 3 + sway * W * 0.4;
+            const topY = gy - sh;
+            ctx.strokeStyle = pal.stem;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.quadraticCurveTo(gx, gy - sh * 0.5, topX, topY);
+            ctx.stroke();
+            if (gp > 0.3) {
+              const bp = (gp - 0.3) / 0.7;
+              ctx.save();
+              ctx.fillStyle = pal[fl.role] || pal.rose;
+              ctx.globalAlpha = bp;
+              for (let p = 0; p < 5; p++) {
+                const a = fl.phase + (p / 5) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.arc(topX + Math.cos(a) * fl.r * 1.6 * bp, topY + Math.sin(a) * fl.r * 1.6 * bp, Math.max(1.5, fl.r * 1.15 * bp), 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = pal.gold;
+              ctx.beginPath();
+              ctx.arc(topX, topY, Math.max(1.2, fl.r * 0.7 * bp), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 6. THE ONE UNBROKEN PARTICLE UNIVERSE (Tree -> Sky Swirl -> Exact Face -> Gravity Fall -> Garden!)
+        const repR = 96;
+        const ptrOn = this.ptrActive;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < this.filmPts.length; i++) {
+          const p = this.filmPts[i];
+          const tw = 0.72 + 0.28 * Math.sin(t * (2.2 + p.spd * 0.8) + p.phase);
+          const floatX = Math.sin(t * p.spd + p.phase) * 2.2;
+          const floatY = Math.cos(t * (p.spd * 0.84) + p.phase * 1.37) * 1.9;
+
+          const treeX = p.tx * W + sway * W * (0.9 - p.ty);
+          const treeY = p.ty * H;
+          const fx = faceCx + p.fxNorm * faceW;
+          const fy = faceCy + p.fyNorm * faceH;
+          const landX = p.landNx * W;
+          const landY = this._filmGroundY(p.landNx, W, H);
+          const garX = p.gx * W + sway * W * (0.9 - p.gy);
+          const garY = p.gy * H;
+
+          let x = treeX, y = treeY, col = pal[p.tRole] || pal.pink, alpha = 1, rad = p.size;
+
+          if (t < 3.25) {
+            // Phase I: Blooming right onto the Heart-Canopy Tree
+            const growP = ss(p.tDelay, p.tDelay + 0.65, t);
+            if (growP <= 0.01) continue;
+            alpha = growP * tw;
+            rad = p.size * (0.55 + 0.95 * growP);
+            x += floatX * 0.65;
+            y += floatY * 0.65;
+          } else if (t < 6.45) {
+            // Phase II: Tree breaks apart -> SOARS HIGH INTO THE SKY -> SWIRLS -> LOCKS ONTO HER EXACT FACE!
+            const sp = Math.max(0, Math.min(1, (t - 3.25 - p.swirlDelay * 0.55) / 2.55));
+            const se = easeInOut(sp);
+            const arc = Math.sin(sp * Math.PI); // 0 at tree, 1 high in sky, 0 at face!
+            const swirlAng = p.skyAng + sp * Math.PI * 3.4;
+            const skyX = W * 0.5 + Math.cos(swirlAng) * p.skyRad * W * 1.18;
+            const skyY = H * (0.36 - p.skyLift * 0.36) + Math.sin(swirlAng) * p.skyRad * H * 0.68;
+            const baseX = treeX + (fx - treeX) * se;
+            const baseY = treeY + (fy - treeY) * se;
+            x = baseX + (skyX - baseX) * arc * 0.84;
+            y = baseY + (skyY - baseY) * arc * 0.84;
+            col = sp > 0.58 ? p.faceCol : (pal[p.tRole] || pal.gold);
+            alpha = (0.76 + 0.24 * arc) * tw;
+            rad = p.size * (0.95 + arc * 0.35);
+          } else if (t < 10.4) {
+            // Phase III: Delicate stardust veil hovering & breathing directly over her razor-crisp stippled portrait!
+            x = fx + floatX * 0.52;
+            y = fy + floatY * 0.48;
+            col = p.faceCol;
+            alpha = (0.28 + p.fLum * 0.44) * tw * (0.48 + 0.52 * (1 - faceTexAlpha * 0.72));
+            rad = p.size * (0.58 + p.fLum * 0.28);
+            if (ptrOn) {
+              const dx = x - this.ptrX, dy = y - this.ptrY;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < repR * repR && d2 > 1) {
+                const d = Math.sqrt(d2);
+                const push = (1 - d / repR) * 18;
+                x += (dx / d) * push;
+                y += (dy / d) * push;
+              }
+            }
+          } else if (t < 13.5) {
+            // Phase IV: Exact face dots detach under REAL GRAVITY -> fall & bounce onto the curved soil!
+            const ft = Math.max(0, t - 10.35 - p.fallDelay);
+            if (ft <= 0) {
+              x = fx + floatX * 0.5;
+              y = fy + floatY * 0.45;
+              col = p.faceCol;
+              alpha = (0.52 + p.fLum * 0.48) * tw;
+            } else {
+              const fallDur = 1.65;
+              const fp = Math.min(1, ft / fallDur);
+              const px = fx + (landX - fx) * easeOut(fp) + Math.sin(fp * 5 + p.phase) * 14 * (1 - fp);
+              const gravY = fy + Math.pow(fp, 2.05) * (landY - fy);
+              // Gentle bounce once hitting the ground!
+              const bounce = fp >= 1 ? Math.abs(Math.sin((ft - fallDur) * 9)) * Math.exp(-(ft - fallDur) * 4.5) * 16 : 0;
+              x = px;
+              y = gravY - bounce;
+              col = fp < 0.6 ? p.faceCol : (pal[p.gRole] || pal.gold);
+              alpha = (0.80 + 0.20 * (1 - fp)) * tw;
+              rad = p.size * (0.95 + 0.28 * (1 - fp));
+              if (fp >= 0.98 && !p._splashed && i % 40 === 0 && this.ripples.length < 14) {
+                p._splashed = true;
+                this.ripples.push({ x: landX / W, y: landY / H, startT: rawT });
+              }
+            }
+          } else {
+            // Phase V: Fallen face dots glide straight into the blooming Bonsai Rose/Sakura Full Garden!
+            const gp = Math.max(0, Math.min(1, (t - 13.45 - p.gardenDelay) / 2.25));
+            const ge = easeInOut(gp);
+            const swirl = Math.sin(gp * Math.PI) * 18 * (i % 2 === 0 ? 1 : -1);
+            x = landX + (garX - landX) * ge + Math.cos(p.phase + gp * 3) * swirl + floatX * ge;
+            y = landY + (garY - landY) * ge - Math.sin(gp * Math.PI) * 26 * (1 - p.gy * 0.4) + floatY * ge;
+            col = pal[p.gRole] || pal.pink;
+            alpha = (0.68 + 0.32 * ge) * tw;
+            rad = p.size * (0.85 + 0.55 * ge + this.audioLevel * 0.22);
+          }
+
+          ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
+          ctx.fillStyle = col;
+          if (p.glyph && (phase === 'sky_swirl' || phase === 'portrait')) {
+            ctx.font = `700 ${Math.round(8 + rad * 2.1)}px 'Courier New', monospace`;
+            ctx.fillText(p.glyph, x, y);
+          } else {
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // 7. Ground soil ripples (·······)
+        for (let i = this.ripples.length - 1; i >= 0; i--) {
+          const rp = this.ripples[i];
+          const age = rawT - rp.startT;
+          if (age < 0 || age > 1.8) {
+            if (age > 1.8) this.ripples.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.strokeStyle = pal.gold;
+          ctx.globalAlpha = Math.max(0, (1 - age / 1.8) * 0.62);
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([2, 4]);
+          const rx = 12 + age * 95;
+          ctx.beginPath();
+          ctx.ellipse(rp.x * W, rp.y * H, rx, rx * 0.22, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 8. Fluttering butterflies once the Bonsai Garden blooms!
+        if (t > 15.8) {
+          const ba = ss(15.8, 17.2, t);
+          for (let b = 0; b < 2; b++) {
+            const ang = t * (0.48 + b * 0.14) + b * 2.4;
+            const bx = W * (0.5 + Math.cos(ang) * (0.24 + b * 0.08));
+            const by = H * (0.40 + Math.sin(ang * 1.65) * 0.15);
+            const wing = (9 + b * 2.5) * ba;
+            const flap = Math.abs(Math.sin(t * 9.5 + b * 2));
+            ctx.save();
+            ctx.globalAlpha = ba * 0.88;
+            ctx.fillStyle = b === 0 ? pal.gold : pal.pink;
+            ctx.beginPath();
+            ctx.ellipse(bx - wing * 0.55 * (0.4 + 0.6 * flap), by, wing * 0.65 * (0.4 + 0.6 * flap), wing * 0.42, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(bx + wing * 0.55 * (0.4 + 0.6 * flap), by, wing * 0.65 * (0.4 + 0.6 * flap), wing * 0.42, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = pal.ivory;
+            ctx.beginPath();
+            ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Advance smoothly into Name/Bouquet ONLY when holdAfterGarden is false and t >= 20.5s
+        if (!this.doneFired && !this.holdAfterGarden && t >= 20.5) {
+          this.doneFired = true;
+          if (this.onComplete) this.onComplete();
+        }
+      }
       _bindEvents() {
         this._onResize = () => {
           clearTimeout(this._resT);
@@ -9727,7 +10389,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           this.windTarget = ((this.ptrX / Math.max(1, this.viewW)) - 0.5) * 1.4;
         };
         this._onDown = (e) => {
-          if (this.mode !== 'shatter_garden') return;
+          if (this.mode !== 'shatter_garden' && this.mode !== 'full_film') return;
           const rect = this.canvas.getBoundingClientRect();
           const gx = ((e.clientX - rect.left) / Math.max(1, this.viewW)) * this.rW;
           const gy = ((e.clientY - rect.top) / Math.max(1, this.viewH)) * this.rH;
@@ -9825,6 +10487,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
         const ctx = this.ctx;
         const W = this.viewW;
         const H = this.viewH;
+        if (this.mode === 'full_film') { this._renderFullFilm(ctx, t, dt, W, H); return; }
         const rW = this.rW;
         const rH = this.rH;
         const rc = this.rctx;
@@ -10237,35 +10900,25 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           : (isLoveLetterMode(settings)
             ? (settings.reveal === 'letter_zoom' ? 4.2 : 2.6)
             : (settings.reveal === 'iloveyou' ? 3.8 : recRenderer.revealDuration + 1.1)));
-      const gIntroDur = useGarden ? 5.6 : 0;
-      const gFinDur = useGarden ? 6.6 : 0;
+      const gFilmDur = useGarden ? 19.2 : 0;
       const nameDur = useName ? 3.4 : 0;
       const act2Dur = useStoryActs ? (useTimeline ? 4.4 : 5.2) : 0;
       const act3Dur = useTimeline ? 3.4 : 0;
       const minProposalDur = useStoryActs ? 4.4 : 0;
       const maxAct1 = useStoryActs
-        ? Math.max(4.4, durationSec - gIntroDur - gFinDur - nameDur - act2Dur - act3Dur - minProposalDur)
+        ? Math.max(4.4, durationSec - gFilmDur - nameDur - act2Dur - act3Dur - minProposalDur)
         : durationSec;
-      const act1Dur = useStoryActs
+      const act1Dur = useGarden ? 0 : (useStoryActs
         ? Math.min(maxAct1, Math.max(5.6, introSec + holdSec))
-        : durationSec;
+        : durationSec);
       let recMorphPts = [];
       let recNameCaptured = false;
-      let recGardenShatterDone = false;
       let recMorphCaptured = false;
-      const recGardenTargets = useGarden && imageEl ? samplePortraitTargetPts(imageEl, 240) : [];
-      const recGardenIntro = useGarden ? new BrailleGardenRenderer(recCanvas, {
-        mode: 'heart_intro',
+      const recFilm = useGarden ? new BrailleGardenRenderer(recCanvas, {
+        mode: 'full_film',
+        sourceImage: imageEl,
         palette: settings.gardenPalette || 'romantic',
-        targetPts: recGardenTargets,
-        fixedWidth: dims.w,
-        fixedHeight: dims.h,
-        manualClock: true
-      }) : null;
-      const recGardenFinale = useGarden ? new BrailleGardenRenderer(recCanvas, {
-        mode: 'shatter_garden',
-        palette: settings.gardenPalette || 'romantic',
-        shatterFrom: recGardenTargets,
+        holdAfterGarden: true,
         fixedWidth: dims.w,
         fixedHeight: dims.h,
         manualClock: true
@@ -10379,8 +11032,7 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           if (viewerRenderer) viewerRenderer.paused = false;
           recPill.hidden = true;
           recRenderer.destroy();
-          if (recGardenIntro) recGardenIntro.destroy();
-          if (recGardenFinale) recGardenFinale.destroy();
+          if (recFilm) recFilm.destroy();
           if (recName) recName.destroy();
           if (recBouquet) recBouquet.destroy();
           if (recTimeline) recTimeline.destroy();
@@ -10455,11 +11107,11 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           const rctx = recCanvas.getContext('2d');
           const aLvl = expAudio ? expAudio.getLevel() : 0;
 
-          if (recGardenIntro && elapsed < gIntroDur) {
-            recGardenIntro.setAudioLevel(aLvl);
-            recGardenIntro.manualStep(elapsed, dt);
-          } else if (!useStoryActs || elapsed < gIntroDur + act1Dur) {
-            const pElapsed = elapsed - gIntroDur;
+          if (recFilm && elapsed < gFilmDur) {
+            recFilm.setAudioLevel(aLvl);
+            recFilm.manualStep(elapsed, dt);
+          } else if (!useGarden && (!useStoryActs || elapsed < act1Dur)) {
+            const pElapsed = elapsed;
             recRenderer.setAudioLevel(aLvl);
             recRenderer.manualStep(pElapsed, dt);
             const completeAt = isLoveLetterMode(settings)
@@ -10471,26 +11123,15 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               const cursorOn = Math.floor(pElapsed * 2.2) % 2 === 0;
               drawOverlayCard(rctx, cleanMsg.slice(0, chars) + (cursorOn ? '|' : ' '), 38);
             }
-          } else if (recGardenFinale && elapsed < gIntroDur + act1Dur + gFinDur) {
-            if (!recGardenShatterDone && typeof recRenderer.captureMorphParticles === 'function') {
-              recGardenShatterDone = true;
-              const snap = recRenderer.captureMorphParticles(300);
-              if (snap.length) {
-                recGardenFinale.shatterPts.length = 0;
-                recGardenFinale._buildShatterParticles(snap);
-              }
-            }
-            recGardenFinale.setAudioLevel(aLvl);
-            recGardenFinale.manualStep(elapsed - (gIntroDur + act1Dur), dt);
-          } else if (recName && elapsed < gIntroDur + act1Dur + gFinDur + nameDur) {
+          } else if (recName && elapsed < gFilmDur + act1Dur + nameDur) {
             if (!recNameCaptured && settings.morphTransition !== false && typeof recRenderer.captureMorphParticles === 'function') {
               recNameCaptured = true;
               recName.morphParticles = recRenderer.captureMorphParticles(240);
               recName._buildNameParticles();
             }
             recName.setAudioLevel(aLvl);
-            recName.manualStep(elapsed - (gIntroDur + act1Dur + gFinDur), dt);
-          } else if (elapsed < gIntroDur + act1Dur + gFinDur + nameDur + act2Dur) {
+            recName.manualStep(elapsed - (gFilmDur + act1Dur), dt);
+          } else if (elapsed < gFilmDur + act1Dur + nameDur + act2Dur) {
             if (!recMorphCaptured && settings.morphTransition !== false) {
               recMorphCaptured = true;
               recMorphPts = recName && typeof recName.captureNameMorphParticles === 'function'
@@ -10499,14 +11140,14 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
               recBouquet.morphParticles = recMorphPts;
             }
             recBouquet.setAudioLevel(aLvl);
-            recBouquet.manualStep(elapsed - (gIntroDur + act1Dur + gFinDur + nameDur), dt);
+            recBouquet.manualStep(elapsed - (gFilmDur + act1Dur + nameDur), dt);
             if (settings.bouquetTitle) drawOverlayCard(rctx, settings.bouquetTitle, 38);
-          } else if (recTimeline && elapsed < gIntroDur + act1Dur + gFinDur + nameDur + act2Dur + act3Dur) {
+          } else if (recTimeline && elapsed < gFilmDur + act1Dur + nameDur + act2Dur + act3Dur) {
             recTimeline.setAudioLevel(aLvl);
-            recTimeline.manualStep(elapsed - (gIntroDur + act1Dur + gFinDur + nameDur + act2Dur), dt);
+            recTimeline.manualStep(elapsed - (gFilmDur + act1Dur + nameDur + act2Dur), dt);
           } else {
             recProposal.setAudioLevel(aLvl);
-            recProposal.manualStep(elapsed - (gIntroDur + act1Dur + gFinDur + nameDur + act2Dur + act3Dur), dt);
+            recProposal.manualStep(elapsed - (gFilmDur + act1Dur + nameDur + act2Dur + act3Dur), dt);
             const pq = settings.proposalQuestion || 'Will you be mine forever?';
             drawOverlayCard(rctx, pq, 54);
           }
@@ -10844,9 +11485,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     const hasGarden = () => Boolean(DATA.settings.gardenSequence);
     const hasNameReveal = () => Boolean(DATA.settings.nameRevealEnabled !== false && String(DATA.settings.heroName || '').trim());
     const nextStoryAct = (cur) => {
-      if (cur === 'garden_intro') return 1;
-      if (cur === 1) return hasGarden() ? 'garden_finale' : (hasNameReveal() ? 'name' : 2);
-      if (cur === 'garden_finale') return hasNameReveal() ? 'name' : 2;
+      if (cur === 'garden_intro' || cur === 'garden_finale') return hasNameReveal() ? 'name' : 2;
+      if (cur === 1) return hasNameReveal() ? 'name' : 2;
       if (cur === 'name') return 2;
       if (cur === 2) return DATA.settings.timelineEnabled !== false ? 3 : 4;
       return 4;
@@ -10854,11 +11494,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
     const prevStoryAct = (cur) => {
       if (cur === 4) return DATA.settings.timelineEnabled !== false ? 3 : 2;
       if (cur === 3) return 2;
-      if (cur === 2) return hasNameReveal() ? 'name' : (hasGarden() ? 'garden_finale' : 1);
-      if (cur === 'name') return hasGarden() ? 'garden_finale' : 1;
-      if (cur === 'garden_finale') return 1;
-      if (cur === 1 && hasGarden()) return 'garden_intro';
-      return 'garden_intro';
+      if (cur === 2) return hasNameReveal() ? 'name' : (hasGarden() ? 'garden_intro' : 1);
+      if (cur === 'name') return hasGarden() ? 'garden_intro' : 1;
+      if (cur === 'garden_finale') return 'garden_intro';
+      return 1;
     };
 
     let shatterPts = [];
@@ -10893,30 +11532,31 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       }
 
       const useTl = DATA.settings.timelineEnabled !== false;
-      if (n === 'garden_intro') {
+      if (n === 'garden_intro' || n === 'garden_finale') {
         titleEl.textContent = DATA.title;
-        subHint.textContent = 'Watch the Braille Heart Tree bloom into your portrait...';
+        const phaseCopy = {
+          seed_tree: 'A glowing seed sprouts into a Heart-Canopy Tree...',
+          sky_swirl: 'Watch the tree break apart & swirl through the sky...',
+          portrait: DATA.message || 'Every single dot becomes you...',
+          falling_dots: 'Falling softly to the ground to plant our garden...',
+          garden: 'Tap anywhere to plant a glowing flower'
+        };
+        subHint.textContent = phaseCopy.seed_tree;
         activeRenderer = new BrailleGardenRenderer(canvas, {
-          mode: 'heart_intro',
+          mode: 'full_film',
+          sourceImage: imgEl,
           palette: DATA.settings.gardenPalette || 'romantic',
-          targetPts: gardenTargets,
+          timeOffset: n === 'garden_finale' ? 12.6 : 0,
+          holdAfterGarden: !DATA.settings.storyMode,
+          onPhaseChange: (ph) => { if (phaseCopy[ph]) subHint.textContent = phaseCopy[ph]; },
           onComplete: () => {
-            if (act === 'garden_intro') transitionToAct(1);
+            if (DATA.settings.storyMode && (act === 'garden_intro' || act === 'garden_finale')) {
+              transitionToAct(hasNameReveal() ? 'name' : 2);
+            }
           }
-        });
-        bNextAct.textContent = 'Skip to Portrait →';
-        storyBar.hidden = false;
-      } else if (n === 'garden_finale') {
-        titleEl.textContent = DATA.settings.heroName ? (DATA.settings.heroName + ' — My Garden') : 'Enchanted Braille Garden';
-        subHint.textContent = 'Tap anywhere to plant a glowing Braille flower';
-        activeRenderer = new BrailleGardenRenderer(canvas, {
-          mode: 'shatter_garden',
-          palette: DATA.settings.gardenPalette || 'romantic',
-          shatterFrom: shatterPts.length ? shatterPts : gardenTargets
         });
         bNextAct.textContent = hasNameReveal() ? 'Next: Your Name in Dots →' : 'Next: 3D Flowers Bouquet →';
         storyBar.hidden = false;
-        if (DATA.settings.storyMode) startStoryTimer(9200, nextStoryAct('garden_finale'));
       } else if (n === 1) {
         titleEl.textContent = DATA.title;
         subHint.textContent = isLoveLetterMode(DATA.settings)
@@ -11493,9 +12133,8 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       const hasViewerGarden = () => Boolean(settings.gardenSequence);
       const hasViewerName = () => Boolean(settings.nameRevealEnabled !== false && String(settings.heroName || '').trim());
       const vNextAct = (cur) => {
-        if (cur === 'garden_intro') return 1;
-        if (cur === 1) return hasViewerGarden() ? 'garden_finale' : (hasViewerName() ? 'name' : 2);
-        if (cur === 'garden_finale') return hasViewerName() ? 'name' : 2;
+        if (cur === 'garden_intro' || cur === 'garden_finale') return hasViewerName() ? 'name' : 2;
+        if (cur === 1) return hasViewerName() ? 'name' : 2;
         if (cur === 'name') return 2;
         if (cur === 2) return settings.timelineEnabled !== false ? 3 : 4;
         return 4;
@@ -11503,11 +12142,10 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
       const vPrevAct = (cur) => {
         if (cur === 4) return settings.timelineEnabled !== false ? 3 : 2;
         if (cur === 3) return 2;
-        if (cur === 2) return hasViewerName() ? 'name' : (hasViewerGarden() ? 'garden_finale' : 1);
-        if (cur === 'name') return hasViewerGarden() ? 'garden_finale' : 1;
-        if (cur === 'garden_finale') return 1;
-        if (cur === 1 && hasViewerGarden()) return 'garden_intro';
-        return 'garden_intro';
+        if (cur === 2) return hasViewerName() ? 'name' : (hasViewerGarden() ? 'garden_intro' : 1);
+        if (cur === 'name') return hasViewerGarden() ? 'garden_intro' : 1;
+        if (cur === 'garden_finale') return 'garden_intro';
+        return 1;
       };
       let viewerShatterPts = [];
       let viewerGardenTargets = hasViewerGarden() ? samplePortraitTargetPts(img, 240) : [];
@@ -11546,36 +12184,32 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           return;
         }
         const useTl = settings.timelineEnabled !== false;
-        if (actNum === 'garden_intro') {
+        if (actNum === 'garden_intro' || actNum === 'garden_finale') {
           $('viewerTitleText').textContent = p.title || 'For You';
-          $('viewerHintText').textContent = 'Watch the Braille Heart Tree bloom into your portrait...';
+          const phaseCopy = {
+            seed_tree: 'A glowing seed sprouts into a Heart-Canopy Tree...',
+            sky_swirl: 'Watch the tree break apart & swirl through the sky...',
+            portrait: viewerFallbackMsg || 'Every single dot becomes you...',
+            falling_dots: 'Falling softly to the ground to plant our garden...',
+            garden: 'Tap anywhere to plant a glowing flower'
+          };
+          $('viewerHintText').textContent = phaseCopy.seed_tree;
           viewer3DRenderer = new BrailleGardenRenderer(canvasEl, {
-            mode: 'heart_intro',
+            mode: 'full_film',
+            sourceImage: img,
             palette: settings.gardenPalette || 'romantic',
-            targetPts: viewerGardenTargets,
+            timeOffset: actNum === 'garden_finale' ? 12.6 : 0,
+            holdAfterGarden: !settings.storyMode,
+            onPhaseChange: (ph) => { if (phaseCopy[ph]) $('viewerHintText').textContent = phaseCopy[ph]; },
             onComplete: () => {
-              if (viewerAct === 'garden_intro' && typeof window.__transitionViewerAct === 'function') {
-                window.__transitionViewerAct(1);
+              if (settings.storyMode && (viewerAct === 'garden_intro' || viewerAct === 'garden_finale') && typeof window.__transitionViewerAct === 'function') {
+                window.__transitionViewerAct(hasViewerName() ? 'name' : 2);
               }
             }
-          });
-          $('viewerStoryNextBtn').textContent = 'Skip to Portrait →';
-          $('viewerStoryNextBtn').hidden = false;
-          $('viewerStoryControls').hidden = false;
-        } else if (actNum === 'garden_finale') {
-          $('viewerTitleText').textContent = settings.heroName ? `${settings.heroName} — My Garden` : 'Enchanted Braille Garden';
-          $('viewerHintText').textContent = 'Tap anywhere to plant a glowing Braille flower';
-          viewer3DRenderer = new BrailleGardenRenderer(canvasEl, {
-            mode: 'shatter_garden',
-            palette: settings.gardenPalette || 'romantic',
-            shatterFrom: viewerShatterPts.length ? viewerShatterPts : viewerGardenTargets
           });
           $('viewerStoryNextBtn').textContent = hasViewerName() ? 'Next: Your Name in Dots →' : 'Next: 3D Flowers Bouquet →';
           $('viewerStoryNextBtn').hidden = false;
           $('viewerStoryControls').hidden = false;
-          if (settings.storyMode) {
-            startViewerStoryTimer(9200, vNextAct('garden_finale'));
-          }
         } else if (actNum === 1) {
           $('viewerTitleText').textContent = p.title || 'Untitled Portrait';
           $('viewerHintText').textContent = isLoveLetterMode(settings)
@@ -12175,30 +12809,30 @@ grant execute on function public.get_portrait_by_link(text, text) to anon, authe
           }
           studioTypewriter.clear();
           $('studioEmptyOverlay').hidden = true;
-          const isIntro = actNum === 'garden_intro';
-          $('studioModeBadge').textContent = isIntro
-            ? '❀ Option B: Heart Tree → Face'
-            : '✿ Shatter → Option A: Braille Garden (Tap to Plant)';
-          const targetPts = studioState.imageEl ? samplePortraitTargetPts(studioState.imageEl, 240) : [];
+          const phaseLabels = {
+            seed_tree: '1/5 Heart Tree Growing',
+            sky_swirl: '2/5 Tree Breaks → Sky Swirl',
+            portrait: '3/5 Dots Become Her Face',
+            falling_dots: '4/5 Face Dots Falling to Ground',
+            garden: '5/5 Full Bonsai Garden (Tap to Plant)'
+          };
+          $('studioModeBadge').textContent = actNum === 'garden_finale' ? phaseLabels.garden : phaseLabels.seed_tree;
           studio3DRenderer = new BrailleGardenRenderer(sCan, {
-            mode: isIntro ? 'heart_intro' : 'shatter_garden',
+            mode: 'full_film',
+            sourceImage: studioState.imageEl,
             palette: studioState.settings.gardenPalette || 'romantic',
-            targetPts,
-            shatterFrom: studioShatterPts.length ? studioShatterPts : targetPts,
+            timeOffset: actNum === 'garden_finale' ? 12.6 : 0,
+            holdAfterGarden: !studioAutoStoryPlaying,
+            onPhaseChange: (ph) => {
+              if (phaseLabels[ph]) $('studioModeBadge').textContent = `❀ ${phaseLabels[ph]}`;
+            },
             onComplete: () => {
-              if (isIntro && studioAutoStoryPlaying && studioPreviewAct === 'garden_intro' && studioState.settings.storyMode) {
-                switchStudioPreviewAct(1, { autoChain: true });
+              if (studioAutoStoryPlaying && (studioPreviewAct === 'garden_intro' || studioPreviewAct === 'garden_finale') && studioState.settings.storyMode) {
+                const nextAfterG = (studioState.settings.nameRevealEnabled !== false && String(studioState.settings.heroName || '').trim()) ? 'name' : 2;
+                switchStudioPreviewAct(nextAfterG, { autoChain: true });
               }
             }
           });
-          if (!isIntro && studioAutoStoryPlaying && studioState.settings.storyMode) {
-            const nextAfterG = (studioState.settings.nameRevealEnabled !== false && String(studioState.settings.heroName || '').trim()) ? 'name' : 2;
-            studioStoryTimer = setTimeout(() => {
-              if (studioAutoStoryPlaying && studioPreviewAct === 'garden_finale' && studioState.settings.storyMode) {
-                switchStudioPreviewAct(nextAfterG, { autoChain: true });
-              }
-            }, 9200);
-          }
         } else {
           if (studioRenderer) {
             studioRenderer.destroy();
